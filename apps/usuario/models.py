@@ -301,14 +301,7 @@ class PsicologoRama(models.Model):
 
 
 class PsicologoPendiente(models.Model):
-    ESTADO_PENDIENTE = "PENDIENTE"
-    ESTADO_APROBADO = "APROBADO"
-    ESTADO_RECHAZADO = "RECHAZADO"
-    ESTADOS = (
-        (ESTADO_PENDIENTE, "Pendiente"),
-        (ESTADO_APROBADO, "Aprobado"),
-        (ESTADO_RECHAZADO, "Rechazado"),
-    )
+
 
     nombres = models.CharField(max_length=100)
     email = models.EmailField(max_length=50)
@@ -362,10 +355,11 @@ class PsicologoPendiente(models.Model):
     )
     id_zona = models.ForeignKey(Zona, on_delete=models.RESTRICT, verbose_name="Zona")
     password_hash = models.CharField(max_length=128)
-    estado = models.CharField(
-        max_length=12,
-        choices=ESTADOS,
-        default=ESTADO_PENDIENTE,
+    id_estado = models.ForeignKey(
+        Estado,
+        on_delete=models.RESTRICT,
+        related_name="psicologos_pendientes",
+        verbose_name="Estado",
     )
     observacion_rechazo = models.TextField(blank=True, default="")
     psicologo = models.OneToOneField(
@@ -584,15 +578,6 @@ class Paciente(UsuarioBase):
 
 
 class PacientePendiente(models.Model):
-    ESTADO_PENDIENTE = "PENDIENTE"
-    ESTADO_APROBADO = "APROBADO"
-    ESTADO_RECHAZADO = "RECHAZADO"
-    ESTADOS = (
-        (ESTADO_PENDIENTE, "Pendiente"),
-        (ESTADO_APROBADO, "Aprobado"),
-        (ESTADO_RECHAZADO, "Rechazado"),
-    )
-
     nombres = models.CharField(max_length=100)
     email = models.EmailField(max_length=50)
     dni = models.PositiveBigIntegerField(
@@ -660,10 +645,11 @@ class PacientePendiente(models.Model):
     )
     id_zona = models.ForeignKey(Zona, on_delete=models.RESTRICT, verbose_name="Zona")
     password_hash = models.CharField(max_length=128)
-    estado = models.CharField(
-        max_length=12,
-        choices=ESTADOS,
-        default=ESTADO_PENDIENTE,
+    id_estado = models.ForeignKey(
+        Estado,
+        on_delete=models.RESTRICT,
+        related_name="pacientes_pendientes_estado",
+        verbose_name="Estado",
     )
     observacion_rechazo = models.TextField(blank=True, default="")
     paciente = models.OneToOneField(
