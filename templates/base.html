@@ -45,6 +45,7 @@
     </div>
 
     <div class="admin-topbar-end">
+        {% block topbar_end_extras %}{% endblock %}
         {% if request.user.is_authenticated %}
             <div class="admin-user-chip" aria-label="Usuario activo">
                 <span class="admin-status-dot" aria-hidden="true"></span>
@@ -115,6 +116,18 @@
                 </section>
 
                 <section class="admin-nav-group" data-admin-nav-group>
+                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-vinculos">
+                        <span class="admin-nav-bullet"></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Vinculos</span></span>
+                        <span class="admin-nav-caret"></span>
+                    </button>
+                    <div id="admin-nav-vinculos" class="admin-nav-items">
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}"><span>Psicologo-Paciente</span></a>
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><span>Psicologo-Paciente-Pendiente</span></a>
+                    </div>
+                </section>
+
+                <section class="admin-nav-group" data-admin-nav-group>
                     <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-sesion">
                         <span class="admin-nav-bullet"></span>
                         <span class="admin-nav-copy"><span class="admin-nav-label">Sesion</span></span>
@@ -136,6 +149,18 @@
                     </button>
                     <div id="psy-nav-panel" class="admin-nav-items">
                         <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_psicologo' %}"><span>Inicio del panel</span></a>
+                    </div>
+                </section>
+
+                <section class="admin-nav-group" data-admin-nav-group>
+                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-pacientes">
+                        <span class="admin-nav-bullet"></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Pacientes</span></span>
+                        <span class="admin-nav-caret"></span>
+                    </button>
+                    <div id="psy-nav-pacientes" class="admin-nav-items">
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}"><span>Mis pacientes</span></a>
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><span>Solicitudes pendientes</span></a>
                     </div>
                 </section>
 

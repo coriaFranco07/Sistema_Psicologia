@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import CharField, Prefetch, Q
 from django.db.models.functions import Cast
@@ -11,7 +12,11 @@ from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 from apps.parametro.models import Provincia, Rama
-from apps.core.notifications import send_profile_approved_email, send_profile_submission_email
+from apps.core.notifications import (
+    send_patient_request_email,
+    send_profile_approved_email,
+    send_profile_submission_email,
+)
 from apps.core.views import TableListSupportMixin, get_estado_activo, get_estado_inactivo
 from apps.datos_personales.forms import DatosPersonalesForm
 from apps.datos_personales.models import DatosPersonales
@@ -27,6 +32,7 @@ from .forms import (
     PsicologoIdiomaForm,
     PsicologoMetodoPagoForm,
     PsicologoOficinaForm,
+    PsicologoPacientePendienteForm,
     PsicologoPendienteForm,
     PsicologoRamaForm,
     PsicologoSobreMiForm,
@@ -39,9 +45,12 @@ from .models import (
     PsicologoIdioma,
     PsicologoMetodoPago,
     PsicologoOficina,
+    PsicologoPaciente,
+    PsicologoPacientePendiente,
     PsicologoPendiente,
     PsicologoPendienteRama,
     PsicologoRama,
+    sync_psicologo_paciente_activo,
 )
 
 
@@ -64,6 +73,65 @@ def get_psicologo_pendiente_ramas_prefetch():
         ),
         to_attr="ramas_pendientes_prefetch",
     )
+
+
+def get_logged_paciente_for_user(user):
+    if not user or not user.is_authenticated:
+        return None
+
+    if not str(user.username).isdigit():
+        return None
+
+    return Paciente.objects.filter(dni=int(user.username)).first()
+
+
+def get_psicologo_paciente_actual_prefetch(paciente):
+    if paciente is None:
+        return None
+
+    return Prefetch(
+        "psicologo_paciente_pendientes",
+        queryset=PsicologoPacientePendiente.objects.select_related("id_estado")
+        .filter(id_paciente=paciente)
+        .order_by(
+            "-fecha_hora",
+            "-id_psicologo_paciente_pendiente",
+        ),
+        to_attr="solicitudes_paciente_actual",
+    )
+
+
+def get_psicologo_paciente_activo_prefetch(paciente):
+    if paciente is None:
+        return None
+
+    return Prefetch(
+        "psicologo_pacientes",
+        queryset=PsicologoPaciente.objects.select_related("id_estado")
+        .filter(
+            id_paciente=paciente,
+            id_estado__dsc_estado__iexact="ACTIVO",
+            id_estado__flg_activo=True,
+        )
+        .order_by("-fecha_inicio", "-id_psicologo_paciente"),
+        to_attr="relaciones_activas_paciente_actual",
+    )
+
+
+def resolve_psicologo_paciente_estado(relacion_activa=None, solicitud=None):
+    if relacion_activa is not None:
+        return PsicologoPacientePendiente.ESTADO_APROBADO
+
+    if solicitud is None:
+        return None
+
+    if solicitud.estado in {
+        PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        PsicologoPacientePendiente.ESTADO_APROBADO,
+    }:
+        return solicitud.estado
+
+    return None
 
 
 class PsicologoMiPerfilView(LoginRequiredMixin, View):
@@ -107,6 +175,15 @@ class PacienteMiPerfilView(LoginRequiredMixin, View):
 class PacienteRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         return get_panel_role_for_user(self.request.user) == "paciente"
+
+    def get_logged_paciente(self):
+        return get_logged_paciente_for_user(self.request.user)
+
+
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        user = self.request.user
+        return user.is_staff or user.is_superuser
 
 
 class PsicologoOwnerOrStaffMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -410,6 +487,37 @@ class PsicologoDetailView(LoginRequiredMixin, DetailView):
             if oficina.id_provincia and oficina.id_localidad
         ]
         context["datos_personales"] = self.object.datos_personales_rel
+        context["solicitud_actual"] = None
+        context["relacion_actual_activa"] = None
+        context["estado_relacion_actual"] = None
+
+        if get_panel_role_for_user(self.request.user) == "paciente":
+            paciente = get_logged_paciente_for_user(self.request.user)
+            if paciente is not None:
+                context["relacion_actual_activa"] = (
+                    PsicologoPaciente.objects.select_related("id_estado")
+                    .filter(
+                        id_psicologo=self.object,
+                        id_paciente=paciente,
+                        id_estado__dsc_estado__iexact="ACTIVO",
+                        id_estado__flg_activo=True,
+                    )
+                    .order_by("-fecha_inicio", "-id_psicologo_paciente")
+                    .first()
+                )
+                context["solicitud_actual"] = (
+                    PsicologoPacientePendiente.objects.select_related("id_estado").filter(
+                        id_psicologo=self.object,
+                        id_paciente=paciente,
+                    )
+                    .order_by("-fecha_hora", "-id_psicologo_paciente_pendiente")
+                    .first()
+                )
+                context["estado_relacion_actual"] = resolve_psicologo_paciente_estado(
+                    relacion_activa=context["relacion_actual_activa"],
+                    solicitud=context["solicitud_actual"],
+                )
+
         return context
 
 
@@ -497,6 +605,27 @@ class PacienteDetailView(LoginRequiredMixin, DetailView):
 class PacienteMisPsicologosView(PacienteRequiredMixin, TemplateView):
     template_name = "paciente/mis_psicologos.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        paciente = self.get_logged_paciente()
+        relaciones = []
+
+        if paciente is not None:
+            relaciones = list(
+                PsicologoPaciente.objects.select_related("id_psicologo", "id_estado")
+                .filter(
+                    id_paciente=paciente,
+                    id_estado__dsc_estado__iexact="ACTIVO",
+                    id_estado__flg_activo=True,
+                )
+                .order_by("-fecha_inicio", "id_psicologo__nombres")
+            )
+            for relacion in relaciones:
+                relacion.id_psicologo.ramas_activas = relacion.id_psicologo.get_ramas_activas()
+
+        context["relaciones_activas"] = relaciones
+        return context
+
 
 class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
     model = Psicologo
@@ -505,6 +634,35 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
+        paciente_actual = self.get_logged_paciente()
+        self.paciente_actual = paciente_actual
+        relacion_activa_prefetch = get_psicologo_paciente_activo_prefetch(paciente_actual)
+        solicitud_prefetch = get_psicologo_paciente_actual_prefetch(paciente_actual)
+
+        prefetches = [
+            get_psicologo_ramas_prefetch(),
+            Prefetch(
+                "oficinas",
+                queryset=PsicologoOficina.objects.select_related("id_estado").filter(
+                    id_estado__dsc_estado__iexact="ACTIVO",
+                    id_estado__flg_activo=True,
+                ),
+                to_attr="oficinas_activas",
+            ),
+            Prefetch(
+                "idiomas",
+                queryset=PsicologoIdioma.objects.select_related("id_idioma", "id_estado").filter(
+                    id_estado__dsc_estado__iexact="ACTIVO",
+                    id_estado__flg_activo=True,
+                ),
+                to_attr="idiomas_activos",
+            ),
+        ]
+        if relacion_activa_prefetch is not None:
+            prefetches.append(relacion_activa_prefetch)
+        if solicitud_prefetch is not None:
+            prefetches.append(solicitud_prefetch)
+
         queryset = (
             Psicologo.objects.select_related(
                 "id_estado",
@@ -513,25 +671,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
                 "datos_personales__id_localidad",
                 "datos_personales__id_zona",
             )
-            .prefetch_related(
-                get_psicologo_ramas_prefetch(),
-                Prefetch(
-                    "oficinas",
-                    queryset=PsicologoOficina.objects.select_related("id_estado").filter(
-                        id_estado__dsc_estado__iexact="ACTIVO",
-                        id_estado__flg_activo=True,
-                    ),
-                    to_attr="oficinas_activas",
-                ),
-                Prefetch(
-                    "idiomas",
-                    queryset=PsicologoIdioma.objects.select_related("id_idioma", "id_estado").filter(
-                        id_estado__dsc_estado__iexact="ACTIVO",
-                        id_estado__flg_activo=True,
-                    ),
-                    to_attr="idiomas_activos",
-                ),
-            )
+            .prefetch_related(*prefetches)
             .annotate(
                 dni_text=Cast("dni", output_field=CharField()),
             )
@@ -589,6 +729,16 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        for psicologo in context["psicologos"]:
+            relaciones_activas = getattr(psicologo, "relaciones_activas_paciente_actual", [])
+            psicologo.relacion_actual_activa = relaciones_activas[0] if relaciones_activas else None
+            solicitudes = getattr(psicologo, "solicitudes_paciente_actual", [])
+            psicologo.solicitud_actual = solicitudes[0] if solicitudes else None
+            psicologo.estado_relacion_actual = resolve_psicologo_paciente_estado(
+                relacion_activa=psicologo.relacion_actual_activa,
+                solicitud=psicologo.solicitud_actual,
+            )
+
         context["query"] = self.request.GET.get("q", "").strip()
         context["rama_seleccionada"] = self.request.GET.get("rama", "").strip()
         context["modalidad_seleccionada"] = self.request.GET.get("modalidad", "").strip()
@@ -599,7 +749,88 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         return context
 
 
-class PsicologoFormView(LoginRequiredMixin, View):
+class PacienteSolicitarPsicologoView(PacienteRequiredMixin, View):
+    default_redirect_url = reverse_lazy("usuario:paciente_encontrar_psicologo")
+
+    def post(self, request, psicologo_id, *args, **kwargs):
+        paciente = self.get_logged_paciente()
+        redirect_url = request.POST.get("next", "").strip() or self.default_redirect_url
+
+        if paciente is None:
+            messages.error(
+                request,
+                "No se encontro un perfil de paciente asociado a este usuario.",
+            )
+            return redirect(redirect_url)
+
+        psicologo = get_object_or_404(
+            Psicologo.objects.filter(
+                id_estado__dsc_estado__iexact="ACTIVO",
+                id_estado__flg_activo=True,
+            ),
+            pk=psicologo_id,
+        )
+
+        relacion_activa = (
+            PsicologoPaciente.objects.select_related("id_estado")
+            .filter(
+                id_psicologo=psicologo,
+                id_paciente=paciente,
+                id_estado__dsc_estado__iexact="ACTIVO",
+                id_estado__flg_activo=True,
+            )
+            .order_by("-fecha_inicio", "-id_psicologo_paciente")
+            .first()
+        )
+        if relacion_activa is not None:
+            messages.success(request, "Este profesional ya es tu psicologo.")
+            return redirect(redirect_url)
+
+        relacion = (
+            PsicologoPacientePendiente.get_bloqueantes_queryset(
+                psicologo=psicologo,
+                paciente=paciente,
+            )
+            .order_by("-fecha_hora", "-id_psicologo_paciente_pendiente")
+            .first()
+        )
+
+        if relacion and relacion.estado == PsicologoPacientePendiente.ESTADO_APROBADO:
+            messages.success(request, "Este profesional ya es tu psicologo.")
+            return redirect(redirect_url)
+
+        if relacion and relacion.estado == PsicologoPacientePendiente.ESTADO_PENDIENTE:
+            messages.success(request, "La solicitud ya fue enviada.")
+            return redirect(redirect_url)
+
+        try:
+            estado_pendiente = PsicologoPacientePendiente.require_estado_catalogo(
+                PsicologoPacientePendiente.ESTADO_PENDIENTE
+            )
+        except ValidationError as exc:
+            messages.error(request, force_str(exc))
+            return redirect(redirect_url)
+
+        relacion = PsicologoPacientePendiente.objects.create(
+            id_psicologo=psicologo,
+            id_paciente=paciente,
+            fecha_hora=timezone.now(),
+            id_estado=estado_pendiente,
+        )
+
+        send_patient_request_email(
+            to_email=psicologo.email,
+            psychologist_name=psicologo.nombres,
+            patient_name=paciente.nombres,
+            review_url=request.build_absolute_uri(
+                reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+            ),
+        )
+        messages.success(request, "Solicitud enviada.")
+        return redirect(redirect_url)
+
+
+class PsicologoFormView(View):
     template_name = "psicologo/psicologo_form.html"
     success_url = reverse_lazy("usuario:psicologo_list")
     success_action = "guardado"
@@ -775,7 +1006,7 @@ class PsicologoSolicitudEnviadaView(TemplateView):
         return context
 
 
-class PsicologoUpdateView(PsicologoFormView):
+class PsicologoUpdateView(LoginRequiredMixin, PsicologoFormView):
     success_action = "actualizado"
 
 
@@ -1166,7 +1397,7 @@ class PacientePendienteRejectView(LoginRequiredMixin, View):
         return redirect(self.success_url)
 
 
-class PacienteFormView(LoginRequiredMixin, View):
+class PacienteFormView(View):
     template_name = "paciente/paciente_form.html"
     success_url = reverse_lazy("usuario:paciente_list")
     success_action = "guardado"
@@ -1336,8 +1567,278 @@ class PacienteSolicitudEnviadaView(TemplateView):
         return context
 
 
-class PacienteUpdateView(PacienteFormView):
+class PacienteUpdateView(LoginRequiredMixin, PacienteFormView):
     success_action = "actualizado"
+
+
+class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView):
+    model = PsicologoPaciente
+    template_name = "psicologo/psicologo_paciente_list.html"
+    context_object_name = "relaciones"
+    paginate_by = 10
+    export_filename = "psicologo_pacientes"
+    export_title = "Listado de vinculos psicologo-paciente"
+    estados_disponibles = (
+        ("ACTIVO", "Activo"),
+        ("INACTIVO", "Inactivo"),
+    )
+
+    def get_queryset(self):
+        queryset = (
+            PsicologoPaciente.objects.select_related(
+                "id_psicologo",
+                "id_paciente",
+                "id_estado",
+            )
+            .annotate(
+                psicologo_dni_text=Cast("id_psicologo__dni", output_field=CharField()),
+                paciente_dni_text=Cast("id_paciente__dni", output_field=CharField()),
+            )
+            .order_by("-fecha_inicio", "id_psicologo__nombres", "id_paciente__nombres")
+        )
+        queryset = self.get_owner_filtered_queryset(queryset)
+
+        query = self.request.GET.get("q", "").strip()
+        estado = self.request.GET.get("estado", "").strip().upper()
+        if not estado:
+            estado = "ACTIVO"
+
+        if estado in dict(self.estados_disponibles):
+            queryset = queryset.filter(
+                id_estado__dsc_estado__iexact=estado,
+                id_estado__flg_activo=True,
+            )
+            self.estado_filtrado = estado
+        else:
+            self.estado_filtrado = ""
+
+        if query:
+            queryset = queryset.filter(
+                Q(id_psicologo__nombres__icontains=query)
+                | Q(id_paciente__nombres__icontains=query)
+                | Q(psicologo_dni_text__icontains=query)
+                | Q(paciente_dni_text__icontains=query)
+                | Q(id_estado__dsc_estado__icontains=query)
+            )
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["query"] = self.request.GET.get("q", "").strip()
+        context["estado_seleccionado"] = getattr(self, "estado_filtrado", "ACTIVO")
+        context["estados"] = self.estados_disponibles
+        context["total_resultados"] = self.object_list.count()
+        context["mostrar_columna_psicologo"] = self.user_is_staff()
+        context["es_staff"] = self.user_is_staff()
+        return context
+
+    def get_export_columns(self):
+        columns = []
+        if self.user_is_staff():
+            columns.append(("Psicologo", lambda relacion: relacion.id_psicologo.nombres))
+        columns.extend(
+            [
+                ("Paciente", lambda relacion: relacion.id_paciente.nombres),
+                (
+                    "Fecha inicio",
+                    lambda relacion: timezone.localtime(relacion.fecha_inicio).strftime(
+                        "%d/%m/%Y %H:%M"
+                    ),
+                ),
+                (
+                    "Fecha fin",
+                    lambda relacion: (
+                        timezone.localtime(relacion.fecha_fin).strftime("%d/%m/%Y %H:%M")
+                        if relacion.fecha_fin
+                        else ""
+                    ),
+                ),
+                ("Estado", lambda relacion: relacion.id_estado.dsc_estado),
+            ]
+        )
+        return columns
+
+
+class PsicologoPacientePendienteListView(
+    TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView
+):
+    model = PsicologoPacientePendiente
+    template_name = "psicologo/psicologo_paciente_pendiente_list.html"
+    context_object_name = "relaciones"
+    paginate_by = 10
+    export_filename = "psicologo_paciente_pendientes"
+    export_title = "Listado de solicitudes psicologo-paciente"
+
+    def get_queryset(self):
+        queryset = (
+            PsicologoPacientePendiente.objects.select_related(
+                "id_psicologo",
+                "id_paciente",
+                "id_estado",
+                "id_paciente__datos_personales",
+                "id_paciente__datos_personales__id_pais",
+                "id_paciente__datos_personales__id_provincia",
+            )
+            .annotate(
+                psicologo_dni_text=Cast("id_psicologo__dni", output_field=CharField()),
+                paciente_dni_text=Cast("id_paciente__dni", output_field=CharField()),
+            )
+            .order_by("-fecha_hora", "id_psicologo__nombres", "id_paciente__nombres")
+        )
+        queryset = self.get_owner_filtered_queryset(queryset)
+
+        query = self.request.GET.get("q", "").strip()
+        estado = self.request.GET.get("estado", "").strip().upper()
+
+        if estado in dict(PsicologoPacientePendiente.ESTADOS):
+            queryset = queryset.filter(id_estado__dsc_estado__iexact=estado)
+            self.estado_filtrado = estado
+        else:
+            self.estado_filtrado = ""
+
+        if query:
+            queryset = queryset.filter(
+                Q(id_psicologo__nombres__icontains=query)
+                | Q(id_paciente__nombres__icontains=query)
+                | Q(psicologo_dni_text__icontains=query)
+                | Q(paciente_dni_text__icontains=query)
+                | Q(id_estado__dsc_estado__icontains=query)
+            )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["query"] = self.request.GET.get("q", "").strip()
+        context["estado_seleccionado"] = getattr(self, "estado_filtrado", "")
+        context["estados"] = PsicologoPacientePendiente.ESTADOS
+        context["total_resultados"] = self.object_list.count()
+        context["mostrar_columna_psicologo"] = self.user_is_staff()
+        context["es_staff"] = self.user_is_staff()
+        return context
+
+    def get_export_columns(self):
+        columns = []
+        if self.user_is_staff():
+            columns.append(("Psicologo", lambda relacion: relacion.id_psicologo.nombres))
+        columns.extend(
+            [
+                ("Paciente", lambda relacion: relacion.id_paciente.nombres),
+                (
+                    "Fecha y hora",
+                    lambda relacion: timezone.localtime(relacion.fecha_hora).strftime(
+                        "%d/%m/%Y %H:%M"
+                    ),
+                ),
+                ("Estado", lambda relacion: relacion.get_estado_display()),
+            ]
+        )
+        return columns
+
+
+class PsicologoPacientePendienteCreateView(StaffRequiredMixin, PsicologoOwnerOrStaffMixin, CreateView):
+    model = PsicologoPacientePendiente
+    form_class = PsicologoPacientePendienteForm
+    template_name = "psicologo/psicologo_paciente_pendiente_form.html"
+    success_url = reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Solicitud creada correctamente.")
+        return super().form_valid(form)
+
+
+class PsicologoPacientePendienteUpdateView(StaffRequiredMixin, PsicologoOwnerOrStaffMixin, UpdateView):
+    model = PsicologoPacientePendiente
+    form_class = PsicologoPacientePendienteForm
+    template_name = "psicologo/psicologo_paciente_pendiente_form.html"
+    success_url = reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+
+    def get_queryset(self):
+        queryset = PsicologoPacientePendiente.objects.select_related(
+            "id_psicologo",
+            "id_paciente",
+            "id_estado",
+        )
+        return self.get_owner_filtered_queryset(queryset)
+
+    def form_valid(self, form):
+        messages.success(self.request, "Solicitud actualizada correctamente.")
+        return super().form_valid(form)
+
+
+class PsicologoPacientePendienteApproveView(PsicologoOwnerOrStaffMixin, View):
+    success_url = reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+
+    def post(self, request, pk, *args, **kwargs):
+        if get_estado_activo() is None:
+            messages.error(
+                request,
+                "No existe un estado ACTIVO configurado para registrar el vinculo.",
+            )
+            return redirect(self.success_url)
+
+        queryset = self.get_owner_filtered_queryset(
+            PsicologoPacientePendiente.objects.select_related(
+                "id_psicologo",
+                "id_paciente",
+                "id_estado",
+            )
+        )
+        relacion = get_object_or_404(queryset, pk=pk)
+
+        if relacion.estado != PsicologoPacientePendiente.ESTADO_PENDIENTE:
+            messages.warning(request, "Esta solicitud ya fue revisada.")
+            return redirect(self.success_url)
+
+        fecha_aprobacion = timezone.now()
+        try:
+            with transaction.atomic():
+                relacion.id_estado = PsicologoPacientePendiente.require_estado_catalogo(
+                    PsicologoPacientePendiente.ESTADO_APROBADO
+                )
+                relacion.save(update_fields=["id_estado"])
+                sync_psicologo_paciente_activo(
+                    psicologo=relacion.id_psicologo,
+                    paciente=relacion.id_paciente,
+                    fecha_inicio=fecha_aprobacion,
+                )
+        except ValidationError as exc:
+            messages.error(request, force_str(exc))
+            return redirect(self.success_url)
+
+        messages.success(request, "Solicitud aprobada correctamente.")
+        return redirect(self.success_url)
+
+
+class PsicologoPacientePendienteRejectView(PsicologoOwnerOrStaffMixin, View):
+    success_url = reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+
+    def post(self, request, pk, *args, **kwargs):
+        queryset = self.get_owner_filtered_queryset(
+            PsicologoPacientePendiente.objects.select_related(
+                "id_psicologo",
+                "id_paciente",
+                "id_estado",
+            )
+        )
+        relacion = get_object_or_404(queryset, pk=pk)
+
+        if relacion.estado != PsicologoPacientePendiente.ESTADO_PENDIENTE:
+            messages.warning(request, "Esta solicitud ya fue revisada.")
+            return redirect(self.success_url)
+
+        try:
+            relacion.id_estado = PsicologoPacientePendiente.require_estado_catalogo(
+                PsicologoPacientePendiente.ESTADO_RECHAZADO
+            )
+        except ValidationError as exc:
+            messages.error(request, force_str(exc))
+            return redirect(self.success_url)
+
+        relacion.save(update_fields=["id_estado"])
+
+        messages.success(request, "Solicitud rechazada correctamente.")
+        return redirect(self.success_url)
 
 
 class PsicologoOficinaListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView):
@@ -1473,6 +1974,31 @@ class EstadoToggleMixin:
 
         messages.success(self.request, success_message)
         return redirect(self.success_url)
+
+
+class PsicologoPacientePendienteDeleteView(StaffRequiredMixin, PsicologoOwnerOrStaffMixin, DeleteView):
+    model = PsicologoPacientePendiente
+    template_name = "psicologo/psicologo_paciente_pendiente_confirm_delete.html"
+    context_object_name = "relacion"
+    success_url = reverse_lazy("usuario:psicologo_paciente_pendiente_list")
+
+    def get_queryset(self):
+        queryset = PsicologoPacientePendiente.objects.select_related(
+            "id_psicologo",
+            "id_paciente",
+            "id_estado",
+        )
+        return self.get_owner_filtered_queryset(queryset)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.pop("user", None)
+        kwargs.pop("psicologo", None)
+        return kwargs
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, "Solicitud eliminada correctamente.")
+        return super().delete(request, *args, **kwargs)
 
 
 class PsicologoOficinaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, DeleteView):

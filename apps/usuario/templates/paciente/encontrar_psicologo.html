@@ -588,6 +588,47 @@
   background: linear-gradient(180deg, #f6f0ff 0%, #efe8ff 100%);
 }
 
+.fp-card-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.fp-card-cta.secondary {
+  margin-top: 0;
+}
+
+.fp-request-form {
+  margin: 0;
+}
+
+.fp-card-cta.request-button {
+  border: 0;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--fp-primary), var(--fp-primary-deep));
+  color: #fff;
+  box-shadow: 0 16px 32px rgba(110, 79, 246, 0.22);
+}
+
+.fp-card-cta.request-button:hover {
+  background: linear-gradient(135deg, var(--fp-primary), var(--fp-primary-deep));
+  filter: brightness(1.03);
+}
+
+.fp-card-cta.request-pending {
+  margin-top: 0;
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+
+.fp-card-cta.request-approved {
+  margin-top: 0;
+  background: #ecfdf5;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
 .fp-trust-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -964,7 +1005,25 @@
                   </div>
                 </div>
 
-                <a class="fp-card-cta" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Ver perfil</a>
+                <div class="fp-card-actions">
+                  <a class="fp-card-cta secondary" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Ver perfil</a>
+
+                  {% if psicologo.estado_relacion_actual == 'PENDIENTE' %}
+                    <span class="fp-card-cta request-pending">Solicitud enviada</span>
+                  {% elif psicologo.estado_relacion_actual == 'APROBADO' %}
+                    <span class="fp-card-cta request-approved">Ya es mi psicólogo</span>
+                  {% else %}
+                    <form
+                      method="post"
+                      action="{% url 'usuario:paciente_solicitar_psicologo' psicologo.pk %}"
+                      class="fp-request-form"
+                      onsubmit="return confirm('Estas seguro de mandar la solicitud al psicologo?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button class="fp-card-cta request-button" type="submit">Quiero que sea mi psicólogo</button>
+                    </form>
+                  {% endif %}
+                </div>
               </div>
             </article>
           {% endfor %}

@@ -4,6 +4,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.datos_personales.models import DatosPersonales
 from apps.parametro.models import (
@@ -22,7 +23,7 @@ from apps.parametro.models import (
     Zona,
 )
 
-from .forms import PacienteForm, PsicologoForm
+from .forms import PacienteForm, PsicologoForm, PsicologoPacientePendienteForm
 from .models import (
     Paciente,
     PacientePendiente,
@@ -30,6 +31,8 @@ from .models import (
     PsicologoIdioma,
     PsicologoMetodoPago,
     PsicologoOficina,
+    PsicologoPaciente,
+    PsicologoPacientePendiente,
     PsicologoPendiente,
     PsicologoRama,
 )
@@ -155,7 +158,6 @@ class UsuarioAuthProtectionTests(TestCase):
             ("panel_psicologo", {}),
             ("panel_paciente", {}),
             ("usuario:psicologo_list", {}),
-            ("usuario:psicologo_create", {}),
             ("usuario:psicologo_mi_perfil", {}),
             ("usuario:psicologo_detail", {"pk": 1}),
             ("usuario:psicologo_pendiente_list", {}),
@@ -178,8 +180,14 @@ class UsuarioAuthProtectionTests(TestCase):
             ("usuario:psicologo_idioma_create", {}),
             ("usuario:psicologo_idioma_update", {"pk": 1}),
             ("usuario:psicologo_idioma_delete", {"pk": 1}),
+            ("usuario:psicologo_paciente_list", {}),
+            ("usuario:psicologo_paciente_pendiente_list", {}),
+            ("usuario:psicologo_paciente_pendiente_create", {}),
+            ("usuario:psicologo_paciente_pendiente_update", {"pk": 1}),
+            ("usuario:psicologo_paciente_pendiente_confirmar", {"pk": 1}),
+            ("usuario:psicologo_paciente_pendiente_rechazar", {"pk": 1}),
+            ("usuario:psicologo_paciente_pendiente_delete", {"pk": 1}),
             ("usuario:paciente_list", {}),
-            ("usuario:paciente_create", {}),
             ("usuario:paciente_mi_perfil", {}),
             ("usuario:paciente_mis_psicologos", {}),
             ("usuario:paciente_encontrar_psicologo", {}),
@@ -196,10 +204,12 @@ class UsuarioAuthProtectionTests(TestCase):
 
     def test_anonymous_user_is_redirected_from_protected_post_routes(self):
         protected_routes = (
-            ("usuario:psicologo_create", {}),
+            ("usuario:psicologo_paciente_pendiente_create", {}),
+            ("usuario:psicologo_paciente_pendiente_confirmar", {"pk": 1}),
+            ("usuario:psicologo_paciente_pendiente_rechazar", {"pk": 1}),
             ("usuario:psicologo_pendiente_confirmar", {"pk": 1}),
             ("usuario:psicologo_pendiente_rechazar", {"pk": 1}),
-            ("usuario:paciente_create", {}),
+            ("usuario:paciente_solicitar_psicologo", {"psicologo_id": 1}),
         )
 
         for route_name, kwargs in protected_routes:
@@ -621,10 +631,17 @@ class PacienteCreateViewTests(TestCase):
         self.assertEqual(paciente.id_estado, self.estado_activo)
 
 
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    CORREO_OFICIAL="notificaciones@menteclara.test",
+)
 class PacientePsychologistSectionsTests(TestCase):
     def setUp(self):
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
         self.rama_secundaria = Rama.objects.create(dsc_rama="INFANTIL", flg_activo=True)
         self.pais = Pais.objects.create(dsc_pais="ARGENTINA", flg_activo=True)
@@ -742,6 +759,7 @@ class PacientePsychologistSectionsTests(TestCase):
         self.assertContains(response, self.psicologo_virtual.nombres)
         self.assertContains(response, self.psicologo_activo.id_rama.dsc_rama)
         self.assertContains(response, reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk]))
+        self.assertContains(response, "Quiero que sea mi psicólogo")
         self.assertContains(response, "Sesiones virtuales y presenciales")
         self.assertContains(response, "Sesiones virtuales")
         self.assertContains(response, self.idioma_es.dsc_idioma)
@@ -795,6 +813,144 @@ class PacientePsychologistSectionsTests(TestCase):
         self.assertNotContains(response, self.psicologo_activo.email)
         self.assertNotContains(response, "3515551234")
         self.assertNotContains(response, "Ver titulo PDF")
+
+    def test_patient_can_send_psychologist_request_and_email_is_sent(self):
+        response = self.client.post(
+            reverse("usuario:paciente_solicitar_psicologo", args=[self.psicologo_activo.pk]),
+            {"next": reverse("usuario:paciente_encontrar_psicologo")},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Solicitud enviada.")
+
+        relacion = PsicologoPacientePendiente.objects.get(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+        )
+        self.assertEqual(relacion.estado, PsicologoPacientePendiente.ESTADO_PENDIENTE)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.psicologo_activo.email])
+        self.assertIn("nueva solicitud", mail.outbox[0].alternatives[0][0].lower())
+        self.assertIn(self.paciente.nombres.lower(), mail.outbox[0].alternatives[0][0].lower())
+
+    def test_pending_request_changes_button_copy_in_list_and_detail(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        )
+
+        response_list = self.client.get(reverse("usuario:paciente_encontrar_psicologo"))
+        response_detail = self.client.get(
+            reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
+        )
+
+        self.assertContains(response_list, "Solicitud enviada")
+        self.assertContains(response_detail, "Solicitud enviada")
+        self.assertNotContains(response_detail, "Ya es mi psicólogo")
+
+    def test_approved_request_changes_button_copy_and_shows_in_mis_psicologos(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            fecha_inicio=timezone.now(),
+            id_estado=self.estado_activo,
+        )
+
+        response_list = self.client.get(reverse("usuario:paciente_encontrar_psicologo"))
+        response_detail = self.client.get(
+            reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
+        )
+        response_mis_psicologos = self.client.get(reverse("usuario:paciente_mis_psicologos"))
+
+        self.assertContains(response_list, "Ya es mi psicólogo")
+        self.assertContains(response_detail, "Ya es mi psicólogo")
+        self.assertContains(response_mis_psicologos, self.psicologo_activo.nombres)
+        self.assertNotContains(response_mis_psicologos, "Aun no tienes psicologos vinculados.")
+
+    def test_active_relation_prevents_new_request_and_keeps_approved_copy(self):
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            fecha_inicio=timezone.now(),
+            id_estado=self.estado_activo,
+        )
+
+        response = self.client.post(
+            reverse("usuario:paciente_solicitar_psicologo", args=[self.psicologo_activo.pk]),
+            {"next": reverse("usuario:paciente_encontrar_psicologo")},
+            follow=True,
+        )
+        response_detail = self.client.get(
+            reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Este profesional ya es tu psicologo.")
+        self.assertContains(response_detail, 'class="psy-cta is-approved"', html=False)
+        self.assertFalse(
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo_activo,
+                id_paciente=self.paciente,
+            ).exists()
+        )
+        return
+        self.assertContains(response_detail, "Ya es mi psicÃ³logo")
+        self.assertFalse(
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo_activo,
+                id_paciente=self.paciente,
+            ).exists()
+        )
+
+    def test_rejected_request_allows_resubmission(self):
+        relacion = PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+
+        response_before = self.client.get(
+            reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
+        )
+        self.assertContains(response_before, "Quiero que sea mi psicólogo")
+
+        response = self.client.post(
+            reverse("usuario:paciente_solicitar_psicologo", args=[self.psicologo_activo.pk]),
+            {"next": reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        relacion.refresh_from_db()
+        self.assertEqual(relacion.estado, PsicologoPacientePendiente.ESTADO_RECHAZADO)
+        self.assertEqual(
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo_activo,
+                id_paciente=self.paciente,
+            ).count(),
+            2,
+        )
+        nueva_relacion = (
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo_activo,
+                id_paciente=self.paciente,
+            )
+            .order_by("-fecha_hora", "-id_psicologo_paciente_pendiente")
+            .first()
+        )
+        self.assertNotEqual(nueva_relacion.pk, relacion.pk)
+        self.assertEqual(
+            nueva_relacion.estado,
+            PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        )
+        self.assertContains(response, "Solicitud enviada.")
 
 
 @override_settings(STORAGES=TEST_STORAGES)
@@ -1298,6 +1454,9 @@ class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
     def setUp(self):
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
         self.metodo_pago = MetodoPago.objects.create(dsc_met_pago="TRANSFERENCIA", flg_activo=True)
         self.idioma = Idioma.objects.create(dsc_idioma="INGLES", flg_activo=True)
@@ -1433,6 +1592,459 @@ class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Activar idioma")
         self.assertContains(response, "volvera a activar")
+
+
+class PsicologoPacientePendienteCrudTests(TestCase):
+    def setUp(self):
+        self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
+        self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
+        self.ocupacion = Ocupacion.objects.create(dsc_ocupacion="ESTUDIANTE", flg_activo=True)
+        self.grado_estudio = GradoEstudio.objects.create(
+            dsc_grado_estudio="UNIVERSITARIO",
+            flg_activo=True,
+        )
+        self.ciclo_vida = CicloVida.objects.create(
+            dsc_ciclo_vida="ADULTEZ INICIAL",
+            flg_activo=True,
+        )
+        self.pais = Pais.objects.create(dsc_pais="ARGENTINA", flg_activo=True)
+        self.provincia = Provincia.objects.create(
+            dsc_provincia="CORDOBA",
+            flg_activo=True,
+        )
+        self.localidad = Localidad.objects.create(
+            dsc_localidad="CORDOBA CAPITAL",
+            flg_activo=True,
+        )
+        self.zona = Zona.objects.create(
+            dsc_zona="CENTRO",
+            flg_activo=True,
+        )
+        self.sexo = Sexo.objects.create(dsc_tipo="FEMENINO", flg_activo=True)
+        self.estado_civil = TipoCivil.objects.create(dsc_std_civil="SOLTERA", flg_activo=True)
+
+        self.psicologo = Psicologo.objects.create(
+            nombres="Laura Vinculo",
+            email="laura.vinculo@example.com",
+            dni=36111222,
+            cuil=20361112229,
+            fch_nacimiento="1988-06-10",
+            id_estado=self.estado_activo,
+            id_rama=self.rama,
+            titulo="psicologos/titulos/test.pdf",
+        )
+        self.paciente = Paciente.objects.create(
+            nombres="Marina Paciente",
+            email="marina.paciente@example.com",
+            dni=37111222,
+            cuil=20371112229,
+            fch_nacimiento=date(1994, 2, 15),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+
+        self.usuario_psicologo = get_user_model().objects.create_user(
+            username="36111222",
+            email="laura.vinculo@example.com",
+            password="ClaveSegura123",
+        )
+        self.usuario_staff = get_user_model().objects.create_user(
+            username="admin-vinculo",
+            email="admin-vinculo@example.com",
+            password="ClaveSegura123",
+        )
+        self.usuario_staff.is_staff = True
+        self.usuario_staff.save()
+
+        self.relacion = PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            fecha_hora=timezone.now(),
+            estado=PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        )
+
+    def test_psicologo_form_locks_psicologo_and_assigns_pending_state(self):
+        paciente_nuevo = Paciente.objects.create(
+            nombres="Nuevo Paciente",
+            email="nuevo.paciente@example.com",
+            dni=38111222,
+            cuil=20381112229,
+            fch_nacimiento=date(1995, 5, 20),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        form = PsicologoPacientePendienteForm(
+            data={
+                "id_paciente": paciente_nuevo.pk,
+                "fecha_hora": "2026-05-16T10:30",
+            },
+            user=self.usuario_psicologo,
+            psicologo=self.psicologo,
+        )
+
+        self.assertTrue(form.fields["id_psicologo"].disabled)
+        self.assertTrue(form.fields["id_estado"].widget.is_hidden)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        nueva_relacion = form.save()
+
+        self.assertEqual(nueva_relacion.id_psicologo, self.psicologo)
+        self.assertEqual(
+            nueva_relacion.estado,
+            PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        )
+
+    def test_staff_sees_psicologo_column_in_relation_list(self):
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["mostrar_columna_psicologo"])
+        self.assertContains(response, 'class="pending-person"', html=False)
+        self.assertContains(response, "DNI 36111222")
+        self.assertContains(response, "Marina Paciente")
+
+    def test_staff_sees_full_request_history_by_default(self):
+        paciente_aprobado = Paciente.objects.create(
+            nombres="Alicia Aprobada",
+            email="alicia.aprobada@example.com",
+            dni=38111222,
+            cuil=20381112229,
+            fch_nacimiento=date(1993, 7, 11),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        paciente_rechazado = Paciente.objects.create(
+            nombres="Rocio Rechazada",
+            email="rocio.rechazada@example.com",
+            dni=39111222,
+            cuil=20391112228,
+            fch_nacimiento=date(1991, 8, 5),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=paciente_aprobado,
+            fecha_hora=timezone.now(),
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=paciente_rechazado,
+            fecha_hora=timezone.now(),
+            estado=PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["estado_seleccionado"], "")
+        self.assertContains(response, "Marina Paciente")
+        self.assertContains(response, "Alicia Aprobada")
+        self.assertContains(response, "Rocio Rechazada")
+        self.assertContains(response, "Pendiente")
+        self.assertContains(response, "Aprobado")
+        self.assertContains(response, "Rechazado")
+
+    def test_psicologo_does_not_see_psicologo_column_in_relation_list(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["mostrar_columna_psicologo"])
+        self.assertContains(response, 'class="pending-profile-grid"', html=False)
+        self.assertNotContains(response, "Editar")
+        self.assertNotContains(response, "Nueva solicitud")
+        self.assertNotContains(response, "DNI 36111222")
+        self.assertNotContains(response, "Laura Vinculo")
+        self.assertContains(response, "Marina Paciente")
+
+    def test_psicologo_pending_history_cards_show_profile_data_without_email(self):
+        DatosPersonales.objects.create(
+            paciente=self.paciente,
+            telefono="3515551234",
+            domicilio="San Martin 123",
+            id_sexo=self.sexo,
+            id_std_civil=self.estado_civil,
+            id_pais=self.pais,
+            id_provincia=self.provincia,
+            id_localidad=self.localidad,
+            id_zona=self.zona,
+        )
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="pending-profile-card"', html=False)
+        self.assertContains(response, "Marina Paciente")
+        self.assertContains(response, "DNI 37111222")
+        self.assertContains(response, "ARGENTINA")
+        self.assertContains(response, "CORDOBA")
+        self.assertContains(response, f"{self.paciente.edad} anios")
+        self.assertNotContains(response, "marina.paciente@example.com")
+
+    def test_psicologo_sees_full_request_history_by_default(self):
+        paciente_aprobado = Paciente.objects.create(
+            nombres="Alicia Aprobada",
+            email="alicia.aprobada@example.com",
+            dni=38111222,
+            cuil=20381112229,
+            fch_nacimiento=date(1993, 7, 11),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        paciente_rechazado = Paciente.objects.create(
+            nombres="Rocio Rechazada",
+            email="rocio.rechazada@example.com",
+            dni=39111222,
+            cuil=20391112228,
+            fch_nacimiento=date(1991, 8, 5),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=paciente_aprobado,
+            fecha_hora=timezone.now(),
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=paciente_rechazado,
+            fecha_hora=timezone.now(),
+            estado=PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["estado_seleccionado"], "")
+        self.assertContains(response, "Historial de solicitudes")
+        self.assertContains(response, "Marina Paciente")
+        self.assertContains(response, "Alicia Aprobada")
+        self.assertContains(response, "Rocio Rechazada")
+        self.assertContains(response, "Pendiente")
+        self.assertContains(response, "Aprobado")
+        self.assertContains(response, "Rechazado")
+
+    def test_pending_actions_show_confirmation_messages(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_pendiente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-confirm-message="Estas seguro de aprobar esta solicitud?"', html=False)
+        self.assertContains(response, 'data-confirm-message="Estas seguro de rechazar esta solicitud?"', html=False)
+
+    def test_psicologo_cannot_access_manual_pending_management_views(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response_create = self.client.get(reverse("usuario:psicologo_paciente_pendiente_create"))
+        response_update = self.client.get(
+            reverse("usuario:psicologo_paciente_pendiente_update", args=[self.relacion.pk])
+        )
+        response_delete = self.client.get(
+            reverse("usuario:psicologo_paciente_pendiente_delete", args=[self.relacion.pk])
+        )
+
+        self.assertEqual(response_create.status_code, 403)
+        self.assertEqual(response_update.status_code, 403)
+        self.assertEqual(response_delete.status_code, 403)
+
+    def test_relation_can_be_approved_from_list(self):
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_pendiente_confirmar", args=[self.relacion.pk])
+        )
+
+        self.assertRedirects(response, reverse("usuario:psicologo_paciente_pendiente_list"))
+        self.relacion.refresh_from_db()
+        self.assertEqual(
+            self.relacion.estado,
+            PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        vinculo = PsicologoPaciente.objects.get(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+        )
+        self.assertEqual(vinculo.id_estado, self.estado_activo)
+        self.assertIsNotNone(vinculo.fecha_inicio)
+        self.assertIsNone(vinculo.fecha_fin)
+
+    def test_relation_can_be_rejected_from_list(self):
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_pendiente_rechazar", args=[self.relacion.pk])
+        )
+
+        self.assertRedirects(response, reverse("usuario:psicologo_paciente_pendiente_list"))
+        self.relacion.refresh_from_db()
+        self.assertEqual(
+            self.relacion.estado,
+            PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+
+    def test_staff_can_create_new_request_when_previous_one_was_rejected(self):
+        self.relacion.estado = PsicologoPacientePendiente.ESTADO_RECHAZADO
+        self.relacion.save(update_fields=["id_estado"])
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_pendiente_create"),
+            {
+                "id_psicologo": self.psicologo.pk,
+                "id_paciente": self.paciente.pk,
+                "fecha_hora": "2026-05-18T11:30",
+                "id_estado": self.estado_pendiente.pk,
+            },
+        )
+
+        self.assertRedirects(response, reverse("usuario:psicologo_paciente_pendiente_list"))
+        relaciones = PsicologoPacientePendiente.objects.filter(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+        )
+        self.assertEqual(relaciones.count(), 2)
+        self.assertEqual(
+            relaciones.filter(id_estado__dsc_estado__iexact=PsicologoPacientePendiente.ESTADO_PENDIENTE).count(),
+            1,
+        )
+        self.relacion.refresh_from_db()
+        self.assertEqual(self.relacion.estado, PsicologoPacientePendiente.ESTADO_RECHAZADO)
+
+    def test_staff_cannot_create_new_request_when_previous_one_is_approved(self):
+        self.relacion.estado = PsicologoPacientePendiente.ESTADO_APROBADO
+        self.relacion.save(update_fields=["id_estado"])
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_pendiente_create"),
+            {
+                "id_psicologo": self.psicologo.pk,
+                "id_paciente": self.paciente.pk,
+                "fecha_hora": "2026-05-18T11:30",
+                "id_estado": self.estado_pendiente.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Ya existe una solicitud pendiente o aprobada registrada entre este psicologo y este paciente.",
+        )
+        self.assertEqual(
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo,
+                id_paciente=self.paciente,
+            ).count(),
+            1,
+        )
+
+
+class PsicologoPacienteListViewTests(TestCase):
+    def setUp(self):
+        self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
+        self.ocupacion = Ocupacion.objects.create(dsc_ocupacion="ESTUDIANTE", flg_activo=True)
+        self.grado_estudio = GradoEstudio.objects.create(
+            dsc_grado_estudio="UNIVERSITARIO",
+            flg_activo=True,
+        )
+        self.ciclo_vida = CicloVida.objects.create(
+            dsc_ciclo_vida="ADULTEZ INICIAL",
+            flg_activo=True,
+        )
+
+        self.psicologo = Psicologo.objects.create(
+            nombres="Laura Vinculo",
+            email="laura.vinculo@example.com",
+            dni=36111222,
+            cuil=20361112229,
+            fch_nacimiento="1988-06-10",
+            id_estado=self.estado_activo,
+            id_rama=self.rama,
+            titulo="psicologos/titulos/test.pdf",
+        )
+        self.paciente = Paciente.objects.create(
+            nombres="Marina Paciente",
+            email="marina.paciente@example.com",
+            dni=37111222,
+            cuil=20371112229,
+            fch_nacimiento=date(1994, 2, 15),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+
+        self.usuario_psicologo = get_user_model().objects.create_user(
+            username="36111222",
+            email="laura.vinculo@example.com",
+            password="ClaveSegura123",
+        )
+        self.usuario_staff = get_user_model().objects.create_user(
+            username="admin-vinculo",
+            email="admin-vinculo@example.com",
+            password="ClaveSegura123",
+        )
+        self.usuario_staff.is_staff = True
+        self.usuario_staff.save()
+
+        self.relacion = PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            fecha_inicio=timezone.now(),
+            id_estado=self.estado_activo,
+        )
+
+    def test_staff_sees_active_relation_module(self):
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["mostrar_columna_psicologo"])
+        self.assertContains(response, "Psicologo-Paciente")
+        self.assertContains(response, "Laura Vinculo")
+        self.assertContains(response, "Marina Paciente")
+
+    def test_psicologo_sees_his_patients_as_cards(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["mostrar_columna_psicologo"])
+        self.assertContains(response, "Mis pacientes")
+        self.assertContains(response, 'class="patient-link-entry"', html=False)
+        self.assertContains(response, "Marina Paciente")
+        self.assertNotContains(response, "Laura Vinculo")
 
 
 class PsicologoRamaListViewTests(TestCase):

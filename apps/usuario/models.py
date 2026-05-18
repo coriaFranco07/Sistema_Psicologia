@@ -9,6 +9,7 @@ from django.core.validators import (
 )
 from django.db import models
 from django.templatetags.static import static
+from django.utils import timezone
 
 from apps.parametro.models import (
     CicloVida,
@@ -725,6 +726,218 @@ class PacientePendiente(models.Model):
         if self.fch_nacimiento:
             self.assign_ciclo_vida_from_birth_date()
         super().save(*args, **kwargs)
+
+
+class PsicologoPaciente(models.Model):
+    id_psicologo_paciente = models.AutoField(
+        primary_key=True,
+        db_column="id_psicologo_paciente",
+    )
+    id_psicologo = models.ForeignKey(
+        Psicologo,
+        on_delete=models.CASCADE,
+        related_name="psicologo_pacientes",
+        verbose_name="Psicologo",
+    )
+    id_paciente = models.ForeignKey(
+        Paciente,
+        on_delete=models.CASCADE,
+        related_name="psicologo_pacientes",
+        verbose_name="Paciente",
+    )
+    fecha_inicio = models.DateTimeField(
+        default=timezone.now,
+        verbose_name="Fecha inicio",
+    )
+    fecha_fin = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Fecha fin",
+    )
+    id_estado = models.ForeignKey(
+        Estado,
+        on_delete=models.RESTRICT,
+        related_name="psicologo_pacientes",
+        verbose_name="Estado",
+    )
+
+    class Meta:
+        ordering = ("-fecha_inicio", "id_psicologo_paciente")
+        verbose_name = "Psicologo paciente"
+        verbose_name_plural = "Psicologos pacientes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("id_psicologo", "id_paciente"),
+                name="uniq_psicologo_paciente",
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.id_psicologo.nombres} - {self.id_paciente.nombres} "
+            f"({self.id_estado})"
+        )
+
+
+class PsicologoPacientePendiente(models.Model):
+    ESTADO_PENDIENTE = "PENDIENTE"
+    ESTADO_APROBADO = "APROBADO"
+    ESTADO_RECHAZADO = "RECHAZADO"
+    ESTADOS_BLOQUEANTES = (
+        ESTADO_PENDIENTE,
+        ESTADO_APROBADO,
+    )
+    ESTADOS = (
+        (ESTADO_PENDIENTE, "Pendiente"),
+        (ESTADO_APROBADO, "Aprobado"),
+        (ESTADO_RECHAZADO, "Rechazado"),
+    )
+
+    id_psicologo_paciente_pendiente = models.AutoField(
+        primary_key=True,
+        db_column="id_psicologo_paciente_pendiente",
+    )
+    id_psicologo = models.ForeignKey(
+        Psicologo,
+        on_delete=models.CASCADE,
+        related_name="psicologo_paciente_pendientes",
+        verbose_name="Psicologo",
+    )
+    id_paciente = models.ForeignKey(
+        Paciente,
+        on_delete=models.CASCADE,
+        related_name="psicologo_paciente_pendientes",
+        verbose_name="Paciente",
+    )
+    fecha_hora = models.DateTimeField(
+        default=timezone.now,
+        verbose_name="Fecha y hora",
+    )
+    id_estado = models.ForeignKey(
+        Estado,
+        on_delete=models.RESTRICT,
+        related_name="psicologo_paciente_pendientes",
+        verbose_name="Estado",
+    )
+
+    class Meta:
+        ordering = ("-fecha_hora", "id_psicologo_paciente_pendiente")
+        verbose_name = "Psicologo paciente pendiente"
+        verbose_name_plural = "Psicologos pacientes pendientes"
+
+    def __str__(self):
+        return (
+            f"{self.id_psicologo.nombres} - {self.id_paciente.nombres} "
+            f"({self.get_estado_display()})"
+        )
+
+    @classmethod
+    def get_bloqueantes_queryset(cls, *, psicologo, paciente, exclude_pk=None):
+        queryset = cls.objects.filter(
+            id_psicologo=psicologo,
+            id_paciente=paciente,
+            id_estado__dsc_estado__in=cls.ESTADOS_BLOQUEANTES,
+        )
+        if exclude_pk is not None:
+            queryset = queryset.exclude(pk=exclude_pk)
+        return queryset
+
+    @classmethod
+    def get_estado_queryset(cls):
+        return Estado.objects.filter(
+            dsc_estado__in=[codigo for codigo, _ in cls.ESTADOS],
+            flg_activo=True,
+        )
+
+    @classmethod
+    def normalize_estado_codigo(cls, value):
+        if isinstance(value, Estado):
+            return (value.dsc_estado or "").strip().upper()
+        if value is None:
+            return ""
+        return str(value).strip().upper()
+
+    @classmethod
+    def get_estado_catalogo(cls, value):
+        codigo = cls.normalize_estado_codigo(value)
+        if not codigo:
+            return None
+        return (
+            cls.get_estado_queryset()
+            .filter(dsc_estado__iexact=codigo)
+            .order_by("id_estado")
+            .first()
+        )
+
+    @classmethod
+    def require_estado_catalogo(cls, value):
+        codigo = cls.normalize_estado_codigo(value)
+        estado = cls.get_estado_catalogo(codigo)
+        if estado is None:
+            raise ValidationError(
+                f"No existe un estado {codigo} configurado para las solicitudes."
+            )
+        return estado
+
+    @property
+    def estado(self):
+        if not self.id_estado_id:
+            return ""
+        if hasattr(self, "id_estado") and self.id_estado is not None:
+            return self.normalize_estado_codigo(self.id_estado)
+        return ""
+
+    @estado.setter
+    def estado(self, value):
+        if value in (None, ""):
+            self.id_estado = None
+            return
+        self.id_estado = self.require_estado_catalogo(value)
+
+    def get_estado_display(self):
+        return dict(self.ESTADOS).get(self.estado, str(self.id_estado or ""))
+
+
+def sync_psicologo_paciente_activo(*, psicologo, paciente, fecha_inicio=None):
+    estado_activo = (
+        Estado.objects.filter(dsc_estado__iexact="ACTIVO", flg_activo=True)
+        .order_by("id_estado")
+        .first()
+    )
+    if estado_activo is None:
+        raise ValidationError(
+            "No existe un estado ACTIVO configurado para registrar el vinculo."
+        )
+
+    fecha_inicio = fecha_inicio or timezone.now()
+    relacion, created = PsicologoPaciente.objects.get_or_create(
+        id_psicologo=psicologo,
+        id_paciente=paciente,
+        defaults={
+            "fecha_inicio": fecha_inicio,
+            "fecha_fin": None,
+            "id_estado": estado_activo,
+        },
+    )
+
+    if created:
+        return relacion
+
+    update_fields = []
+    if relacion.id_estado_id != estado_activo.pk:
+        relacion.id_estado = estado_activo
+        update_fields.append("id_estado")
+    if relacion.fecha_inicio != fecha_inicio:
+        relacion.fecha_inicio = fecha_inicio
+        update_fields.append("fecha_inicio")
+    if relacion.fecha_fin is not None:
+        relacion.fecha_fin = None
+        update_fields.append("fecha_fin")
+
+    if update_fields:
+        relacion.save(update_fields=update_fields)
+
+    return relacion
 
 
 class PsicologoMetodoPago(models.Model):

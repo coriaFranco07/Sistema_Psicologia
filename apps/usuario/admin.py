@@ -9,6 +9,8 @@ from .models import (
     PsicologoIdioma,
     PsicologoMetodoPago,
     PsicologoOficina,
+    PsicologoPaciente,
+    PsicologoPacientePendiente,
     PsicologoPendiente,
     PsicologoPendienteRama,
     PsicologoRama,
@@ -128,6 +130,24 @@ class PsicologoMetodoPagoAdmin(admin.ModelAdmin):
     search_fields = ("id_psicologo__nombres", "id_metodo_pago__dsc_met_pago")
     list_filter = ("id_estado", "id_metodo_pago")
     list_select_related = ("id_psicologo", "id_metodo_pago", "id_estado")
+
+
+@admin.register(PsicologoPacientePendiente)
+class PsicologoPacientePendienteAdmin(admin.ModelAdmin):
+    list_display = ("id_psicologo", "id_paciente", "fecha_hora", "id_estado")
+    search_fields = ("id_psicologo__nombres", "id_paciente__nombres")
+    list_filter = ("id_estado",)
+    list_select_related = ("id_psicologo", "id_paciente", "id_estado")
+    autocomplete_fields = ("id_psicologo", "id_paciente", "id_estado")
+
+
+@admin.register(PsicologoPaciente)
+class PsicologoPacienteAdmin(admin.ModelAdmin):
+    list_display = ("id_psicologo", "id_paciente", "fecha_inicio", "fecha_fin", "id_estado")
+    search_fields = ("id_psicologo__nombres", "id_paciente__nombres")
+    list_filter = ("id_estado",)
+    list_select_related = ("id_psicologo", "id_paciente", "id_estado")
+    autocomplete_fields = ("id_psicologo", "id_paciente", "id_estado")
 
 
 @admin.register(PsicologoOficina)

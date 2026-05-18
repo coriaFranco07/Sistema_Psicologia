@@ -88,3 +88,22 @@ def send_profile_approved_email(*, to_email, full_name, profile_type, login_url)
         cta_label="Ingresar al sistema",
         cta_url=login_url,
     )
+
+
+def send_patient_request_email(*, to_email, psychologist_name, patient_name, review_url=None):
+    return send_branded_email(
+        to_email=to_email,
+        subject=f"Tienes una nueva solicitud de paciente, {psychologist_name}",
+        heading="Recibiste una nueva solicitud",
+        intro=(
+            f"Hola {psychologist_name}, el paciente {patient_name} quiere que seas su "
+            "psicologo dentro de MenteClara."
+        ),
+        body_lines=[
+            "Ya registramos la solicitud como pendiente.",
+            "Ingresa a tu panel para revisarla y decidir si la apruebas o la rechazas.",
+        ],
+        footer_note="Gracias por formar parte de MenteClara.",
+        cta_label="Revisar solicitudes" if review_url else None,
+        cta_url=review_url,
+    )

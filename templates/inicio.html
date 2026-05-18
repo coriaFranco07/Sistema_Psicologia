@@ -51,6 +51,23 @@
           <a class="btn btn--primary" href="{% url 'usuario:paciente_create' %}">Buscar psicologo</a>
           <a class="btn btn--ghost" href="{% url 'usuario:psicologo_create' %}">&iquest;Sos psicologo/a?</a>
         </div>
+
+        <div class="hero-trust">
+          <span class="trust-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-2.8 8.3-7 9-4.2-.7-7-4.6-7-9V6l7-3Z"/><path d="M9.5 12.5 11 14l3.5-3.5"/></svg>
+            100% confidencial
+          </span>
+          <span class="trust-sep">·</span>
+          <span class="trust-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            Primera cita esta semana
+          </span>
+          <span class="trust-sep">·</span>
+          <span class="trust-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Profesionales verificados
+          </span>
+        </div>
       </div>
 
       <div class="hero-media">
@@ -61,6 +78,7 @@
     <section class="hero-side">
         <section id="como-funciona" class="card how-card">
           <div class="section-head section-head--center">
+            <div class="sec-eyebrow" style="justify-content:center;">El proceso</div>
             <h2>&iquest;Como funciona?</h2>
             <p>Empezar es simple, rapido y 100% online.</p>
           </div>
@@ -119,8 +137,9 @@
 
         <section id="profesionales" class="card pro-card">
           <div class="pro-card__copy">
-            <h2>¿Sos psicologo/a?</h2>
-            <p>Sumate a MenteClara y potencia tu practica.</p>
+            <div class="sec-eyebrow" style="color:var(--sage-mid);--sage:var(--sage-mid);">Para profesionales</div>
+            <h2>&iquest;Sos psicologo/a? <em>Sum&aacute;te.</em></h2>
+            <p>Sumate a MenteClara y potencia tu practica con una plataforma pensada para que te concentres en lo que importa: tus pacientes.</p>
             <ul class="check-list">
               <li>Mas visibilidad y pacientes ideales</li>
               <li>Gestion de turnos simple y automatica</li>
@@ -192,7 +211,8 @@
 
     <section id="psicologos" class="content-grid">
       <div class="section-intro">
-        <h2>Encontr&aacute; tu psicologo ideal</h2>
+        <div class="sec-eyebrow">Nuestros profesionales</div>
+        <h2>Encontr&aacute; tu psicologo <em>ideal</em></h2>
         <p>Profesionales verificados listos para acompa&ntilde;arte.</p>
       </div>
 
@@ -256,6 +276,7 @@
       </div>
 
       <div class="section-intro">
+        <div class="sec-eyebrow">Testimonios</div>
         <h2>Lo que dicen nuestros pacientes</h2>
         <p>Historias reales de personas que ya empezaron su cambio.</p>
       </div>
@@ -395,5 +416,28 @@
 
     <div class="site-footer__bottom">&copy; 2026 MenteClara. Todos los derechos reservados.</div>
   </footer>
+  <script>
+    // Header shadow on scroll
+    const hdr = document.querySelector('.site-header');
+    window.addEventListener('scroll', () => {
+      hdr.classList.toggle('scrolled', window.scrollY > 16);
+    }, { passive: true });
+
+    // Scroll-triggered entrance animations
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.style.animationDelay = (e.target.dataset.d || 0) + 'ms';
+          e.target.classList.add('in-view');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.step-item, .psych-card, .quote-card, .resource-card').forEach((el, i) => {
+      el.dataset.d = (i % 4) * 80;
+      io.observe(el);
+    });
+  </script>
 </body>
 </html>

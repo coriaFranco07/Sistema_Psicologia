@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.parametro.models import CicloVida, Estado, GradoEstudio, Ocupacion, Rama
-from apps.usuario.models import Paciente, Psicologo
+from apps.usuario.models import Paciente, Psicologo, PsicologoPacientePendiente
 
 
 class HomePageTests(TestCase):
@@ -23,7 +23,7 @@ class LoginPageTests(TestCase):
         response = self.client.get(reverse("login"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Iniciar sesion")
+        self.assertContains(response, "Entrar al sistema")
         self.assertContains(response, "MenteClara")
         self.assertContains(response, "images/MenteClara_sinFondo.png")
 
@@ -45,10 +45,86 @@ class PanelAdminPageTests(TestCase):
         self.assertContains(response, "Gestion r")
         self.assertContains(response, "Accesos principales")
         self.assertContains(response, "Solicitudes pendientes")
+        self.assertContains(response, "Pacientes pendientes")
+        self.assertContains(response, "Vinculos")
+        self.assertContains(response, "Psicologo-Paciente")
+        self.assertContains(response, "Psicologo-Paciente-Pendiente")
         self.assertContains(response, "admin")
         self.assertContains(response, 'class="admin-status-dot"', html=False)
         self.assertContains(response, f'action="{reverse("logout")}"', html=False)
         self.assertContains(response, 'method="post"', html=False)
+
+
+class PanelPsicologoPageTests(TestCase):
+    def setUp(self):
+        self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
+        self.ocupacion = Ocupacion.objects.create(
+            dsc_ocupacion="ESTUDIANTE",
+            flg_activo=True,
+        )
+        self.grado_estudio = GradoEstudio.objects.create(
+            dsc_grado_estudio="SECUNDARIO",
+            flg_activo=True,
+        )
+        self.ciclo_vida = CicloVida.objects.create(
+            dsc_ciclo_vida="ADULTEZ INICIAL",
+            flg_activo=True,
+        )
+        self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
+
+        self.psicologo = Psicologo.objects.create(
+            nombres="Laura Psicologa",
+            email="laura.panel@example.com",
+            dni=35111222,
+            cuil=20351112229,
+            fch_nacimiento=date(1988, 6, 10),
+            id_estado=self.estado_activo,
+            id_rama=self.rama,
+            titulo="psicologos/titulos/test.pdf",
+        )
+        self.user = get_user_model().objects.create_user(
+            username="35111222",
+            email="laura.panel@example.com",
+            password="ClaveSegura123",
+        )
+        self.paciente = Paciente.objects.create(
+            nombres="Paula Pendiente",
+            email="paula.pendiente@example.com",
+            dni=33111222,
+            cuil=20331112220,
+            fch_nacimiento=date(1998, 4, 20),
+            id_estado=self.estado_activo,
+            id_ocupacion=self.ocupacion,
+            id_ciclo_vida=self.ciclo_vida,
+            id_grado_estudio=self.grado_estudio,
+        )
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_PENDIENTE,
+        )
+
+    def test_psychologist_panel_shows_pending_patients_module(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("panel_psicologo"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Pacientes pendientes")
+        self.assertContains(response, "Mis pacientes")
+        self.assertContains(response, "Solicitudes pendientes")
+        self.assertContains(response, "Notificaciones")
+        self.assertContains(response, 'data-psy-bell-toggle', html=False)
+        self.assertContains(response, 'class="psy-bell-badge"', html=False)
+        self.assertContains(response, "Paula Pendiente")
+        self.assertContains(response, reverse("usuario:psicologo_paciente_list"))
+        self.assertContains(
+            response,
+            reverse("usuario:psicologo_paciente_pendiente_list"),
+        )
 
 
 class PanelPacientePageTests(TestCase):

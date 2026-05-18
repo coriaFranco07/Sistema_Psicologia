@@ -126,6 +126,41 @@ urlpatterns = [
         views.PsicologoIdiomaDeleteView.as_view(),
         name="psicologo_idioma_delete",
     ),
+    path(
+        "psicologos/pacientes/",
+        views.PsicologoPacienteListView.as_view(),
+        name="psicologo_paciente_list",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/",
+        views.PsicologoPacientePendienteListView.as_view(),
+        name="psicologo_paciente_pendiente_list",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/nuevo/",
+        views.PsicologoPacientePendienteCreateView.as_view(),
+        name="psicologo_paciente_pendiente_create",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/<int:pk>/editar/",
+        views.PsicologoPacientePendienteUpdateView.as_view(),
+        name="psicologo_paciente_pendiente_update",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/<int:pk>/confirmar/",
+        views.PsicologoPacientePendienteApproveView.as_view(),
+        name="psicologo_paciente_pendiente_confirmar",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/<int:pk>/rechazar/",
+        views.PsicologoPacientePendienteRejectView.as_view(),
+        name="psicologo_paciente_pendiente_rechazar",
+    ),
+    path(
+        "psicologos/pacientes-pendientes/<int:pk>/eliminar/",
+        views.PsicologoPacientePendienteDeleteView.as_view(),
+        name="psicologo_paciente_pendiente_delete",
+    ),
     path("pacientes/", views.PacienteListView.as_view(), name="paciente_list"),
     path("pacientes/nuevo/", views.PacienteCreateView.as_view(), name="paciente_create"),
     path(
@@ -163,6 +198,11 @@ urlpatterns = [
         "pacientes/encontrar-psicologo/",
         views.PacienteEncontrarPsicologoListView.as_view(),
         name="paciente_encontrar_psicologo",
+    ),
+    path(
+        "pacientes/psicologos/<int:psicologo_id>/solicitar/",
+        views.PacienteSolicitarPsicologoView.as_view(),
+        name="paciente_solicitar_psicologo",
     ),
     path("pacientes/<int:pk>/", views.PacienteDetailView.as_view(), name="paciente_detail"),
     path(

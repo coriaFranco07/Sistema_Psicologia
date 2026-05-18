@@ -6,6 +6,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
 
 from apps.parametro.models import (
     Estado,
@@ -30,8 +32,10 @@ from .models import (
     PsicologoIdioma,
     PsicologoMetodoPago,
     PsicologoOficina,
+    PsicologoPacientePendiente,
     PsicologoPendiente,
     PsicologoRama,
+    sync_psicologo_paciente_activo,
 )
 
 
@@ -47,7 +51,18 @@ def get_estado_inactivo():
 
 
 class DatosPersonalesSolicitudForm(forms.Form):
-    telefono = forms.CharField(max_length=25, widget=forms.TextInput(attrs={"class": "app-input", "placeholder": "Telefono o celular"}))
+    telefono = forms.CharField(
+        max_length=25,
+        widget=forms.TextInput(
+            attrs={
+                "class": "app-input",
+                "placeholder": "Telefono o celular",
+                "autocomplete": "off",
+                "inputmode": "numeric",
+                "spellcheck": "false",
+            }
+        ),
+    )
     domicilio = forms.CharField(max_length=200, widget=forms.TextInput(attrs={"class": "app-input", "placeholder": "Domicilio"}))
     id_sexo = forms.ModelChoiceField(queryset=Sexo.objects.none(), label="Sexo", widget=forms.Select(attrs={"class": "app-select"}))
     id_std_civil = forms.ModelChoiceField(queryset=TipoCivil.objects.none(), label="Estado civil", widget=forms.Select(attrs={"class": "app-select"}))
@@ -338,7 +353,11 @@ class PsicologoPendienteForm(UsuarioBaseForm):
                 attrs={"class": "app-input", "accept": "application/pdf,.pdf"}
             ),
             "sobre_mi": forms.Textarea(
-                attrs={"class": "app-input", "rows": 4}
+                attrs={
+                    "class": "app-textarea",
+                    "rows": 5,
+                    "placeholder": "ContÃ¡ brevemente tu experiencia, enfoque terapÃ©utico y forma de trabajo.",
+                }
             ),
         }
 
@@ -353,6 +372,7 @@ class PsicologoPendienteForm(UsuarioBaseForm):
 
         self.fields["titulo"].label = "Titulo"
         self.fields["titulo"].help_text = "Adjunta el titulo profesional en formato PDF. Es obligatorio para enviar la solicitud."
+        self.fields["sobre_mi"].label = "Sobre mÃ­"
         
 
     @staticmethod
@@ -496,6 +516,136 @@ class PacientePendienteForm(UsuarioBaseForm):
         if commit:
             solicitud.save()
         return solicitud
+
+
+class PsicologoPacientePendienteForm(forms.ModelForm):
+    class Meta:
+        model = PsicologoPacientePendiente
+        fields = ["id_psicologo", "id_paciente", "fecha_hora", "id_estado"]
+        widgets = {
+            "id_psicologo": forms.Select(attrs={"class": "app-select"}),
+            "id_paciente": forms.Select(attrs={"class": "app-select"}),
+            "fecha_hora": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={
+                    "class": "app-input",
+                    "type": "datetime-local",
+                },
+            ),
+            "id_estado": forms.Select(attrs={"class": "app-select"}),
+        }
+
+    def __init__(self, *args, user=None, psicologo=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.psicologo = psicologo
+        self.is_psicologo_user = bool(
+            self.psicologo
+            and not (self.user and (self.user.is_staff or self.user.is_superuser))
+        )
+
+        self.fields["id_psicologo"].queryset = Psicologo.objects.order_by("nombres", "dni")
+        self.fields["id_paciente"].queryset = Paciente.objects.order_by("nombres", "dni")
+        self.fields["id_estado"].queryset = (
+            PsicologoPacientePendiente.get_estado_queryset().order_by("dsc_estado")
+        )
+        self.fields["fecha_hora"].input_formats = ["%Y-%m-%dT%H:%M"]
+        self.fields["fecha_hora"].help_text = (
+            "Indica la fecha y hora en la que se genero la solicitud."
+        )
+        self.fields["id_estado"].help_text = (
+            "La solicitud puede estar pendiente, aprobada o rechazada."
+        )
+
+        if self.instance and self.instance.pk and self.instance.id_psicologo_id:
+            self.fields["id_psicologo"].queryset = Psicologo.objects.filter(
+                pk=self.instance.id_psicologo_id
+            )
+            self.fields["id_psicologo"].initial = self.instance.id_psicologo
+            self.fields["id_psicologo"].disabled = True
+        elif self.is_psicologo_user:
+            self.fields["id_psicologo"].queryset = Psicologo.objects.filter(
+                pk=self.psicologo.pk
+            )
+            self.fields["id_psicologo"].initial = self.psicologo
+            self.fields["id_psicologo"].disabled = True
+            if not (self.instance and self.instance.pk):
+                self.fields["id_estado"].required = False
+                self.fields["id_estado"].widget = forms.HiddenInput()
+                self.fields["id_estado"].initial = (
+                    PsicologoPacientePendiente.get_estado_catalogo(
+                        PsicologoPacientePendiente.ESTADO_PENDIENTE
+                    )
+                )
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        if self.instance and self.instance.pk and self.fields["id_psicologo"].disabled:
+            psicologo = self.instance.id_psicologo
+        elif self.fields["id_psicologo"].disabled:
+            psicologo = self.psicologo
+        else:
+            psicologo = cleaned_data.get("id_psicologo")
+
+        if psicologo is None:
+            self.add_error("id_psicologo", "Debes seleccionar un psicologo.")
+
+        paciente = cleaned_data.get("id_paciente")
+        if paciente is None:
+            self.add_error("id_paciente", "Debes seleccionar un paciente.")
+
+        estado = cleaned_data.get("id_estado")
+        if not estado:
+            estado = PsicologoPacientePendiente.get_estado_catalogo(
+                PsicologoPacientePendiente.ESTADO_PENDIENTE
+            )
+            if estado is None:
+                raise ValidationError(
+                    "No existe un estado PENDIENTE configurado para las solicitudes."
+                )
+            cleaned_data["id_estado"] = estado
+
+        estado_codigo = PsicologoPacientePendiente.normalize_estado_codigo(estado)
+
+        if psicologo and paciente:
+            queryset = PsicologoPacientePendiente.get_bloqueantes_queryset(
+                psicologo=psicologo,
+                paciente=paciente,
+                exclude_pk=self.instance.pk or None,
+            )
+            should_block = not self.instance.pk or (
+                estado_codigo in PsicologoPacientePendiente.ESTADOS_BLOQUEANTES
+            )
+            if should_block and queryset.exists():
+                raise ValidationError(
+                    "Ya existe una solicitud pendiente o aprobada registrada entre este psicologo y este paciente."
+                )
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        relacion = super().save(commit=False)
+        if self.fields["id_psicologo"].disabled:
+            if self.instance and self.instance.pk:
+                relacion.id_psicologo = self.instance.id_psicologo
+            elif self.psicologo:
+                relacion.id_psicologo = self.psicologo
+        if self.is_psicologo_user and not (self.instance and self.instance.pk):
+            relacion.id_estado = PsicologoPacientePendiente.require_estado_catalogo(
+                PsicologoPacientePendiente.ESTADO_PENDIENTE
+            )
+        if commit:
+            with transaction.atomic():
+                relacion.save()
+                if relacion.estado == PsicologoPacientePendiente.ESTADO_APROBADO:
+                    sync_psicologo_paciente_activo(
+                        psicologo=relacion.id_psicologo,
+                        paciente=relacion.id_paciente,
+                        fecha_inicio=timezone.now(),
+                    )
+                self.save_m2m()
+        return relacion
 
 
 class PsicologoOficinaForm(forms.ModelForm):

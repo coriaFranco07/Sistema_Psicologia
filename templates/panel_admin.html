@@ -47,12 +47,20 @@
           <span class="quick-index">02</span>
         </a>
 
+        <a class="quick-link" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+          <div class="quick-copy">
+            <strong>Pacientes pendientes</strong>
+            <span>Ver las {{ total_pacientes_pendientes_psicologos }} solicitudes que los pacientes enviaron a los psicologos.</span>
+          </div>
+          <span class="quick-index">03</span>
+        </a>
+
         <a class="quick-link" href="{% url 'usuario:psicologo_list' %}">
           <div class="quick-copy">
             <strong>Psicologos</strong>
             <span>Ver, editar, activar o inactivar profesionales.</span>
           </div>
-          <span class="quick-index">03</span>
+          <span class="quick-index">04</span>
         </a>
 
         <a class="quick-link" href="{% url 'usuario:psicologo_rama_list' %}">
@@ -60,7 +68,7 @@
             <strong>Psicologo-Rama</strong>
             <span>Administrar ramas profesionales y valor por sesion.</span>
           </div>
-          <span class="quick-index">04</span>
+          <span class="quick-index">05</span>
         </a>
 
         <a class="quick-link" href="{% url 'usuario:paciente_list' %}">
@@ -68,7 +76,7 @@
             <strong>Pacientes</strong>
             <span>Consultar fichas y estados de pacientes.</span>
           </div>
-          <span class="quick-index">05</span>
+          <span class="quick-index">06</span>
         </a>
       </div>
     </div>
@@ -91,6 +99,10 @@
           <div class="mini-item">
             <span>Gestion de pacientes</span>
             <span class="mini-badge">Activa</span>
+          </div>
+          <div class="mini-item">
+            <span>Pacientes pendientes para psicologos</span>
+            <span class="mini-badge">{{ total_pacientes_pendientes_psicologos }}</span>
           </div>
           <div class="mini-item">
             <span>Navegacion del panel</span>
