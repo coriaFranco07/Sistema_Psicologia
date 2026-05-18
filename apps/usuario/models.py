@@ -397,8 +397,8 @@ class PsicologoPendiente(models.Model):
     @estado.setter
     def estado(self, value):
         if value in (None, ""):
-            self.id_estado = None
-            return
+            raise ValidationError("El estado es obligatorio.")
+        return
 
         estado = Estado.objects.filter(
             dsc_estado__iexact=str(value).strip(),
@@ -705,8 +705,7 @@ class PacientePendiente(models.Model):
     @estado.setter
     def estado(self, value):
         if value in (None, ""):
-            self.id_estado = None
-            return
+            raise ValidationError("El estado es obligatorio.")
 
         estado = Estado.objects.filter(
             dsc_estado__iexact=str(value).strip(),
@@ -915,8 +914,7 @@ class PsicologoPacientePendiente(models.Model):
     @estado.setter
     def estado(self, value):
         if value in (None, ""):
-            self.id_estado = None
-            return
+            raise ValidationError("El estado es obligatorio.")
         self.id_estado = self.require_estado_catalogo(value)
 
     def get_estado_display(self):
