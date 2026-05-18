@@ -387,6 +387,31 @@ class PsicologoPendiente(models.Model):
 
     def __str__(self):
         return f"{self.nombres} - DNI {self.dni} ({self.get_estado_display()})"
+    
+    @property
+    def estado(self):
+        if not self.id_estado_id:
+            return ""
+        return (self.id_estado.dsc_estado or "").strip().upper()
+
+    @estado.setter
+    def estado(self, value):
+        if value in (None, ""):
+            self.id_estado = None
+            return
+
+        estado = Estado.objects.filter(
+            dsc_estado__iexact=str(value).strip(),
+            flg_activo=True,
+        ).order_by("id_estado").first()
+
+        if estado is None:
+            raise ValidationError(f"No existe el estado {value} configurado.")
+
+        self.id_estado = estado
+
+    def get_estado_display(self):
+        return str(self.id_estado or "")
 
     @property
     def edad(self):
@@ -670,6 +695,31 @@ class PacientePendiente(models.Model):
 
     def __str__(self):
         return f"{self.nombres} - DNI {self.dni} ({self.get_estado_display()})"
+    
+    @property
+    def estado(self):
+        if not self.id_estado_id:
+            return ""
+        return (self.id_estado.dsc_estado or "").strip().upper()
+
+    @estado.setter
+    def estado(self, value):
+        if value in (None, ""):
+            self.id_estado = None
+            return
+
+        estado = Estado.objects.filter(
+            dsc_estado__iexact=str(value).strip(),
+            flg_activo=True,
+        ).order_by("id_estado").first()
+
+        if estado is None:
+            raise ValidationError(f"No existe el estado {value} configurado.")
+
+        self.id_estado = estado
+
+    def get_estado_display(self):
+        return str(self.id_estado or "")
 
     @property
     def edad(self):
@@ -766,18 +816,7 @@ class PsicologoPaciente(models.Model):
 
 
 class PsicologoPacientePendiente(models.Model):
-    ESTADO_PENDIENTE = "PENDIENTE"
-    ESTADO_APROBADO = "APROBADO"
-    ESTADO_RECHAZADO = "RECHAZADO"
-    ESTADOS_BLOQUEANTES = (
-        ESTADO_PENDIENTE,
-        ESTADO_APROBADO,
-    )
-    ESTADOS = (
-        (ESTADO_PENDIENTE, "Pendiente"),
-        (ESTADO_APROBADO, "Aprobado"),
-        (ESTADO_RECHAZADO, "Rechazado"),
-    )
+
 
     id_psicologo_paciente_pendiente = models.AutoField(
         primary_key=True,
