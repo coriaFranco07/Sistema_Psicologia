@@ -1,0 +1,75 @@
+<div
+  class="psy-notify"
+  data-psy-notify
+  {% if total_notificaciones_paciente %}
+    data-mark-read-url="{% url 'usuario:paciente_notificaciones_read' %}"
+    data-empty-summary="No tienes respuestas nuevas a tus solicitudes."
+  {% endif %}
+>
+  <button
+    type="button"
+    class="psy-bell-btn"
+    data-psy-bell-toggle
+    aria-expanded="false"
+    aria-controls="patient-bell-menu"
+    aria-label="Notificaciones de solicitudes"
+  >
+    <i class="fa-regular fa-bell" aria-hidden="true"></i>
+    {% if total_notificaciones_paciente %}
+      <span class="psy-bell-pulse" aria-hidden="true"></span>
+      <span class="psy-bell-badge">{{ total_notificaciones_paciente }}</span>
+    {% endif %}
+  </button>
+  <div id="patient-bell-menu" class="psy-bell-menu" data-psy-bell-panel>
+    <div class="psy-bell-top">
+      <div>
+        <strong>Notificaciones</strong>
+        <span data-psy-bell-summary>
+          {% if total_notificaciones_paciente %}
+            Tienes {{ total_notificaciones_paciente }} respuesta{% if total_notificaciones_paciente != 1 %}s{% endif %} sobre tus solicitudes.
+          {% else %}
+            No tienes respuestas nuevas a tus solicitudes.
+          {% endif %}
+        </span>
+      </div>
+      <span class="psy-bell-count" data-psy-bell-count>{{ total_notificaciones_paciente }}</span>
+    </div>
+    {% if notificaciones_paciente %}
+      <div class="psy-bell-list">
+        {% for solicitud in notificaciones_paciente %}
+          <article class="psy-bell-item">
+            <div class="psy-bell-avatar">
+              {% if solicitud.id_psicologo.foto_url %}
+                <img src="{{ solicitud.id_psicologo.foto_url }}" alt="Foto de {{ solicitud.id_psicologo.nombres }}">
+              {% else %}
+                {{ solicitud.id_psicologo.nombres|slice:":1"|default:"P" }}
+              {% endif %}
+            </div>
+            <div class="psy-bell-copy">
+              <strong>{{ solicitud.id_psicologo.nombres }}</strong>
+              <span>
+                {% if solicitud.estado == 'APROBADO' %}
+                  Aprobo tu solicitud el {{ solicitud.fecha_hora|date:"d/m/Y H:i" }}.
+                {% else %}
+                  Rechazo tu solicitud el {{ solicitud.fecha_hora|date:"d/m/Y H:i" }}.
+                {% endif %}
+              </span>
+            </div>
+            <span class="psy-bell-status {% if solicitud.estado == 'APROBADO' %}approved{% else %}rejected{% endif %}">
+              {{ solicitud.get_estado_display }}
+            </span>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="psy-bell-empty">
+        Cuando un psicologo responda tu solicitud, la vas a ver aqui.
+      </div>
+    {% endif %}
+    <div class="psy-bell-footer">
+      <a class="psy-bell-link" href="{% url 'usuario:paciente_mis_psicologos' %}">
+        Ver mis psicologos
+      </a>
+    </div>
+  </div>
+</div>

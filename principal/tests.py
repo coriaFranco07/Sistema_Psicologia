@@ -6,6 +6,8 @@ from django.urls import reverse
 
 from apps.parametro.models import CicloVida, Estado, GradoEstudio, Ocupacion, Rama
 from apps.usuario.models import Paciente, Psicologo, PsicologoPacientePendiente
+from apps.usuario.models import PsicologoPaciente
+from apps.chat.models import ChatConversation, ChatMessage
 
 
 class HomePageTests(TestCase):
@@ -117,7 +119,11 @@ class PanelPsicologoPageTests(TestCase):
         self.assertContains(response, "Mis pacientes")
         self.assertContains(response, "Solicitudes pendientes")
         self.assertContains(response, "Notificaciones")
+        self.assertContains(response, "Mensajes nuevos")
         self.assertContains(response, 'data-psy-bell-toggle', html=False)
+        self.assertContains(response, 'data-chat-shortcut', html=False)
+        self.assertContains(response, reverse("chat:conversation_list"))
+        self.assertContains(response, 'class="fa-regular fa-bell"', html=False)
         self.assertContains(response, 'class="psy-bell-badge"', html=False)
         self.assertContains(response, "Paula Pendiente")
         self.assertContains(response, reverse("usuario:psicologo_paciente_list"))
@@ -126,10 +132,39 @@ class PanelPsicologoPageTests(TestCase):
             reverse("usuario:psicologo_paciente_pendiente_list"),
         )
 
+    def test_psychologist_header_shows_chat_badge_when_patient_writes(self):
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            id_estado=self.estado_activo,
+        )
+        conversation = ChatConversation.ensure_for_pair(
+            psicologo=self.psicologo,
+            paciente=self.paciente,
+        )
+        ChatMessage.objects.create(
+            id_conversation=conversation,
+            sender_user=get_user_model().objects.create_user(
+                username="33111222",
+                email="paula.panel@example.com",
+                password="ClaveSegura123",
+            ),
+            contenido="Hola doctora",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("panel_psicologo"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-chat-badge', html=False)
+
 
 class PanelPacientePageTests(TestCase):
     def setUp(self):
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.ocupacion = Ocupacion.objects.create(
             dsc_ocupacion="ESTUDIANTE",
             flg_activo=True,
@@ -142,6 +177,7 @@ class PanelPacientePageTests(TestCase):
             dsc_ciclo_vida="ADULTEZ INICIAL",
             flg_activo=True,
         )
+        self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
         self.paciente = Paciente.objects.create(
             nombres="Paula Paciente",
             email="paula@example.com",
@@ -158,6 +194,16 @@ class PanelPacientePageTests(TestCase):
             email="paula@example.com",
             password="ClaveSegura123",
         )
+        self.psicologo = Psicologo.objects.create(
+            nombres="Laura Responde",
+            email="laura.responde@example.com",
+            dni=35111222,
+            cuil=20351112229,
+            fch_nacimiento=date(1988, 6, 10),
+            id_estado=self.estado_activo,
+            id_rama=self.rama,
+            titulo="psicologos/titulos/test.pdf",
+        )
 
     def test_patient_user_sees_simple_panel(self):
         self.client.force_login(self.user)
@@ -172,6 +218,72 @@ class PanelPacientePageTests(TestCase):
         self.assertContains(response, reverse("usuario:paciente_mis_psicologos"))
         self.assertContains(response, reverse("usuario:paciente_encontrar_psicologo"))
         self.assertContains(response, 'class="admin-status-dot"', html=False)
+
+    def test_patient_panel_shows_notifications_when_psicologo_answers(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("panel_paciente"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notificaciones")
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-psy-bell-toggle', html=False)
+        self.assertContains(response, 'data-chat-shortcut', html=False)
+        self.assertContains(response, reverse("chat:conversation_list"))
+        self.assertContains(response, 'class="fa-regular fa-bell"', html=False)
+        self.assertContains(response, 'class="psy-bell-badge"', html=False)
+        self.assertContains(response, "Laura Responde")
+        self.assertContains(response, "Aprobo tu solicitud")
+
+    def test_patient_header_shows_chat_badge_when_psicologo_writes(self):
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            id_estado=self.estado_activo,
+        )
+        conversation = ChatConversation.ensure_for_pair(
+            psicologo=self.psicologo,
+            paciente=self.paciente,
+        )
+        psicologo_user = get_user_model().objects.create_user(
+            username="35111222",
+            email="laura.responde@example.com",
+            password="ClaveSegura123",
+        )
+        ChatMessage.objects.create(
+            id_conversation=conversation,
+            sender_user=psicologo_user,
+            contenido="Hola Paula",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("panel_paciente"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-chat-badge', html=False)
+
+    def test_patient_notification_badge_disappears_after_marking_as_read(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+        self.client.force_login(self.user)
+
+        response_before = self.client.get(reverse("panel_paciente"))
+        self.assertContains(response_before, 'class="psy-bell-badge"', html=False)
+
+        mark_response = self.client.post(reverse("usuario:paciente_notificaciones_read"))
+        self.assertEqual(mark_response.status_code, 200)
+
+        response_after = self.client.get(reverse("panel_paciente"))
+        self.assertNotContains(response_after, 'class="psy-bell-badge"', html=False)
 
     def test_patient_login_redirects_to_patient_panel(self):
         response = self.client.post(

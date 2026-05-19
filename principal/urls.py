@@ -16,6 +16,7 @@ urlpatterns = [
     path("panel-psicologo/", PanelPsicologoView.as_view(), name="panel_psicologo"),
     path("panel-paciente/", PanelPacienteView.as_view(), name="panel_paciente"),
     path("admin/", admin.site.urls),
+    path("chat/", include(("apps.chat.urls", "chat"), namespace="chat")),
     path("", include(("apps.usuario.urls", "usuario"), namespace="usuario")),
 ]
 

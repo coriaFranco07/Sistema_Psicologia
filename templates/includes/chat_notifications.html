@@ -1,0 +1,62 @@
+<div class="psy-notify psy-chat-notify" data-psy-notify>
+  <button
+    type="button"
+    class="psy-bell-btn psy-chat-btn"
+    data-chat-shortcut
+    data-psy-bell-toggle
+    aria-expanded="false"
+    aria-controls="chat-bell-menu"
+    aria-label="Abrir mensajes nuevos"
+    title="Chat"
+  >
+    <i class="fa-regular fa-comments" aria-hidden="true"></i>
+    {% if total_chat_no_leidos %}
+      <span class="psy-bell-pulse" aria-hidden="true"></span>
+      <span class="psy-bell-badge" data-chat-badge>{{ total_chat_no_leidos }}</span>
+    {% endif %}
+  </button>
+  <div id="chat-bell-menu" class="psy-bell-menu" data-psy-bell-panel>
+    <div class="psy-bell-top">
+      <div>
+        <strong>Mensajes nuevos</strong>
+        <span>
+          {% if total_chat_no_leidos %}
+            Tienes {{ total_chat_no_leidos }} mensaje{% if total_chat_no_leidos != 1 %}s{% endif %} sin leer.
+          {% else %}
+            No tienes mensajes nuevos en este momento.
+          {% endif %}
+        </span>
+      </div>
+      <span class="psy-bell-count">{{ total_chat_no_leidos }}</span>
+    </div>
+    {% if chat_notificaciones %}
+      <div class="psy-bell-list">
+        {% for mensaje in chat_notificaciones %}
+          <a class="psy-bell-item psy-chat-item" href="{% url 'chat:conversation_detail' mensaje.id_conversation.pk %}">
+            <div class="psy-bell-avatar">
+              {% if mensaje.counterpart.foto_url %}
+                <img src="{{ mensaje.counterpart.foto_url }}" alt="Foto de {{ mensaje.counterpart.nombres }}">
+              {% else %}
+                {{ mensaje.counterpart.nombres|slice:":1"|default:"C" }}
+              {% endif %}
+            </div>
+            <div class="psy-bell-copy">
+              <strong>{{ mensaje.counterpart.nombres }}</strong>
+              <span>{{ mensaje.sender_display_name }}: {{ mensaje.contenido|truncatechars:58 }}</span>
+            </div>
+            <span class="psy-chat-time">{{ mensaje.enviado_en|date:"H:i" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="psy-bell-empty">
+        Cuando recibas mensajes nuevos, los vas a ver aqui.
+      </div>
+    {% endif %}
+    <div class="psy-bell-footer">
+      <a class="psy-bell-link" href="{% url 'chat:conversation_list' %}">
+        Abrir chat
+      </a>
+    </div>
+  </div>
+</div>

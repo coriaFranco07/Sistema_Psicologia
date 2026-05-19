@@ -1,0 +1,60 @@
+<div class="psy-notify" data-psy-notify>
+  <button
+    type="button"
+    class="psy-bell-btn"
+    data-psy-bell-toggle
+    aria-expanded="false"
+    aria-controls="psy-bell-menu"
+    aria-label="Notificaciones pendientes"
+  >
+    <i class="fa-regular fa-bell" aria-hidden="true"></i>
+    {% if total_pacientes_pendientes %}
+      <span class="psy-bell-pulse" aria-hidden="true"></span>
+      <span class="psy-bell-badge">{{ total_pacientes_pendientes }}</span>
+    {% endif %}
+  </button>
+  <div id="psy-bell-menu" class="psy-bell-menu" data-psy-bell-panel>
+    <div class="psy-bell-top">
+      <div>
+        <strong>Notificaciones</strong>
+        <span>
+          {% if total_pacientes_pendientes %}
+            Tienes {{ total_pacientes_pendientes }} solicitud{% if total_pacientes_pendientes != 1 %}es{% endif %} pendiente{% if total_pacientes_pendientes != 1 %}s{% endif %}.
+          {% else %}
+            No tienes solicitudes pendientes por revisar.
+          {% endif %}
+        </span>
+      </div>
+      <span class="psy-bell-count">{{ total_pacientes_pendientes }}</span>
+    </div>
+    {% if notificaciones_pendientes %}
+      <div class="psy-bell-list">
+        {% for solicitud in notificaciones_pendientes %}
+          <article class="psy-bell-item">
+            <div class="psy-bell-avatar">
+              {% if solicitud.id_paciente.foto_url %}
+                <img src="{{ solicitud.id_paciente.foto_url }}" alt="Foto de {{ solicitud.id_paciente.nombres }}">
+              {% else %}
+                {{ solicitud.id_paciente.nombres|slice:":1"|default:"P" }}
+              {% endif %}
+            </div>
+            <div class="psy-bell-copy">
+              <strong>{{ solicitud.id_paciente.nombres }}</strong>
+              <span>Te envio una solicitud el {{ solicitud.fecha_hora|date:"d/m/Y H:i" }}.</span>
+            </div>
+            <span class="psy-bell-status">Pendiente</span>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="psy-bell-empty">
+        Cuando un paciente te envie una solicitud, la vas a ver aqui.
+      </div>
+    {% endif %}
+    <div class="psy-bell-footer">
+      <a class="psy-bell-link" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+        Ver solicitudes pendientes
+      </a>
+    </div>
+  </div>
+</div>

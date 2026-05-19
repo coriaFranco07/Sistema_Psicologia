@@ -70,10 +70,11 @@ class PsicologoAdmin(admin.ModelAdmin):
 
 @admin.register(PsicologoPendiente)
 class PsicologoPendienteAdmin(admin.ModelAdmin):
-    list_display = ("nombres", "dni", "email", "ramas", "estado", "fch_creacion")
+    list_display = ("nombres", "dni", "email", "ramas", "id_estado", "fch_creacion")
     search_fields = ("nombres", "dni", "email", "cuil", "ramas_pendientes__id_rama__dsc_rama")
-    list_filter = ("estado",)
-    list_select_related = ("psicologo",)
+    list_filter = ("id_estado",)
+    list_select_related = ("psicologo", "id_estado")
+    autocomplete_fields = ("id_estado",)
     readonly_fields = ("password_hash", "psicologo", "fch_creacion", "fch_actualizacion", "fch_resolucion")
     inlines = [PsicologoPendienteRamaInline]
 
@@ -108,12 +109,13 @@ class PacientePendienteAdmin(admin.ModelAdmin):
         "email",
         "id_ocupacion",
         "id_ciclo_vida",
-        "estado",
+        "id_estado",
         "fch_creacion",
     )
     search_fields = ("nombres", "dni", "email", "cuil")
-    list_filter = ("estado", "id_ocupacion", "id_ciclo_vida", "id_grado_estudio")
-    list_select_related = ("paciente", "id_ocupacion", "id_ciclo_vida", "id_grado_estudio")
+    list_filter = ("id_estado", "id_ocupacion", "id_ciclo_vida", "id_grado_estudio")
+    list_select_related = ("paciente", "id_estado", "id_ocupacion", "id_ciclo_vida", "id_grado_estudio")
+    autocomplete_fields = ("id_estado", "id_ocupacion", "id_grado_estudio")
     readonly_fields = (
         "password_hash",
         "paciente",

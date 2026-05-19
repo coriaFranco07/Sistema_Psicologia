@@ -1,0 +1,363 @@
+{% extends "usuario/base.html" %}
+{% block title %}Chat{% endblock %}
+{% block main_class %}chat-main{% endblock %}
+
+{% block extra_styles %}
+.chat-main{max-width:1440px;margin:0 auto;padding:18px 18px 32px}.chat-page{display:grid;gap:18px}.chat-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:28px;border-radius:32px;background:radial-gradient(circle at top left,rgba(34,197,94,.2),transparent 28%),linear-gradient(135deg,#0f172a,#14532d 58%,#22c55e);color:#fff;box-shadow:0 26px 60px rgba(15,23,42,.16)}.chat-kicker{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.chat-kicker:before{content:"";width:8px;height:8px;border-radius:999px;background:#bbf7d0;box-shadow:0 0 0 6px rgba(187,247,208,.18)}.chat-hero h1{margin:10px 0 8px;font-size:clamp(2rem,4vw,3.5rem);line-height:.94;letter-spacing:-.06em}.chat-hero p{max-width:720px;margin:0;color:rgba(226,232,240,.92);line-height:1.65}.chat-shell{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:72vh;border:1px solid rgba(15,23,42,.08);border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 24px 58px rgba(15,23,42,.08)}.chat-sidebar{display:grid;grid-template-rows:auto 1fr;border-right:1px solid rgba(15,23,42,.08);background:linear-gradient(180deg,#f8fafc 0%,#eefbf1 100%)}.chat-sidebar-head{padding:20px 18px;border-bottom:1px solid rgba(15,23,42,.06)}.chat-sidebar-head h2{margin:0;color:#0f172a;font-size:1.15rem}.chat-sidebar-head p{margin:6px 0 0;color:#64748b;line-height:1.5;font-size:.92rem}.chat-conversation-list{display:grid;gap:8px;padding:12px;overflow:auto}.chat-conversation-link{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px;border-radius:22px;text-decoration:none;color:#0f172a;border:1px solid transparent;background:rgba(255,255,255,.78);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}.chat-conversation-link:hover{transform:translateY(-2px);border-color:rgba(34,197,94,.2);box-shadow:0 18px 34px rgba(15,23,42,.08)}.chat-conversation-link.is-active{border-color:rgba(34,197,94,.28);background:#fff;box-shadow:0 18px 34px rgba(15,23,42,.1)}.chat-avatar{width:52px;height:52px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#166534;font-weight:900;font-size:1.1rem;flex-shrink:0}.chat-avatar img{width:100%;height:100%;object-fit:cover}.chat-conversation-copy{min-width:0;display:grid;gap:4px}.chat-conversation-copy strong{font-size:.95rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-conversation-copy span{font-size:.82rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-conversation-time{font-size:.75rem;color:#94a3b8;font-weight:800;align-self:start}.chat-thread{display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(180deg,#f7fffa 0%,#eef7f0 100%)}.chat-thread-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;border-bottom:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.78);backdrop-filter:blur(16px)}.chat-thread-person{display:flex;align-items:center;gap:14px;min-width:0}.chat-thread-copy{min-width:0;display:grid;gap:3px}.chat-thread-copy strong{font-size:1rem;color:#0f172a}.chat-thread-copy span{font-size:.85rem;color:#64748b}.chat-thread-status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#ecfdf5;color:#166534;font-size:.78rem;font-weight:900}.chat-thread-status:before{content:"";width:8px;height:8px;border-radius:999px;background:currentColor;box-shadow:0 0 0 6px rgba(22,101,52,.12)}.chat-messages{padding:22px;overflow:auto;display:grid;gap:8px;background-image:radial-gradient(rgba(15,23,42,.04) 1px, transparent 1px);background-size:18px 18px}.chat-empty-thread{align-self:center;justify-self:center;max-width:520px;padding:28px;border-radius:28px;background:rgba(255,255,255,.86);text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.08);color:#64748b}.chat-bubble-row{display:flex;align-items:flex-start}.chat-bubble-row.own{justify-content:flex-end}.chat-bubble{flex:0 1 auto;max-width:360px;display:flex;flex-direction:column;gap:4px;padding:10px 13px;border-radius:17px;background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 8px 18px rgba(15,23,42,.05)}.chat-bubble-row.own .chat-bubble{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border-color:transparent}.chat-bubble-author{font-size:.69rem;font-weight:900;color:#166534;line-height:1.18}.chat-bubble-row.own .chat-bubble-author{color:rgba(255,255,255,.84)}.chat-bubble-text{margin:0;font-size:.95rem;line-height:1.4;white-space:pre-wrap;word-break:break-word}.chat-bubble-time{margin-top:3px;font-size:.68rem;font-weight:800;color:#94a3b8;align-self:flex-end;line-height:1}.chat-bubble-row.own .chat-bubble-time{color:rgba(255,255,255,.8)}.chat-composer{padding:18px 22px;border-top:1px solid rgba(15,23,42,.08);background:#fff}.chat-composer-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}.chat-composer-input{min-height:56px;padding:16px 18px;border-radius:18px;border:1px solid #dbe4ee;background:#f8fafc;font:inherit;resize:none}.chat-composer-input:focus{outline:2px solid rgba(34,197,94,.16);border-color:#22c55e;background:#fff}.chat-send-btn{display:inline-flex;align-items:center;justify-content:center;min-width:134px;min-height:56px;padding:0 20px;border:0;border-radius:18px;background:#166534;color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 16px 28px rgba(22,101,52,.18)}.chat-send-btn:hover{background:#14532d}.chat-send-btn:disabled{cursor:not-allowed;opacity:.6;box-shadow:none}.chat-composer-note{margin:10px 2px 0;color:#64748b;font-size:.82rem;line-height:1.5}.chat-empty-list{padding:18px;color:#64748b;font-weight:700}.chat-status-error{color:#b91c1c}.chat-status-muted{color:#64748b}.chat-no-access{padding:28px;border-radius:24px;background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 18px 40px rgba(15,23,42,.06);color:#64748b;text-align:center}@media(max-width:980px){.chat-shell{grid-template-columns:1fr}.chat-sidebar{border-right:0;border-bottom:1px solid rgba(15,23,42,.08);max-height:320px}.chat-bubble{max-width:340px}}@media(max-width:640px){.chat-main{padding:14px 12px 24px}.chat-hero{padding:22px;border-radius:26px}.chat-thread-head{padding:16px}.chat-messages{padding:16px}.chat-bubble{max-width:88%}.chat-composer{padding:16px}.chat-composer-form{grid-template-columns:1fr}.chat-send-btn{width:100%}}
+{% endblock %}
+
+{% block content %}
+<div class="chat-page">
+  <section class="chat-hero">
+    <div>
+      <span class="chat-kicker">
+        {% if chat_role == "psicologo" %}
+          Chat profesional
+        {% else %}
+          Chat con psicologos
+        {% endif %}
+      </span>
+      <h1>Conversaciones en tiempo real.</h1>
+      <p>
+        {% if chat_role == "psicologo" %}
+          Habla con tus pacientes vinculados en un espacio simple, directo y ordenado, con historial persistente.
+        {% else %}
+          Comunicate con tus psicologos vinculados desde una experiencia tipo WhatsApp con historial guardado.
+        {% endif %}
+      </p>
+    </div>
+  </section>
+
+  {% if conversations %}
+    <section class="chat-shell">
+      {# Columna izquierda: conversaciones disponibles para el usuario actual. #}
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-head">
+          <h2>Mis chats</h2>
+          <p>
+            {% if chat_role == "psicologo" %}
+              Pacientes con los que puedes conversar ahora mismo.
+            {% else %}
+              Psicologos disponibles para conversar contigo.
+            {% endif %}
+          </p>
+        </div>
+        <div class="chat-conversation-list">
+          {% for conversation in conversations %}
+            <a
+              class="chat-conversation-link {% if selected_conversation and conversation.pk == selected_conversation.pk %}is-active{% endif %}"
+              href="{% url 'chat:conversation_detail' conversation.pk %}"
+            >
+              <div class="chat-avatar">
+                {% if conversation.counterpart.foto_url %}
+                  <img src="{{ conversation.counterpart.foto_url }}" alt="Foto de {{ conversation.counterpart.nombres }}">
+                {% else %}
+                  {{ conversation.counterpart.nombres|slice:":1"|default:"C" }}
+                {% endif %}
+              </div>
+              <div class="chat-conversation-copy">
+                <strong>{{ conversation.counterpart.nombres }}</strong>
+                <span>
+                  {% if conversation.last_message %}
+                    {{ conversation.last_message.sender_display_name }}: {{ conversation.last_message.contenido|truncatechars:48 }}
+                  {% else %}
+                    Aun no hay mensajes. Inicia la conversacion.
+                  {% endif %}
+                </span>
+              </div>
+              <span class="chat-conversation-time">
+                {% if conversation.last_message %}
+                  {{ conversation.last_message.enviado_en|date:"H:i" }}
+                {% else %}
+                  Nuevo
+                {% endif %}
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      </aside>
+
+      {# Columna derecha: historial cargado por HTTP + nuevos mensajes por WebSocket. #}
+      <div class="chat-thread">
+        {% if selected_conversation %}
+          <div class="chat-thread-head">
+            <div class="chat-thread-person">
+              <div class="chat-avatar">
+                {% if selected_conversation.counterpart.foto_url %}
+                  <img src="{{ selected_conversation.counterpart.foto_url }}" alt="Foto de {{ selected_conversation.counterpart.nombres }}">
+                {% else %}
+                  {{ selected_conversation.counterpart.nombres|slice:":1"|default:"C" }}
+                {% endif %}
+              </div>
+              <div class="chat-thread-copy">
+                <strong>{{ selected_conversation.counterpart.nombres }}</strong>
+                <span>
+                  {% if chat_role == "psicologo" %}
+                    Paciente vinculado contigo
+                  {% else %}
+                    Psicologo vinculado contigo
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+            <span id="chat-connection-status" class="chat-thread-status">Conectando...</span>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            {% for message in selected_messages %}
+              <div class="chat-bubble-row {% if message.sender_user.username == current_username %}own{% endif %}">
+                <article class="chat-bubble">
+                  <span class="chat-bubble-author">{{ message.sender_display_name }}</span>
+                  <p class="chat-bubble-text">{{ message.contenido }}</p>
+                  <span class="chat-bubble-time">{{ message.enviado_en|date:"d/m/Y H:i" }}</span>
+                </article>
+              </div>
+            {% empty %}
+              <div class="chat-empty-thread">
+                <strong>Todavia no hay mensajes.</strong>
+                <p>Enviale el primer mensaje y la conversacion quedara guardada automaticamente.</p>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="chat-composer">
+            <form id="chat-form" class="chat-composer-form">
+              <textarea
+                id="chat-message-input"
+                class="chat-composer-input"
+                rows="2"
+                maxlength="4000"
+                placeholder="Escribe tu mensaje..."
+              ></textarea>
+              <button id="chat-send-button" class="chat-send-btn" type="submit">Enviar</button>
+            </form>
+            <p id="chat-feedback" class="chat-composer-note">Tus mensajes se guardan automaticamente en el historial.</p>
+          </div>
+        {% else %}
+          <div class="chat-empty-thread">
+            <strong>No hay una conversacion seleccionada.</strong>
+            <p>Elige un chat desde la izquierda para empezar.</p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <section class="chat-no-access">
+      <h2>No tienes conversaciones disponibles todavia.</h2>
+      <p>
+        {% if chat_role == "psicologo" %}
+          Cuando tengas pacientes vinculados, sus conversaciones apareceran aqui.
+        {% else %}
+          Cuando un psicologo apruebe tu solicitud y quede vinculado contigo, podras escribirle desde aqui.
+        {% endif %}
+      </p>
+    </section>
+  {% endif %}
+</div>
+
+{{ websocket_path|json_script:"chat-websocket-path" }}
+{{ current_username|json_script:"chat-current-username" }}
+{{ mark_read_url|json_script:"chat-mark-read-url" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function(){
+    // Cliente ligero del chat en tiempo real.
+    var messagesContainer=document.getElementById("chat-messages");
+    var form=document.getElementById("chat-form");
+    var input=document.getElementById("chat-message-input");
+    var sendButton=document.getElementById("chat-send-button");
+    var statusNode=document.getElementById("chat-connection-status");
+    var feedbackNode=document.getElementById("chat-feedback");
+    var websocketPathNode=document.getElementById("chat-websocket-path");
+    var currentUsernameNode=document.getElementById("chat-current-username");
+    var markReadUrlNode=document.getElementById("chat-mark-read-url");
+    var chatShortcut=document.querySelector("[data-chat-shortcut]");
+
+    if(!messagesContainer||!form||!input||!sendButton||!statusNode||!websocketPathNode||!currentUsernameNode){
+      return;
+    }
+
+    var websocketPath=JSON.parse(websocketPathNode.textContent || '""');
+    var currentUsername=JSON.parse(currentUsernameNode.textContent || '""');
+    if(!websocketPath){
+      return;
+    }
+
+    var protocol=window.location.protocol==="https:"?"wss":"ws";
+    var socket=new WebSocket(protocol+"://"+window.location.host+websocketPath);
+
+    function scrollToBottom(){
+      messagesContainer.scrollTop=messagesContainer.scrollHeight;
+    }
+
+    function escapeHtml(value){
+      return String(value)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#39;");
+    }
+
+    function clearEmptyState(){
+      var emptyState=messagesContainer.querySelector(".chat-empty-thread");
+      if(emptyState){
+        emptyState.remove();
+      }
+    }
+
+    function appendMessage(message){
+      // Reutilizamos el mismo render para mensajes propios y ajenos.
+      clearEmptyState();
+      var isOwn=message.is_current_user||message.sender_username===currentUsername;
+      var row=document.createElement("div");
+      row.className="chat-bubble-row"+(isOwn?" own":"");
+      row.innerHTML=
+        '<article class="chat-bubble">'+
+          '<span class="chat-bubble-author">'+escapeHtml(message.sender_name)+'</span>'+
+          '<p class="chat-bubble-text">'+escapeHtml(message.content)+'</p>'+
+          '<span class="chat-bubble-time">'+escapeHtml(message.sent_at_display)+'</span>'+
+        '</article>';
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+    }
+
+    function getCookie(name){
+      var cookieValue=null;
+      if(!document.cookie){return cookieValue}
+      var cookies=document.cookie.split(";");
+      for(var i=0;i<cookies.length;i+=1){
+        var cookie=cookies[i].trim();
+        if(cookie.substring(0,name.length+1)===(name+"=")){
+          cookieValue=decodeURIComponent(cookie.substring(name.length+1));
+          break;
+        }
+      }
+      return cookieValue;
+    }
+
+    function updateChatBadge(unreadCount){
+      if(!chatShortcut){return}
+      var badge=chatShortcut.querySelector("[data-chat-badge]");
+      var pulse=chatShortcut.querySelector(".psy-bell-pulse");
+      if(unreadCount>0){
+        if(!pulse){
+          pulse=document.createElement("span");
+          pulse.className="psy-bell-pulse";
+          pulse.setAttribute("aria-hidden","true");
+          chatShortcut.appendChild(pulse);
+        }
+        if(!badge){
+          badge=document.createElement("span");
+          badge.className="psy-bell-badge";
+          badge.setAttribute("data-chat-badge","");
+          chatShortcut.appendChild(badge);
+        }
+        badge.textContent=String(unreadCount);
+        return;
+      }
+      if(badge){badge.remove()}
+      if(pulse){pulse.remove()}
+    }
+
+    function markConversationAsRead(){
+      if(!markReadUrlNode){return}
+      var markReadUrl=JSON.parse(markReadUrlNode.textContent || '""');
+      if(!markReadUrl){return}
+      fetch(markReadUrl,{
+        method:"POST",
+        credentials:"same-origin",
+        headers:{
+          "X-CSRFToken":getCookie("csrftoken")||"",
+          "X-Requested-With":"XMLHttpRequest"
+        }
+      }).then(function(response){
+        if(!response.ok){throw new Error("mark-read-failed")}
+        return response.json();
+      }).then(function(payload){
+        updateChatBadge(Number(payload.unread_count||0));
+      }).catch(function(){});
+    }
+
+    socket.addEventListener("open",function(){
+      statusNode.textContent="En linea";
+      statusNode.classList.remove("chat-status-error","chat-status-muted");
+      feedbackNode.textContent="Conexion WebSocket activa.";
+      sendButton.disabled=false;
+      markConversationAsRead();
+      scrollToBottom();
+    });
+
+    socket.addEventListener("close",function(){
+      statusNode.textContent="Desconectado";
+      statusNode.classList.add("chat-status-error");
+      feedbackNode.textContent="Se perdio la conexion del chat.";
+      sendButton.disabled=true;
+    });
+
+    socket.addEventListener("message",function(event){
+      var payload;
+      try{
+        payload=JSON.parse(event.data);
+      }catch(error){
+        return;
+      }
+
+      if(payload.type==="chat.ready"){
+        statusNode.textContent="En linea";
+        statusNode.classList.remove("chat-status-error","chat-status-muted");
+        return;
+      }
+
+      if(payload.type==="chat.error"){
+        feedbackNode.textContent=payload.message||"No se pudo enviar el mensaje.";
+        feedbackNode.classList.add("chat-status-error");
+        return;
+      }
+
+      if(payload.type==="chat.message"&&payload.message){
+        // El backend ya devuelve el payload listo para pintar la burbuja.
+        feedbackNode.textContent="Mensaje enviado.";
+        feedbackNode.classList.remove("chat-status-error");
+        appendMessage(payload.message);
+        if(payload.message.sender_username!==currentUsername){
+          markConversationAsRead();
+        }
+      }
+    });
+
+    form.addEventListener("submit",function(event){
+      event.preventDefault();
+      var value=(input.value||"").trim();
+      if(!value){
+        feedbackNode.textContent="Escribe un mensaje antes de enviarlo.";
+        feedbackNode.classList.add("chat-status-error");
+        input.focus();
+        return;
+      }
+      if(socket.readyState!==WebSocket.OPEN){
+        feedbackNode.textContent="El chat aun no esta conectado.";
+        feedbackNode.classList.add("chat-status-error");
+        return;
+      }
+      socket.send(JSON.stringify({message:value}));
+      input.value="";
+      input.focus();
+    });
+
+    input.addEventListener("keydown",function(event){
+      if(event.key==="Enter"&&!event.shiftKey){
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    statusNode.textContent="Conectando...";
+    statusNode.classList.add("chat-status-muted");
+    sendButton.disabled=true;
+    scrollToBottom();
+  })();
+</script>
+{% endblock %}

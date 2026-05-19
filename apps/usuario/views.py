@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import CharField, Prefetch, Q
 from django.db.models.functions import Cast
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.encoding import force_str
 from django.utils import timezone
@@ -21,6 +22,11 @@ from apps.core.views import TableListSupportMixin, get_estado_activo, get_estado
 from apps.datos_personales.forms import DatosPersonalesForm
 from apps.datos_personales.models import DatosPersonales
 from principal.auth_utils import get_panel_role_for_user
+from .notification_utils import (
+    get_patient_answer_notifications_queryset,
+    get_patient_notification_session_key,
+    get_seen_patient_notification_ids,
+)
 
 from .forms import (
     DatosPersonalesSolicitudForm,
@@ -180,6 +186,26 @@ class PacienteRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         return get_logged_paciente_for_user(self.request.user)
 
 
+class PacienteNotificationsReadView(PacienteRequiredMixin, View):
+    def post(self, request, *args, **kwargs):
+        paciente = self.get_logged_paciente()
+        if paciente is None:
+            return JsonResponse({"ok": False}, status=400)
+
+        notification_ids = list(
+            get_patient_answer_notifications_queryset(paciente=paciente).values_list(
+                "id_psicologo_paciente_pendiente",
+                flat=True,
+            )
+        )
+        seen_ids = get_seen_patient_notification_ids(request.session, paciente)
+        seen_ids.update(notification_ids)
+        request.session[get_patient_notification_session_key(paciente)] = sorted(seen_ids)
+        request.session.modified = True
+
+        return JsonResponse({"ok": True, "unread_count": 0})
+
+
 class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         user = self.request.user
@@ -239,7 +265,8 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context["total_psicologos"] = Psicologo.objects.count()
         context["total_psicologos_pendientes"] = PsicologoPendiente.objects.filter(
-            estado=PsicologoPendiente.ESTADO_PENDIENTE
+            id_estado__dsc_estado__iexact=PsicologoPendiente.ESTADO_PENDIENTE,
+            id_estado__flg_activo=True,
         ).count()
         context["total_pacientes"] = Paciente.objects.count()
         context["ultimos_psicologos"] = Psicologo.objects.select_related(
@@ -264,6 +291,7 @@ class PsicologoPendienteListView(TableListSupportMixin, LoginRequiredMixin, List
     def get_queryset(self):
         queryset = (
             PsicologoPendiente.objects.select_related(
+                "id_estado",
                 "id_sexo",
                 "id_std_civil",
                 "id_pais",
@@ -278,7 +306,10 @@ class PsicologoPendienteListView(TableListSupportMixin, LoginRequiredMixin, List
 
         estado = self.request.GET.get("estado", "").strip().upper()
         if estado in dict(PsicologoPendiente.ESTADOS):
-            queryset = queryset.filter(estado=estado)
+            queryset = queryset.filter(
+                id_estado__dsc_estado__iexact=estado,
+                id_estado__flg_activo=True,
+            )
 
         query = self.request.GET.get("q", "").strip()
         if not query:
@@ -293,6 +324,7 @@ class PsicologoPendienteListView(TableListSupportMixin, LoginRequiredMixin, List
             | Q(dni_text__icontains=query)
             | Q(cuil_text__icontains=query)
             | Q(ramas_pendientes__id_rama__dsc_rama__icontains=query)
+            | Q(id_estado__dsc_estado__icontains=query)
         ).distinct()
 
     def get_context_data(self, **kwargs):
@@ -321,6 +353,7 @@ class PsicologoPendienteDetailView(LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         return PsicologoPendiente.objects.select_related(
+            "id_estado",
             "id_sexo",
             "id_std_civil",
             "id_pais",
@@ -599,6 +632,11 @@ class PacienteDetailView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["datos_personales"] = self.object.datos_personales_rel
+        context["mostrar_acciones_edicion"] = (
+            self.request.user.is_staff
+            or self.request.user.is_superuser
+            or str(self.request.user.username) == str(self.object.dni)
+        )
         return context
 
 
@@ -1067,10 +1105,12 @@ class PsicologoPendienteApproveView(LoginRequiredMixin, View):
                 id_zona=solicitud.id_zona,
             )
             self.create_auth_user(solicitud, psicologo)
-            solicitud.estado = PsicologoPendiente.ESTADO_APROBADO
+            solicitud.id_estado = PsicologoPendiente.require_estado_catalogo(
+                PsicologoPendiente.ESTADO_APROBADO
+            )
             solicitud.psicologo = psicologo
             solicitud.fch_resolucion = timezone.now()
-            solicitud.save(update_fields=["estado", "psicologo", "fch_resolucion", "fch_actualizacion"])
+            solicitud.save(update_fields=["id_estado", "psicologo", "fch_resolucion", "fch_actualizacion"])
         send_profile_approved_email(
             to_email=psicologo.email,
             full_name=psicologo.nombres,
@@ -1142,12 +1182,14 @@ class PsicologoPendienteRejectView(LoginRequiredMixin, View):
                 },
             )
 
-        solicitud.estado = PsicologoPendiente.ESTADO_RECHAZADO
+        solicitud.id_estado = PsicologoPendiente.require_estado_catalogo(
+            PsicologoPendiente.ESTADO_RECHAZADO
+        )
         solicitud.observacion_rechazo = form.cleaned_data["observacion_rechazo"]
         solicitud.fch_resolucion = timezone.now()
         solicitud.save(
             update_fields=[
-                "estado",
+                "id_estado",
                 "observacion_rechazo",
                 "fch_resolucion",
                 "fch_actualizacion",
@@ -1170,6 +1212,7 @@ class PacientePendienteListView(TableListSupportMixin, LoginRequiredMixin, ListV
         queryset = (
             PacientePendiente.objects.select_related(
                 "paciente",
+                "id_estado",
                 "id_ocupacion",
                 "id_ciclo_vida",
                 "id_grado_estudio",
@@ -1185,7 +1228,10 @@ class PacientePendienteListView(TableListSupportMixin, LoginRequiredMixin, ListV
         estado = self.request.GET.get("estado", "").strip().upper()
 
         if estado in dict(PacientePendiente.ESTADOS):
-            queryset = queryset.filter(estado=estado)
+            queryset = queryset.filter(
+                id_estado__dsc_estado__iexact=estado,
+                id_estado__flg_activo=True,
+            )
 
         if not query:
             return queryset
@@ -1198,7 +1244,7 @@ class PacientePendienteListView(TableListSupportMixin, LoginRequiredMixin, ListV
             | Q(id_ocupacion__dsc_ocupacion__icontains=query)
             | Q(id_ciclo_vida__dsc_ciclo_vida__icontains=query)
             | Q(id_grado_estudio__dsc_grado_estudio__icontains=query)
-            | Q(estado__icontains=query)
+            | Q(id_estado__dsc_estado__icontains=query)
         )
         return queryset.filter(filtros)
 
@@ -1241,6 +1287,7 @@ class PacientePendienteDetailView(LoginRequiredMixin, DetailView):
     def get_queryset(self):
         return PacientePendiente.objects.select_related(
             "paciente",
+            "id_estado",
             "id_ocupacion",
             "id_ciclo_vida",
             "id_grado_estudio",
@@ -1306,10 +1353,12 @@ class PacientePendienteApproveView(LoginRequiredMixin, View):
                 id_zona=solicitud.id_zona,
             )
             self.create_auth_user(solicitud, paciente)
-            solicitud.estado = PacientePendiente.ESTADO_APROBADO
+            solicitud.id_estado = PacientePendiente.require_estado_catalogo(
+                PacientePendiente.ESTADO_APROBADO
+            )
             solicitud.paciente = paciente
             solicitud.fch_resolucion = timezone.now()
-            solicitud.save(update_fields=["estado", "paciente", "fch_resolucion", "fch_actualizacion"])
+            solicitud.save(update_fields=["id_estado", "paciente", "fch_resolucion", "fch_actualizacion"])
         send_profile_approved_email(
             to_email=paciente.email,
             full_name=paciente.nombres,
@@ -1381,12 +1430,14 @@ class PacientePendienteRejectView(LoginRequiredMixin, View):
                 },
             )
 
-        solicitud.estado = PacientePendiente.ESTADO_RECHAZADO
+        solicitud.id_estado = PacientePendiente.require_estado_catalogo(
+            PacientePendiente.ESTADO_RECHAZADO
+        )
         solicitud.observacion_rechazo = form.cleaned_data["observacion_rechazo"]
         solicitud.fch_resolucion = timezone.now()
         solicitud.save(
             update_fields=[
-                "estado",
+                "id_estado",
                 "observacion_rechazo",
                 "fch_resolucion",
                 "fch_actualizacion",
@@ -1588,6 +1639,9 @@ class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixi
             PsicologoPaciente.objects.select_related(
                 "id_psicologo",
                 "id_paciente",
+                "id_paciente__datos_personales",
+                "id_paciente__datos_personales__id_pais",
+                "id_paciente__datos_personales__id_provincia",
                 "id_estado",
             )
             .annotate(

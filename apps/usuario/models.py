@@ -57,6 +57,75 @@ def calculate_age_from_birth_date(fch_nacimiento, today=None):
     )
 
 
+class EstadoSolicitudMixin:
+    ESTADO_PENDIENTE = "PENDIENTE"
+    ESTADO_APROBADO = "APROBADO"
+    ESTADO_RECHAZADO = "RECHAZADO"
+    ESTADOS_BLOQUEANTES = (
+        ESTADO_PENDIENTE,
+        ESTADO_APROBADO,
+    )
+    ESTADOS = (
+        (ESTADO_PENDIENTE, "Pendiente"),
+        (ESTADO_APROBADO, "Aprobado"),
+        (ESTADO_RECHAZADO, "Rechazado"),
+    )
+
+    @classmethod
+    def get_estado_queryset(cls):
+        return Estado.objects.filter(
+            dsc_estado__in=[codigo for codigo, _ in cls.ESTADOS],
+            flg_activo=True,
+        )
+
+    @classmethod
+    def normalize_estado_codigo(cls, value):
+        if isinstance(value, Estado):
+            return (value.dsc_estado or "").strip().upper()
+        if value is None:
+            return ""
+        return str(value).strip().upper()
+
+    @classmethod
+    def get_estado_catalogo(cls, value):
+        codigo = cls.normalize_estado_codigo(value)
+        if not codigo:
+            return None
+        return (
+            cls.get_estado_queryset()
+            .filter(dsc_estado__iexact=codigo)
+            .order_by("id_estado")
+            .first()
+        )
+
+    @classmethod
+    def require_estado_catalogo(cls, value):
+        codigo = cls.normalize_estado_codigo(value)
+        estado = cls.get_estado_catalogo(codigo)
+        if estado is None:
+            raise ValidationError(
+                f"No existe un estado {codigo} configurado."
+            )
+        return estado
+
+    @property
+    def estado(self):
+        if not getattr(self, "id_estado_id", None):
+            return ""
+        if hasattr(self, "id_estado") and self.id_estado is not None:
+            return self.normalize_estado_codigo(self.id_estado)
+        return ""
+
+    @estado.setter
+    def estado(self, value):
+        if value in (None, ""):
+            raise ValidationError("El estado es obligatorio.")
+        self.id_estado = self.require_estado_catalogo(value)
+
+    def get_estado_display(self):
+        return dict(self.ESTADOS).get(self.estado, str(getattr(self, "id_estado", "") or ""))
+
+
 class UsuarioBase(models.Model):
     nombres = models.CharField(max_length=100)
     email = models.EmailField(max_length=50, unique=True)
@@ -300,7 +369,7 @@ class PsicologoRama(models.Model):
         return f"{self.id_psicologo.nombres} - {self.id_rama.dsc_rama}"
 
 
-class PsicologoPendiente(models.Model):
+class PsicologoPendiente(EstadoSolicitudMixin, models.Model):
 
 
     nombres = models.CharField(max_length=100)
@@ -388,31 +457,6 @@ class PsicologoPendiente(models.Model):
     def __str__(self):
         return f"{self.nombres} - DNI {self.dni} ({self.get_estado_display()})"
     
-    @property
-    def estado(self):
-        if not self.id_estado_id:
-            return ""
-        return (self.id_estado.dsc_estado or "").strip().upper()
-
-    @estado.setter
-    def estado(self, value):
-        if value in (None, ""):
-            raise ValidationError("El estado es obligatorio.")
-        return
-
-        estado = Estado.objects.filter(
-            dsc_estado__iexact=str(value).strip(),
-            flg_activo=True,
-        ).order_by("id_estado").first()
-
-        if estado is None:
-            raise ValidationError(f"No existe el estado {value} configurado.")
-
-        self.id_estado = estado
-
-    def get_estado_display(self):
-        return str(self.id_estado or "")
-
     @property
     def edad(self):
         return calculate_age_from_birth_date(self.fch_nacimiento)
@@ -602,7 +646,7 @@ class Paciente(UsuarioBase):
         super().save(*args, **kwargs)
 
 
-class PacientePendiente(models.Model):
+class PacientePendiente(EstadoSolicitudMixin, models.Model):
     nombres = models.CharField(max_length=100)
     email = models.EmailField(max_length=50)
     dni = models.PositiveBigIntegerField(
@@ -697,30 +741,6 @@ class PacientePendiente(models.Model):
         return f"{self.nombres} - DNI {self.dni} ({self.get_estado_display()})"
     
     @property
-    def estado(self):
-        if not self.id_estado_id:
-            return ""
-        return (self.id_estado.dsc_estado or "").strip().upper()
-
-    @estado.setter
-    def estado(self, value):
-        if value in (None, ""):
-            raise ValidationError("El estado es obligatorio.")
-
-        estado = Estado.objects.filter(
-            dsc_estado__iexact=str(value).strip(),
-            flg_activo=True,
-        ).order_by("id_estado").first()
-
-        if estado is None:
-            raise ValidationError(f"No existe el estado {value} configurado.")
-
-        self.id_estado = estado
-
-    def get_estado_display(self):
-        return str(self.id_estado or "")
-
-    @property
     def edad(self):
         return calculate_age_from_birth_date(self.fch_nacimiento)
 
@@ -814,7 +834,7 @@ class PsicologoPaciente(models.Model):
         )
 
 
-class PsicologoPacientePendiente(models.Model):
+class PsicologoPacientePendiente(EstadoSolicitudMixin, models.Model):
 
 
     id_psicologo_paciente_pendiente = models.AutoField(
@@ -865,61 +885,6 @@ class PsicologoPacientePendiente(models.Model):
         if exclude_pk is not None:
             queryset = queryset.exclude(pk=exclude_pk)
         return queryset
-
-    @classmethod
-    def get_estado_queryset(cls):
-        return Estado.objects.filter(
-            dsc_estado__in=[codigo for codigo, _ in cls.ESTADOS],
-            flg_activo=True,
-        )
-
-    @classmethod
-    def normalize_estado_codigo(cls, value):
-        if isinstance(value, Estado):
-            return (value.dsc_estado or "").strip().upper()
-        if value is None:
-            return ""
-        return str(value).strip().upper()
-
-    @classmethod
-    def get_estado_catalogo(cls, value):
-        codigo = cls.normalize_estado_codigo(value)
-        if not codigo:
-            return None
-        return (
-            cls.get_estado_queryset()
-            .filter(dsc_estado__iexact=codigo)
-            .order_by("id_estado")
-            .first()
-        )
-
-    @classmethod
-    def require_estado_catalogo(cls, value):
-        codigo = cls.normalize_estado_codigo(value)
-        estado = cls.get_estado_catalogo(codigo)
-        if estado is None:
-            raise ValidationError(
-                f"No existe un estado {codigo} configurado para las solicitudes."
-            )
-        return estado
-
-    @property
-    def estado(self):
-        if not self.id_estado_id:
-            return ""
-        if hasattr(self, "id_estado") and self.id_estado is not None:
-            return self.normalize_estado_codigo(self.id_estado)
-        return ""
-
-    @estado.setter
-    def estado(self, value):
-        if value in (None, ""):
-            raise ValidationError("El estado es obligatorio.")
-        self.id_estado = self.require_estado_catalogo(value)
-
-    def get_estado_display(self):
-        return dict(self.ESTADOS).get(self.estado, str(self.id_estado or ""))
-
 
 def sync_psicologo_paciente_activo(*, psicologo, paciente, fecha_inicio=None):
     estado_activo = (

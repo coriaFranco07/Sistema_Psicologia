@@ -1,0 +1,180 @@
+from django.db.models import Prefetch
+
+from principal.auth_utils import get_panel_role_for_user
+
+from apps.usuario.models import Paciente, Psicologo, PsicologoPaciente
+
+from .models import ChatConversation, ChatMessage
+
+
+def get_logged_psicologo(user):
+    # En este proyecto el username autenticado coincide con el DNI del perfil.
+    if not user or not user.is_authenticated:
+        return None
+    username = str(getattr(user, "username", "") or "").strip()
+    if not username.isdigit():
+        return None
+    return Psicologo.objects.filter(dni=int(username)).first()
+
+
+def get_logged_paciente(user):
+    # Reutilizamos la misma convención de login para resolver el paciente logueado.
+    if not user or not user.is_authenticated:
+        return None
+    username = str(getattr(user, "username", "") or "").strip()
+    if not username.isdigit():
+        return None
+    return Paciente.objects.filter(dni=int(username)).first()
+
+
+def get_chat_role_context(user):
+    # El chat sólo trabaja con dos roles de negocio: psicologo y paciente.
+    role = get_panel_role_for_user(user)
+    if role == "psicologo":
+        return role, get_logged_psicologo(user)
+    if role == "paciente":
+        return role, get_logged_paciente(user)
+    return "", None
+
+
+def get_active_relationships_for_user(user):
+    # Sólo habilitamos chats cuando existe un vinculo PsicologoPaciente en ACTIVO.
+    role, profile = get_chat_role_context(user)
+    if profile is None:
+        return [], role, None
+
+    queryset = (
+        PsicologoPaciente.objects.select_related(
+            "id_psicologo",
+            "id_paciente",
+            "id_estado",
+        )
+        .filter(
+            id_estado__dsc_estado__iexact="ACTIVO",
+            id_estado__flg_activo=True,
+        )
+        .order_by("-fecha_inicio", "id_paciente__nombres", "id_psicologo__nombres")
+    )
+    if role == "psicologo":
+        queryset = queryset.filter(id_psicologo=profile)
+    elif role == "paciente":
+        queryset = queryset.filter(id_paciente=profile)
+    else:
+        queryset = queryset.none()
+
+    return list(queryset), role, profile
+
+
+def build_chat_conversations_for_user(user):
+    # Cada vinculo activo debe tener una unica conversacion persistente.
+    relaciones, role, profile = get_active_relationships_for_user(user)
+    if profile is None:
+        return [], role, None
+
+    conversation_ids = []
+    for relacion in relaciones:
+        conversation = ChatConversation.ensure_for_pair(
+            psicologo=relacion.id_psicologo,
+            paciente=relacion.id_paciente,
+        )
+        conversation_ids.append(conversation.pk)
+
+    conversations = list(
+        ChatConversation.objects.filter(pk__in=conversation_ids)
+        .select_related("id_psicologo", "id_paciente", "id_estado")
+        .prefetch_related(
+            Prefetch(
+                "messages",
+                queryset=ChatMessage.objects.select_related("sender_user").order_by(
+                    "-enviado_en",
+                    "-id_chat_message",
+                ),
+                to_attr="messages_desc",
+            )
+        )
+        .order_by("-ultima_interaccion", "-id_chat_conversation")
+    )
+
+    for conversation in conversations:
+        # Estos atributos se agregan en memoria para simplificar la plantilla.
+        conversation.current_role = role
+        conversation.counterpart = conversation.get_counterpart_for_role(role)
+        conversation.last_message = (
+            conversation.messages_desc[0] if getattr(conversation, "messages_desc", None) else None
+        )
+    return conversations, role, profile
+
+
+def get_accessible_conversation_for_user(user, conversation_id):
+    # Helper util cuando hace falta validar que la conversacion pertenece al usuario.
+    conversations, role, profile = build_chat_conversations_for_user(user)
+    if profile is None:
+        return None, [], role, None
+    conversation = next(
+        (item for item in conversations if item.pk == conversation_id),
+        None,
+    )
+    return conversation, conversations, role, profile
+
+
+def get_unread_messages_queryset_for_role(role, profile):
+    if profile is None:
+        return ChatMessage.objects.none()
+
+    queryset = ChatMessage.objects.select_related(
+        "id_conversation",
+        "id_conversation__id_psicologo",
+        "id_conversation__id_paciente",
+        "sender_user",
+    )
+    if role == "psicologo":
+        return queryset.filter(
+            id_conversation__id_psicologo=profile,
+            leido_por_psicologo=False,
+        ).exclude(sender_user__username=str(profile.dni))
+    if role == "paciente":
+        return queryset.filter(
+            id_conversation__id_paciente=profile,
+            leido_por_paciente=False,
+        ).exclude(sender_user__username=str(profile.dni))
+    return ChatMessage.objects.none()
+
+
+def get_unread_messages_count_for_user(user):
+    role, profile = get_chat_role_context(user)
+    return get_unread_messages_queryset_for_role(role, profile).count()
+
+
+def get_unread_message_notifications_for_user(user, limit=5):
+    role, profile = get_chat_role_context(user)
+    if profile is None:
+        return []
+
+    mensajes = list(
+        get_unread_messages_queryset_for_role(role, profile)
+        .order_by("-enviado_en", "-id_chat_message")[:limit]
+    )
+
+    for mensaje in mensajes:
+        mensaje.counterpart = mensaje.id_conversation.get_counterpart_for_role(role)
+    return mensajes
+
+
+def mark_conversation_as_read_for_user(conversation, user):
+    role, profile = get_chat_role_context(user)
+    if profile is None or conversation is None:
+        return 0
+
+    if role == "psicologo":
+        queryset = conversation.messages.filter(leido_por_psicologo=False).exclude(
+            sender_user__username=str(profile.dni)
+        )
+        return queryset.update(leido_por_psicologo=True)
+
+    if role == "paciente":
+        queryset = conversation.messages.filter(leido_por_paciente=False).exclude(
+            sender_user__username=str(profile.dni)
+        )
+        return queryset.update(leido_por_paciente=True)
+
+    return 0

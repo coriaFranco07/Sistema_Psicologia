@@ -1,0 +1,91 @@
+<script>
+  (function(){
+    var containers=document.querySelectorAll("[data-psy-notify]");
+    if(!containers.length){return}
+
+    function getCookie(name){
+      var cookieValue=null;
+      if(!document.cookie){return cookieValue}
+      var cookies=document.cookie.split(";");
+      for(var i=0;i<cookies.length;i+=1){
+        var cookie=cookies[i].trim();
+        if(cookie.substring(0,name.length+1)===(name+"=")){
+          cookieValue=decodeURIComponent(cookie.substring(name.length+1));
+          break;
+        }
+      }
+      return cookieValue;
+    }
+
+    function markNotificationsAsRead(container){
+      var url=container.getAttribute("data-mark-read-url");
+      if(!url||container.getAttribute("data-mark-read-done")==="1"){return}
+      container.setAttribute("data-mark-read-done","1");
+
+      fetch(url,{
+        method:"POST",
+        credentials:"same-origin",
+        headers:{
+          "X-CSRFToken":getCookie("csrftoken")||"",
+          "X-Requested-With":"XMLHttpRequest"
+        }
+      }).then(function(response){
+        if(!response.ok){throw new Error("mark-read-failed")}
+        return response.json();
+      }).then(function(){
+        var badge=container.querySelector(".psy-bell-badge");
+        var pulse=container.querySelector(".psy-bell-pulse");
+        var count=container.querySelector("[data-psy-bell-count]");
+        var summary=container.querySelector("[data-psy-bell-summary]");
+        var emptySummary=container.getAttribute("data-empty-summary");
+        if(badge&&badge.parentNode){badge.parentNode.removeChild(badge)}
+        if(pulse&&pulse.parentNode){pulse.parentNode.removeChild(pulse)}
+        if(count){count.textContent="0"}
+        if(summary&&emptySummary){summary.textContent=emptySummary}
+      }).catch(function(){
+        container.removeAttribute("data-mark-read-done");
+      });
+    }
+
+    function closeAll(except){
+      for(var i=0;i<containers.length;i+=1){
+        var container=containers[i];
+        if(except&&container===except){continue}
+        var toggle=container.querySelector("[data-psy-bell-toggle]");
+        container.classList.remove("is-open");
+        if(toggle){toggle.setAttribute("aria-expanded","false")}
+      }
+    }
+
+    for(var i=0;i<containers.length;i+=1){
+      (function(container){
+        var toggle=container.querySelector("[data-psy-bell-toggle]");
+        if(!toggle){return}
+
+        toggle.addEventListener("click",function(event){
+          event.stopPropagation();
+          var willOpen=!container.classList.contains("is-open");
+          closeAll(container);
+          container.classList.toggle("is-open",willOpen);
+          toggle.setAttribute("aria-expanded",willOpen?"true":"false");
+          if(willOpen){
+            markNotificationsAsRead(container);
+          }
+        });
+      })(containers[i]);
+    }
+
+    document.addEventListener("click",function(event){
+      for(var i=0;i<containers.length;i+=1){
+        if(containers[i].contains(event.target)){return}
+      }
+      closeAll();
+    });
+
+    document.addEventListener("keydown",function(event){
+      if(event.key==="Escape"){
+        closeAll();
+      }
+    });
+  })();
+</script>

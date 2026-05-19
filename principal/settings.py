@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.parametro.apps.ParametroConfig",
     "apps.usuario.apps.UsuarioConfig",
     "apps.datos_personales.apps.DatosPersonalesConfig",
+    "apps.chat.apps.ChatConfig",
 ]
 
 MIDDLEWARE = [
@@ -58,6 +59,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "principal.urls"
+ASGI_APPLICATION = "principal.asgi.application"
 
 TEMPLATES = [
     {

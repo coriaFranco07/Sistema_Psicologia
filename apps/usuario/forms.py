@@ -377,7 +377,9 @@ class PsicologoPendienteForm(UsuarioBaseForm):
 
     @staticmethod
     def get_active_solicitudes():
-        return PsicologoPendiente.objects.exclude(estado=PsicologoPendiente.ESTADO_RECHAZADO)
+        return PsicologoPendiente.objects.exclude(
+            id_estado__dsc_estado__iexact=PsicologoPendiente.ESTADO_RECHAZADO
+        )
 
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()
@@ -419,7 +421,9 @@ class PsicologoPendienteForm(UsuarioBaseForm):
     def save(self, commit=True):
         solicitud = super().save(commit=False)
         solicitud.password_hash = make_password(self.cleaned_data["password1"])
-        solicitud.estado = PsicologoPendiente.ESTADO_PENDIENTE
+        solicitud.id_estado = PsicologoPendiente.require_estado_catalogo(
+            PsicologoPendiente.ESTADO_PENDIENTE
+        )
         solicitud.set_ramas_pendientes(self.cleaned_data.get("ramas"))
         if commit:
             solicitud.save()
@@ -469,7 +473,9 @@ class PacientePendienteForm(UsuarioBaseForm):
 
     @staticmethod
     def get_active_solicitudes():
-        return PacientePendiente.objects.exclude(estado=PacientePendiente.ESTADO_RECHAZADO)
+        return PacientePendiente.objects.exclude(
+            id_estado__dsc_estado__iexact=PacientePendiente.ESTADO_RECHAZADO
+        )
 
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()
@@ -511,7 +517,9 @@ class PacientePendienteForm(UsuarioBaseForm):
     def save(self, commit=True):
         solicitud = super().save(commit=False)
         solicitud.password_hash = make_password(self.cleaned_data["password1"])
-        solicitud.estado = PacientePendiente.ESTADO_PENDIENTE
+        solicitud.id_estado = PacientePendiente.require_estado_catalogo(
+            PacientePendiente.ESTADO_PENDIENTE
+        )
         solicitud.assign_ciclo_vida_from_birth_date()
         if commit:
             solicitud.save()

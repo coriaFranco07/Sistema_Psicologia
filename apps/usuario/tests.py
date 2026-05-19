@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.datos_personales.models import DatosPersonales
+from apps.chat.models import ChatConversation, ChatMessage
 from apps.parametro.models import (
     CicloVida,
     Estado,
@@ -371,6 +372,9 @@ class PacienteCreateViewTests(TestCase):
         self.client.force_login(self.staff_user)
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.sexo = Sexo.objects.create(dsc_tipo="MASCULINO", flg_activo=True)
         self.estado_civil = TipoCivil.objects.create(dsc_std_civil="SOLTERO", flg_activo=True)
         self.pais = Pais.objects.create(dsc_pais="ARGENTINA", flg_activo=True)
@@ -952,6 +956,70 @@ class PacientePsychologistSectionsTests(TestCase):
         )
         self.assertContains(response, "Solicitud enviada.")
 
+    def test_patient_sees_answer_notifications_outside_dashboard(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_RECHAZADO,
+        )
+
+        response = self.client.get(reverse("usuario:paciente_mis_psicologos"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notificaciones")
+        self.assertContains(response, 'data-psy-bell-toggle', html=False)
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'class="fa-regular fa-bell"', html=False)
+        self.assertContains(response, 'class="psy-bell-badge"', html=False)
+        self.assertContains(response, self.psicologo_activo.nombres)
+        self.assertContains(response, "Rechazo tu solicitud")
+
+    def test_patient_sees_chat_notifications_outside_dashboard(self):
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            id_estado=self.estado_activo,
+            fecha_inicio=timezone.now(),
+        )
+        conversation = ChatConversation.ensure_for_pair(
+            psicologo=self.psicologo_activo,
+            paciente=self.paciente,
+        )
+        ChatMessage.objects.create(
+            id_conversation=conversation,
+            sender_user=get_user_model().objects.create_user(
+                username=str(self.psicologo_activo.dni),
+                email=self.psicologo_activo.email,
+                password="ClaveSegura123",
+            ),
+            contenido="Te escribi para coordinar la primera sesion",
+        )
+
+        response = self.client.get(reverse("usuario:paciente_mis_psicologos"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-chat-shortcut', html=False)
+        self.assertContains(response, 'data-chat-badge', html=False)
+        self.assertContains(response, self.psicologo_activo.nombres)
+        self.assertContains(response, "Te escribi para coordinar")
+
+    def test_patient_notifications_can_be_marked_as_read(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+
+        response_before = self.client.get(reverse("usuario:paciente_mis_psicologos"))
+        self.assertContains(response_before, 'class="psy-bell-badge"', html=False)
+
+        mark_response = self.client.post(reverse("usuario:paciente_notificaciones_read"))
+        self.assertEqual(mark_response.status_code, 200)
+
+        response_after = self.client.get(reverse("usuario:paciente_mis_psicologos"))
+        self.assertNotContains(response_after, 'class="psy-bell-badge"', html=False)
+
 
 @override_settings(STORAGES=TEST_STORAGES)
 @override_settings(
@@ -964,6 +1032,9 @@ class PsicologoCreateViewTests(TestCase):
         self.client.force_login(self.staff_user)
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.sexo = Sexo.objects.create(dsc_tipo="FEMENINO", flg_activo=True)
         self.estado_civil = TipoCivil.objects.create(dsc_std_civil="SOLTERO", flg_activo=True)
         self.pais = Pais.objects.create(dsc_pais="ARGENTINA", flg_activo=True)
@@ -1970,6 +2041,9 @@ class PsicologoPacienteListViewTests(TestCase):
     def setUp(self):
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
         self.ocupacion = Ocupacion.objects.create(dsc_ocupacion="ESTUDIANTE", flg_activo=True)
         self.grado_estudio = GradoEstudio.objects.create(
@@ -2042,9 +2116,69 @@ class PsicologoPacienteListViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["mostrar_columna_psicologo"])
         self.assertContains(response, "Mis pacientes")
-        self.assertContains(response, 'class="patient-link-entry"', html=False)
+        self.assertContains(response, 'class="patient-link-profile-card"', html=False)
         self.assertContains(response, "Marina Paciente")
+        self.assertContains(
+            response,
+            reverse("usuario:paciente_detail", args=[self.paciente.pk]),
+        )
+        self.assertContains(response, "Ver perfil")
+        self.assertContains(response, "Agendar sesion")
+        self.assertContains(response, "Comunicarme")
         self.assertNotContains(response, "Laura Vinculo")
+
+    def test_psicologo_sees_notification_bell_outside_dashboard(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            id_estado=self.estado_pendiente,
+        )
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notificaciones")
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-psy-bell-toggle', html=False)
+        self.assertContains(response, 'class="fa-regular fa-bell"', html=False)
+        self.assertContains(response, 'class="psy-bell-badge"', html=False)
+        self.assertContains(response, "Marina Paciente")
+
+    def test_psicologo_sees_chat_notifications_outside_dashboard(self):
+        conversation = ChatConversation.ensure_for_pair(
+            psicologo=self.psicologo,
+            paciente=self.paciente,
+        )
+        ChatMessage.objects.create(
+            id_conversation=conversation,
+            sender_user=get_user_model().objects.create_user(
+                username=str(self.paciente.dni),
+                email=self.paciente.email,
+                password="ClaveSegura123",
+            ),
+            contenido="Hola, queria consultarte por un horario",
+        )
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:psicologo_paciente_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mensajes nuevos")
+        self.assertContains(response, 'data-chat-shortcut', html=False)
+        self.assertContains(response, 'data-chat-badge', html=False)
+        self.assertContains(response, "Marina Paciente")
+        self.assertContains(response, "Hola, queria consultarte")
+
+    def test_psicologo_sees_patient_profile_without_edit_actions(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.get(reverse("usuario:paciente_detail", args=[self.paciente.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Paciente Marina Paciente")
+        self.assertNotContains(response, "Editar ficha")
+        self.assertNotContains(response, "Editar Sobre")
 
 
 class PsicologoRamaListViewTests(TestCase):
@@ -2136,6 +2270,9 @@ class UsuarioListPaginationTests(TestCase):
         self.client.force_login(self.staff_user)
 
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        self.estado_pendiente = Estado.objects.create(dsc_estado="PENDIENTE", flg_activo=True)
+        self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
+        self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
         self.sexo = Sexo.objects.create(dsc_tipo="FEMENINO", flg_activo=True)
         self.estado_civil = TipoCivil.objects.create(dsc_std_civil="SOLTERO", flg_activo=True)
@@ -2259,6 +2396,7 @@ class UsuarioListPaginationTests(TestCase):
                 id_provincia=self.provincia,
                 id_localidad=self.localidad,
                 id_zona=self.zona,
+                id_estado=self.estado_pendiente,
                 password_hash="hash-prueba",
             )
 
@@ -2283,6 +2421,7 @@ class UsuarioListPaginationTests(TestCase):
                 id_ocupacion=self.ocupacion,
                 id_ciclo_vida=self.ciclo_vida,
                 id_grado_estudio=self.grado_estudio,
+                id_estado=self.estado_pendiente,
                 sobre_mi="Texto de prueba",
             )
 

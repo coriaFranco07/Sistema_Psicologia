@@ -265,6 +265,7 @@ main.detail-main {
         </div>
     </div>
 
+    {% if mostrar_acciones_edicion %}
     <div class="detail-topbar">
         <a class="btn-modern btn-about" href="{% url 'usuario:paciente_sobre_mi_update' paciente.pk %}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M12 11v6"/><path d="M9 14h6"/></svg>
@@ -274,6 +275,7 @@ main.detail-main {
             <a class="btn-modern btn-modern-primary" href="{% url 'usuario:paciente_update' paciente.pk %}">Editar ficha</a>
         </div>
     </div>
+    {% endif %}
 
     <div class="detail-layout">
         <aside class="detail-card profile-card">

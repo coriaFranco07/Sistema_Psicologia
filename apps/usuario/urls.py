@@ -200,6 +200,11 @@ urlpatterns = [
         name="paciente_encontrar_psicologo",
     ),
     path(
+        "pacientes/notificaciones/leidas/",
+        views.PacienteNotificationsReadView.as_view(),
+        name="paciente_notificaciones_read",
+    ),
+    path(
         "pacientes/psicologos/<int:psicologo_id>/solicitar/",
         views.PacienteSolicitarPsicologoView.as_view(),
         name="paciente_solicitar_psicologo",
