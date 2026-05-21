@@ -4,7 +4,7 @@
 {% block main_class %}detail-main{% endblock %}
 
 {% block extra_styles %}
-.admin-profile{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.admin-profile{width:100%;max-width:none;margin:0;display:grid;gap:18px}
 .admin-profile-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:26px;border-radius:26px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;box-shadow:0 24px 54px rgba(15,23,42,.16)}
 .admin-profile-hero h1{margin:8px 0 8px;font-size:clamp(2rem,4vw,3.2rem);line-height:.95;letter-spacing:-.05em}
 .admin-profile-hero p{margin:0;color:rgba(255,255,255,.78);line-height:1.6}
@@ -12,26 +12,28 @@
 .admin-actions{display:flex;gap:10px;flex-wrap:wrap}
 .admin-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:14px;text-decoration:none;font-weight:900;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff}
 .admin-btn.primary{background:#fff;color:#0f172a}
-.admin-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px}
+.admin-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px}
 .admin-card{border:1px solid #e2e8f0;border-radius:24px;background:#fff;box-shadow:0 18px 42px rgba(15,23,42,.07)}
 .admin-side{padding:22px}
 .admin-photo{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:20px;background:#f1f5f9}
 .admin-name{margin:16px 0 6px;color:#0f172a;font-size:1.4rem}
 .admin-muted{margin:0;color:#64748b;line-height:1.55}
 .admin-status{display:inline-flex;margin-top:14px;min-height:30px;align-items:center;padding:0 10px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:900;font-size:.82rem}
-.admin-content{padding:22px}
+.admin-content{padding:24px}
 .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .info-box{padding:18px;border-radius:18px;background:#f8fafc;border:1px solid #e2e8f0}
 .info-box h2{margin:0 0 14px;color:#0f172a;font-size:1rem}
 .info-list{display:grid;gap:12px}
+.info-list.info-list--compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 .info-label{display:block;color:#64748b;font-size:.74rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
 .info-value{display:block;margin-top:4px;color:#0f172a;font-weight:800;line-height:1.5}
 .branch-list{display:grid;gap:10px}
 .branch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #dbe5f1}
 .branch-name{font-weight:900;color:#0f172a}
 .branch-price{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 10px;border-radius:999px;background:#ecfdf5;color:#166534;font-size:.82rem;font-weight:900;white-space:nowrap}
-.about-text{white-space:pre-line;color:#334155;line-height:1.75}
-@media(max-width:900px){.admin-layout,.admin-grid{grid-template-columns:1fr}.admin-profile-hero{display:grid}.admin-actions{width:100%}.admin-btn{width:100%}}
+.info-box.info-box--wide{grid-column:1 / -1}
+.about-text{white-space:pre-wrap;color:#334155;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+@media(max-width:900px){.admin-layout,.admin-grid,.info-list.info-list--compact{grid-template-columns:1fr}.admin-profile-hero{display:grid}.admin-actions{width:100%}.admin-btn{width:100%}}
 {% endblock %}
 
 {% block content %}
@@ -67,9 +69,9 @@
 
     <div class="admin-card admin-content">
       <div class="admin-grid">
-        <section class="info-box">
+        <section class="info-box info-box--wide">
           <h2>Datos básicos</h2>
-          <div class="info-list">
+          <div class="info-list info-list--compact">
             <div><span class="info-label">Nombre completo</span><span class="info-value">{{ psicologo.nombres }}</span></div>
             <div><span class="info-label">Fecha de nacimiento</span><span class="info-value">{{ psicologo.fch_nacimiento|date:"d/m/Y" }}</span></div>
             <div><span class="info-label">Edad</span><span class="info-value">{{ psicologo.edad }} años</span></div>
@@ -80,7 +82,7 @@
 
         <section class="info-box">
           <h2>Contacto</h2>
-          <div class="info-list">
+          <div class="info-list info-list--compact">
             <div><span class="info-label">Correo</span><span class="info-value">{{ psicologo.email }}</span></div>
             <div><span class="info-label">Teléfono</span><span class="info-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
             <div><span class="info-label">Domicilio</span><span class="info-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
@@ -89,7 +91,7 @@
 
         <section class="info-box">
           <h2>Ubicación</h2>
-          <div class="info-list">
+          <div class="info-list info-list--compact">
             <div><span class="info-label">País</span><span class="info-value">{% if datos_personales and datos_personales.id_pais %}{{ datos_personales.id_pais }}{% else %}Sin cargar{% endif %}</span></div>
             <div><span class="info-label">Provincia</span><span class="info-value">{% if datos_personales and datos_personales.id_provincia %}{{ datos_personales.id_provincia }}{% else %}Sin cargar{% endif %}</span></div>
             <div><span class="info-label">Localidad</span><span class="info-value">{% if datos_personales and datos_personales.id_localidad %}{{ datos_personales.id_localidad }}{% else %}Sin cargar{% endif %}</span></div>

@@ -209,6 +209,54 @@
       </article>
     </section>
 
+    <section class="coverage-spotlight" aria-labelledby="obra-social-title">
+      <div class="coverage-spotlight__copy">
+        <div class="sec-eyebrow">Obra social y reintegros</div>
+        <h2 id="obra-social-title">Psicologos que aceptan obra social y reintegros, sin vueltas.</h2>
+        <p>
+          Sabemos que para muchas personas este punto define si pueden empezar terapia o no.
+          Por eso destacamos profesionales que trabajan con obras sociales, prepagas o emiten
+          comprobantes para que gestiones tu reintegro con mas claridad.
+        </p>
+
+        <div class="coverage-spotlight__checks">
+          <span>Psicologos que indican si trabajan con cobertura</span>
+          <span>Mas claridad sobre reintegros y comprobantes</span>
+          <span>Un filtro que te ayuda a decidir mas rapido</span>
+        </div>
+
+        <div class="coverage-spotlight__actions">
+          <a class="btn btn--primary" href="{% url 'usuario:paciente_create' %}">Quiero encontrar uno</a>
+          <span class="coverage-spotlight__note">Cada profesional informa en su perfil como trabaja este tema.</span>
+        </div>
+      </div>
+
+      <div class="coverage-spotlight__panel">
+        <div class="coverage-spotlight__card">
+          <span class="coverage-badge">Coberturas consultadas con frecuencia</span>
+          <div class="coverage-pills" aria-label="Ejemplos de coberturas">
+            <span>OSDE</span>
+            <span>Swiss Medical</span>
+            <span>Galeno</span>
+            <span>Medife</span>
+            <span>Sancor Salud</span>
+            <span>IOMA</span>
+            <span>Particular + reintegro</span>
+          </div>
+        </div>
+
+        <article class="coverage-mini-card">
+          <strong>Mas accesible para empezar</strong>
+          <p>Menos friccion al momento de elegir y mas informacion util antes de pedir turno.</p>
+        </article>
+
+        <article class="coverage-mini-card">
+          <strong>Informacion que importa de verdad</strong>
+          <p>Una seccion visible para que la cobertura no sea una conversacion que llegue demasiado tarde.</p>
+        </article>
+      </div>
+    </section>
+
     <section id="psicologos" class="content-grid">
       <div class="section-intro">
         <div class="sec-eyebrow">Nuestros profesionales</div>
@@ -358,6 +406,7 @@
               <h3>Mindfulness: qu&eacute; es y c&oacute;mo puede ayudarte en tu dia a dia</h3>
             </div>
           </article>
+
         </div>
 
       </div>
@@ -368,14 +417,14 @@
 
   <footer class="site-footer">
     <div class="site-footer__brand">
-      <img src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara">
-      <p>Psicologia online que funciona.<br>Un espacio seguro para tu bienestar.</p>
-      <div class="social-list" aria-label="Redes sociales">
-        <span>ig</span>
-        <span>fb</span>
-        <span>x</span>
-        <span>in</span>
+      <div class="site-footer__brand-logos">
+        <img src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara">
+        <a class="site-footer__company-link" href="https://cgserviciosdigitales.com/" target="_blank" rel="noopener noreferrer" aria-label="Ir al sitio de CG Servicios Digitales">
+          <img src="{% static 'images/serv_digitales_negro.png' %}" alt="Servicios Digitales">
+        </a>
       </div>
+      <p>Psicologia online que funciona.<br>Un espacio seguro para tu bienestar.</p>
+
     </div>
 
     <div class="site-footer__cols">
@@ -398,14 +447,13 @@
 
       <div>
         <h3>Contacto</h3>
-        <a href="mailto:hola@menteclara.com">hola@menteclara.com</a>
-        <a href="tel:+541112345678">+54 11 1234 5678</a>
+        <a href="mailto:menteclara.online.oficial@gmail.com">menteclara.online.oficial@gmail.com</a>
         <span>Lunes a viernes de 9 a 18 hs</span>
       </div>
 
       <div class="site-footer__secure">
         <div class="secure-badge">
-          <span class="secure-badge__icon">OK</span>
+          
           <div>
             <strong>Sitio seguro</strong>
             <p>Tus datos estan protegidos con cifrado de nivel banco.</p>

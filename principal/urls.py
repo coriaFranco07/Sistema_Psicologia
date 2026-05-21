@@ -11,7 +11,7 @@ from .views import PanelAdminView, PanelPacienteView, PanelPsicologoView, Styled
 urlpatterns = [
     path("", TemplateView.as_view(template_name="inicio.html"), name="home"),
     path("login/", StyledLoginView.as_view(), name="login"),
-    path("logout/", LogoutView.as_view(next_page="login"), name="logout"),
+    path("logout/", LogoutView.as_view(next_page="home"), name="logout"),
     path("panel-admin/", PanelAdminView.as_view(), name="panel_admin"),
     path("panel-psicologo/", PanelPsicologoView.as_view(), name="panel_psicologo"),
     path("panel-paciente/", PanelPacienteView.as_view(), name="panel_paciente"),

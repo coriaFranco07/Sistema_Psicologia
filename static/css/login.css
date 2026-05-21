@@ -136,8 +136,9 @@ body.login-body {
   z-index: 2;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 250px));
+  grid-template-columns: minmax(0, 250px) minmax(180px, 240px) minmax(0, 250px);
   justify-content: center;
+  align-items: center;
   gap: 18px;
   margin: 56px auto 0;
 }
@@ -186,6 +187,61 @@ body.login-body {
   line-height: 1.45;
 }
 
+.login-company-mark {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 0;
+  position: relative;
+  border-radius: 24px;
+  transition: transform .2s ease;
+  animation: companyPulse 1.8s ease-in-out infinite;
+}
+
+.login-company-mark img {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.88;
+}
+
+.login-company-mark::before {
+  content: "";
+  position: absolute;
+  inset: -20px -30px;
+  border-radius: 36px;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(222,198,255,.72) 26%, rgba(184,132,255,.42) 48%, rgba(184,132,255,0) 78%);
+  filter: blur(12px);
+  opacity: .9;
+  z-index: -1;
+  animation: companyGlow 1.8s ease-in-out infinite;
+}
+
+.login-company-mark:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+@keyframes companyPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes companyGlow {
+  0%, 100% {
+    opacity: .55;
+    transform: scale(.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
 .login-right {
   min-height: 100vh;
   display: grid;
@@ -197,22 +253,29 @@ body.login-body {
 }
 
 .login-card {
-  width: min(100%, 430px);
+  width: min(100%, 520px);
   max-height: calc(100vh - 40px);
   overflow: auto;
-  padding: 34px 42px 30px;
+  padding: 42px 52px 36px;
   border-radius: 34px;
   background: rgba(255, 255, 255, 0.93);
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow: 0 28px 90px rgba(98, 66, 135, 0.2), inset 0 0 0 1px rgba(157, 122, 200, 0.08);
 }
 
+.login-card-brand {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
 .login-card-logo {
   display: block;
-  width: 270px;
+  width: 320px;
   max-width: 92%;
   height: auto;
-  margin: 0 auto 18px;
+  margin: 0 auto;
   object-fit: contain;
 }
 
@@ -257,8 +320,8 @@ body.login-body {
 
 .login-form {
   display: grid;
-  gap: 13px;
-  margin-top: 22px;
+  gap: 15px;
+  margin-top: 26px;
 }
 
 .login-field {
@@ -348,14 +411,14 @@ body.login-body {
 }
 
 .login-submit {
-  height: 50px;
-  margin-top: 3px;
+  height: 56px;
+  margin-top: 6px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   color: #fff;
   background: linear-gradient(180deg, #d9a9ff 0%, #9a70d7 100%);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.98rem;
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 16px 28px rgba(136, 92, 187, 0.36);
@@ -494,7 +557,7 @@ body.login-body {
   }
 
   .login-card {
-    max-width: 430px;
+    max-width: 520px;
     max-height: none;
   }
 }
@@ -531,15 +594,18 @@ body.login-body {
   }
 
   .login-card {
-    width: min(100%, 380px);
-    padding: 30px 28px 28px;
+    width: min(100%, 420px);
+    padding: 34px 30px 30px;
     border-radius: 28px;
   }
 
   .login-card-logo {
-    width: 220px;
+    width: 250px;
     max-width: 94%;
-    margin-bottom: 16px;
+  }
+
+  .login-company-mark img {
+    width: 170px;
   }
 
   .login-head h2 {

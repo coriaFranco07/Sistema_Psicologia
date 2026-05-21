@@ -5,15 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Sistema Psicologia{% endblock %}</title>
-    {% if panel_role == "psicologo" or panel_role == "paciente" %}
     <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         referrerpolicy="no-referrer"
     >
-    {% endif %}
     <style>
-        :root{--admin-bg:#eef3f8;--admin-panel:#ffffff;--admin-panel-soft:#f8fbff;--admin-ink:#102033;--admin-ink-soft:#526173;--admin-line:#d8e3ef;--admin-brand:#1d4ed8;--admin-brand-deep:#173ea9;--admin-accent:#0f766e;--admin-shadow:0 22px 50px rgba(15,23,42,.12);--admin-topbar-height:74px;--admin-font:"Trebuchet MS","Lucida Sans Unicode","Lucida Grande",sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:var(--admin-font);background:radial-gradient(circle at top left,rgba(29,78,216,.12),transparent 28%),radial-gradient(circle at right top,rgba(15,118,110,.1),transparent 24%),linear-gradient(180deg,#f8fbff 0%,var(--admin-bg) 100%);color:var(--admin-ink)}body.sidebar-open{overflow:hidden}a{color:inherit}.admin-topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--admin-topbar-height);padding:14px 20px;border-bottom:1px solid rgba(216,227,239,.9);background:rgba(8,15,28,.88);backdrop-filter:blur(18px);color:#f8fbff}.admin-topbar-start,.admin-topbar-end{display:flex;align-items:center;gap:12px}.admin-menu-toggle,.admin-sidebar-close{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:transform .18s ease,background-color .18s ease,border-color .18s ease}.admin-menu-toggle:hover,.admin-sidebar-close:hover{transform:translateY(-1px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.26)}.admin-menu-icon{position:relative;width:18px;height:14px}.admin-menu-icon::before,.admin-menu-icon::after,.admin-menu-icon span{content:"";position:absolute;left:0;width:100%;height:2px;border-radius:999px;background:currentColor}.admin-menu-icon::before{top:0}.admin-menu-icon span{top:6px}.admin-menu-icon::after{bottom:0}.admin-title{display:grid;gap:3px}.admin-title strong{font-size:1rem;letter-spacing:.01em}.admin-title span{color:rgba(248,251,255,.72);font-size:.83rem;text-transform:uppercase;letter-spacing:.08em}.admin-user-chip{display:inline-flex;align-items:center;gap:12px;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none}.admin-user-chip-copy{display:grid;gap:2px}.admin-user-chip-copy span{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(248,251,255,.66)}.admin-user-chip-copy strong{font-size:1.15rem;line-height:1.1}.admin-status-dot{position:relative;width:12px;height:12px;flex:0 0 auto;border-radius:999px;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:adminPulse 1.4s ease-in-out infinite}.admin-status-dot:after{content:"";position:absolute;inset:-4px;border-radius:999px;border:1px solid rgba(134,239,172,.45)}@keyframes adminPulse{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{transform:scale(1);box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{transform:scale(.9);box-shadow:0 0 0 0 rgba(34,197,94,0)}}.admin-sidebar{position:fixed;top:0;left:0;z-index:60;width:min(340px,calc(100vw - 24px));height:100vh;padding:18px;transform:translateX(-105%);transition:transform .24s ease}body.sidebar-open .admin-sidebar{transform:translateX(0)}.admin-sidebar-panel{height:100%;display:flex;flex-direction:column;border:1px solid rgba(216,227,239,.9);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(248,251,255,.98) 100%);box-shadow:var(--admin-shadow);overflow:hidden}.admin-sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--admin-line)}.admin-sidebar-head strong{display:block;font-size:1.15rem}.admin-nav{display:grid;gap:10px;padding:18px;overflow-y:auto}.admin-nav-group{border:1px solid rgba(216,227,239,.9);border-radius:18px;background:rgba(255,255,255,.82);overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}.admin-nav-group.is-open,.admin-nav-group:hover{border-color:rgba(29,78,216,.18);box-shadow:0 10px 26px rgba(29,78,216,.08);background:#fff}.admin-nav-trigger{width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:none;background:transparent;color:var(--admin-ink);text-align:left;cursor:pointer}.admin-nav-trigger:hover{background:rgba(238,245,255,.7)}.admin-nav-bullet{width:12px;height:12px;flex:0 0 auto;border-radius:999px;background:linear-gradient(135deg,var(--admin-brand),var(--admin-accent));box-shadow:0 0 0 5px rgba(29,78,216,.08)}.admin-nav-copy{min-width:0;display:grid;gap:0;flex:1}.admin-nav-label{color:var(--admin-ink);font-size:1rem;font-weight:800}.admin-nav-caption{display:none!important}.admin-nav-caret{width:10px;height:10px;flex:0 0 auto;border-right:2px solid #64748b;border-bottom:2px solid #64748b;transform:rotate(45deg);transition:transform .18s ease,border-color .18s ease}.admin-nav-group.is-open .admin-nav-caret{transform:rotate(225deg);border-color:var(--admin-brand)}.admin-nav-items{display:none;gap:8px;padding:0 12px 12px 42px}.admin-nav-group.is-open .admin-nav-items{display:grid}.admin-nav-link{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px 0 18px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--admin-ink-soft);text-decoration:none;font-weight:700;transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}.admin-nav-link::before{content:"";position:absolute;left:0;top:50%;width:8px;height:8px;border-radius:999px;background:rgba(29,78,216,.22);transform:translateY(-50%)}.admin-nav-link:hover{transform:translateX(2px);border-color:rgba(29,78,216,.16);background:#eef5ff;color:var(--admin-brand-deep)}.admin-nav-link.is-active{border-color:rgba(29,78,216,.18);background:linear-gradient(135deg,rgba(29,78,216,.12),rgba(15,118,110,.1));color:var(--admin-brand-deep)}.admin-nav-link.is-active::before{background:linear-gradient(135deg,var(--admin-brand),var(--admin-accent))}.admin-nav-form{margin:0}.admin-nav-submit{width:100%;font:inherit;cursor:pointer;appearance:none}.admin-backdrop{position:fixed;inset:0;z-index:55;background:rgba(8,15,28,.4);opacity:0;pointer-events:none;transition:opacity .2s ease}body.sidebar-open .admin-backdrop{opacity:1;pointer-events:auto}main{width:100%;padding:18px 16px 32px}.page-back-wrap{width:100%;margin:0 0 16px}.page-back-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:14px;background:#fff;border:1px solid rgba(216,227,239,.95);box-shadow:0 10px 24px rgba(15,23,42,.06);color:#102033;text-decoration:none;font-weight:900}.page-back-btn:hover{background:#eef5ff;color:#173ea9}.card{background:var(--admin-panel);border:1px solid var(--admin-line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 18px 44px rgba(15,23,42,.06)}.messages{max-width:1240px;margin:0 auto 16px}.message{background:#ecfdf5;border:1px solid #b7e4cb;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#14532d;box-shadow:0 8px 24px rgba(20,83,45,.08)}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}form p{margin-bottom:12px}input,select,textarea,button{font:inherit}button,.btn{display:inline-block;background:#2563eb;color:white;border:none;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer}.btn-secondary{background:#6b7280}.actions a{margin-right:10px}.app-input,.app-select,.app-textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-sizing:border-box}.app-input:focus,.app-select:focus,.app-textarea:focus{outline:2px solid rgba(37,99,235,.18);border-color:#2563eb}.errorlist{margin:8px 0 0;padding-left:18px;color:#b91c1c}.helptext{display:block;margin-top:6px;color:#64748b;font-size:.88rem;line-height:1.4}@media(max-width:720px){.admin-topbar{padding:12px 14px}.admin-title strong{font-size:.94rem}.admin-title span{font-size:.74rem}.admin-user-chip{padding:0 12px}.admin-user-chip-copy strong{font-size:.88rem}main{padding:14px 12px 26px}}{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_styles.html" %}{% endif %}{% block extra_styles %}{% endblock %}
+        :root{--admin-bg:#eef3f8;--admin-panel:#ffffff;--admin-panel-soft:#f8fbff;--admin-ink:#102033;--admin-ink-soft:#526173;--admin-line:#d8e3ef;--admin-brand:#1d4ed8;--admin-brand-deep:#173ea9;--admin-accent:#0f766e;--admin-shadow:0 22px 50px rgba(15,23,42,.12);--admin-topbar-height:74px;--admin-font:"Trebuchet MS","Lucida Sans Unicode","Lucida Grande",sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:var(--admin-font);background:radial-gradient(circle at top left,rgba(29,78,216,.12),transparent 28%),radial-gradient(circle at right top,rgba(15,118,110,.1),transparent 24%),linear-gradient(180deg,#f8fbff 0%,var(--admin-bg) 100%);color:var(--admin-ink)}img{max-width:100%;height:auto}body.sidebar-open{overflow:hidden}a{color:inherit}.admin-topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--admin-topbar-height);padding:14px 20px;border-bottom:1px solid rgba(216,227,239,.9);background:rgba(8,15,28,.88);backdrop-filter:blur(18px);color:#f8fbff}.admin-topbar-start,.admin-topbar-end{display:flex;align-items:center;gap:12px}.admin-topbar-end{position:relative}.admin-menu-toggle,.admin-sidebar-close,.admin-mobile-tools-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:transform .18s ease,background-color .18s ease,border-color .18s ease}.admin-menu-toggle:hover,.admin-sidebar-close:hover,.admin-mobile-tools-btn:hover,.admin-mobile-tools-btn[aria-expanded="true"]{transform:translateY(-1px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.26)}.admin-menu-icon{position:relative;width:18px;height:14px}.admin-menu-icon::before,.admin-menu-icon::after,.admin-menu-icon span{content:"";position:absolute;left:0;width:100%;height:2px;border-radius:999px;background:currentColor}.admin-menu-icon::before{top:0}.admin-menu-icon span{top:6px}.admin-menu-icon::after{bottom:0}.admin-title{display:grid;gap:3px}.admin-title strong{font-size:1rem;letter-spacing:.01em}.admin-title span{color:rgba(248,251,255,.72);font-size:.83rem;text-transform:uppercase;letter-spacing:.08em}.admin-user-chip{display:inline-flex;align-items:center;gap:12px;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none}.admin-user-chip-copy{display:grid;gap:2px}.admin-user-chip-copy span{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(248,251,255,.66)}.admin-user-chip-copy strong{font-size:1.15rem;line-height:1.1}.admin-status-dot{position:relative;width:12px;height:12px;flex:0 0 auto;border-radius:999px;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:adminPulse 1.4s ease-in-out infinite}.admin-status-dot:after{content:"";position:absolute;inset:-4px;border-radius:999px;border:1px solid rgba(134,239,172,.45)}.admin-mobile-tools{display:none;position:relative}.admin-mobile-tools-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:.7rem;font-weight:900;line-height:1;box-shadow:0 0 0 4px rgba(79,36,199,.34)}.admin-mobile-tools-menu{position:absolute;top:58px;right:0;width:min(280px,calc(100vw - 28px));display:grid;gap:10px;padding:14px;border:1px solid rgba(216,227,239,.95);border-radius:20px;background:rgba(255,255,255,.98);box-shadow:0 22px 50px rgba(15,23,42,.18);opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .18s ease,transform .18s ease}.admin-mobile-tools.is-open .admin-mobile-tools-menu{opacity:1;pointer-events:auto;transform:translateY(0)}.admin-mobile-tools-menu::before{content:"";position:absolute;top:-8px;right:18px;width:16px;height:16px;transform:rotate(45deg);background:#fff;border-left:1px solid rgba(216,227,239,.95);border-top:1px solid rgba(216,227,239,.95)}.admin-mobile-tools-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid #e2e8f0;background:#f8fafc;color:#102033;text-decoration:none;font-weight:800}.admin-mobile-tools-link:hover{background:#eef5ff;border-color:#bfdbfe;color:#173ea9}.admin-mobile-tools-link i{font-size:1rem;color:#4f24c7}.admin-mobile-tools-copy{display:grid;gap:3px;min-width:0;flex:1}.admin-mobile-tools-copy strong{font-size:.92rem;color:#102033}.admin-mobile-tools-copy span{font-size:.77rem;color:#64748b;line-height:1.45;font-weight:700}.admin-mobile-tools-count{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:.74rem;font-weight:900}@keyframes adminPulse{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{transform:scale(1);box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{transform:scale(.9);box-shadow:0 0 0 0 rgba(34,197,94,0)}}.admin-sidebar{position:fixed;top:0;left:0;z-index:60;width:min(340px,calc(100vw - 24px));height:100vh;padding:18px;transform:translateX(-105%);transition:transform .24s ease}body.sidebar-open .admin-sidebar{transform:translateX(0)}.admin-sidebar-panel{height:100%;min-height:0;display:flex;flex-direction:column;border:1px solid rgba(216,227,239,.9);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(248,251,255,.98) 100%);box-shadow:var(--admin-shadow);overflow:hidden}.admin-sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--admin-line)}.admin-sidebar-head strong{display:block;font-size:1.15rem}.admin-nav{display:grid;gap:10px;padding:18px;flex:1 1 auto;min-height:0;align-content:start;overflow-y:auto;-webkit-overflow-scrolling:touch}.admin-nav-group{border:1px solid rgba(216,227,239,.9);border-radius:18px;background:rgba(255,255,255,.82);overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}.admin-nav-group.is-open,.admin-nav-group:hover{border-color:rgba(29,78,216,.18);box-shadow:0 10px 26px rgba(29,78,216,.08);background:#fff}.admin-nav-trigger{width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:none;background:transparent;color:var(--admin-ink);text-align:left;cursor:pointer}.admin-nav-trigger:hover{background:rgba(238,245,255,.7)}.admin-nav-bullet{width:12px;height:12px;flex:0 0 auto;border-radius:999px;background:linear-gradient(135deg,var(--admin-brand),var(--admin-accent));box-shadow:0 0 0 5px rgba(29,78,216,.08)}.admin-nav-copy{min-width:0;display:grid;gap:0;flex:1}.admin-nav-label{color:var(--admin-ink);font-size:1rem;font-weight:800}.admin-nav-caption{display:none!important}.admin-nav-caret{width:10px;height:10px;flex:0 0 auto;border-right:2px solid #64748b;border-bottom:2px solid #64748b;transform:rotate(45deg);transition:transform .18s ease,border-color .18s ease}.admin-nav-group.is-open .admin-nav-caret{transform:rotate(225deg);border-color:var(--admin-brand)}.admin-nav-items{display:none;gap:8px;padding:0 12px 12px 42px}.admin-nav-group.is-open .admin-nav-items{display:grid}.admin-nav-link{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px 0 18px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--admin-ink-soft);text-decoration:none;font-weight:700;transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}.admin-nav-link::before{content:"";position:absolute;left:0;top:50%;width:8px;height:8px;border-radius:999px;background:rgba(29,78,216,.22);transform:translateY(-50%)}.admin-nav-link:hover{transform:translateX(2px);border-color:rgba(29,78,216,.16);background:#eef5ff;color:var(--admin-brand-deep)}.admin-nav-link.is-active{border-color:rgba(29,78,216,.18);background:linear-gradient(135deg,rgba(29,78,216,.12),rgba(15,118,110,.1));color:var(--admin-brand-deep)}.admin-nav-link.is-active::before{background:linear-gradient(135deg,var(--admin-brand),var(--admin-accent))}.admin-nav-form{margin:0}.admin-nav-submit{width:100%;font:inherit;cursor:pointer;appearance:none}.admin-backdrop{position:fixed;inset:0;z-index:55;background:rgba(8,15,28,.4);opacity:0;pointer-events:none;transition:opacity .2s ease}body.sidebar-open .admin-backdrop{opacity:1;pointer-events:auto}main{width:100%;padding:18px 16px 32px}.page-back-wrap{width:100%;margin:0 0 16px}.page-back-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:14px;background:#fff;border:1px solid rgba(216,227,239,.95);box-shadow:0 10px 24px rgba(15,23,42,.06);color:#102033;text-decoration:none;font-weight:900}.page-back-btn:hover{background:#eef5ff;color:#173ea9}.card{background:var(--admin-panel);border:1px solid var(--admin-line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 18px 44px rgba(15,23,42,.06)}.messages{max-width:1240px;margin:0 auto 16px}.message{background:#ecfdf5;border:1px solid #b7e4cb;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#14532d;box-shadow:0 8px 24px rgba(20,83,45,.08)}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}form p{margin-bottom:12px}input,select,textarea,button{font:inherit}button,.btn{display:inline-block;background:#2563eb;color:white;border:none;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer;max-width:100%}.btn-secondary{background:#6b7280}.actions{display:flex;flex-wrap:wrap;gap:10px}.actions a{margin-right:0}.app-input,.app-select,.app-textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;box-sizing:border-box}.app-input:focus,.app-select:focus,.app-textarea:focus{outline:2px solid rgba(37,99,235,.18);border-color:#2563eb}.errorlist{margin:8px 0 0;padding-left:18px;color:#b91c1c}.helptext{display:block;margin-top:6px;color:#64748b;font-size:.88rem;line-height:1.4}@media(max-width:720px){.admin-topbar{padding:10px 12px;gap:10px}.admin-topbar-start,.admin-topbar-end{gap:8px}.admin-title{min-width:0}.admin-title strong{font-size:.9rem;line-height:1.15}.admin-title span{font-size:.72rem}.admin-user-chip{display:none}.admin-topbar-end .psy-notify{display:none}.admin-mobile-tools{display:block}.admin-mobile-tools-btn{width:42px;height:42px;border-radius:14px}.page-back-btn{width:100%;justify-content:center}.card{padding:16px;border-radius:14px}.messages{max-width:none}.message{padding:11px 12px}.actions{gap:8px}table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}th,td{padding:8px}.admin-sidebar{width:min(320px,calc(100vw - 16px));padding:12px}.admin-sidebar-panel{border-radius:22px}.admin-sidebar-head{padding:18px 18px 14px}.admin-nav{gap:12px;padding:14px 14px 20px}.admin-nav-group{border-radius:20px}.admin-nav-group.is-open{overflow:visible}.admin-nav-trigger{padding:14px 15px}.admin-nav-items{gap:8px;max-height:160px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px 14px}.admin-nav-link{display:flex;align-items:flex-start;min-height:auto;padding:10px 10px 10px 22px;font-size:.86rem;line-height:1.3;white-space:normal;word-break:break-word;overflow-wrap:anywhere;border-radius:12px}.admin-nav-link::before{left:9px;top:16px;width:6px;height:6px;transform:none}main{padding:14px 12px 26px}}{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_styles.html" %}{% endif %}{% block extra_styles %}{% endblock %}
     </style>
     <style>
         .admin-brand{display:flex;align-items:center;gap:12px}
@@ -55,9 +53,87 @@
         {% if panel_role == "psicologo" %}
             {% include "includes/chat_notifications.html" %}
             {% include "includes/psicologo_notifications.html" %}
+            <div class="admin-mobile-tools" data-admin-mobile-tools>
+                <button
+                    type="button"
+                    class="admin-mobile-tools-btn"
+                    data-admin-mobile-tools-toggle
+                    aria-expanded="false"
+                    aria-controls="admin-mobile-tools-menu-psicologo"
+                    aria-label="Abrir accesos rapidos"
+                >
+                    <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+                    {% if total_chat_no_leidos or total_pacientes_pendientes %}
+                        <span class="admin-mobile-tools-badge">
+                            {{ total_chat_no_leidos|add:total_pacientes_pendientes }}
+                        </span>
+                    {% endif %}
+                </button>
+                <div
+                    id="admin-mobile-tools-menu-psicologo"
+                    class="admin-mobile-tools-menu"
+                    data-admin-mobile-tools-menu
+                >
+                    <a class="admin-mobile-tools-link" href="{% url 'chat:conversation_list' %}">
+                        <i class="fa-regular fa-comments" aria-hidden="true"></i>
+                        <span class="admin-mobile-tools-copy">
+                            <strong>Mensajes</strong>
+                            <span>Revisa tus conversaciones con pacientes.</span>
+                        </span>
+                        <span class="admin-mobile-tools-count">{{ total_chat_no_leidos }}</span>
+                    </a>
+                    <a class="admin-mobile-tools-link" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                        <span class="admin-mobile-tools-copy">
+                            <strong>Notificaciones</strong>
+                            <span>Consulta solicitudes y novedades de tu espacio.</span>
+                        </span>
+                        <span class="admin-mobile-tools-count">{{ total_pacientes_pendientes }}</span>
+                    </a>
+                </div>
+            </div>
         {% elif panel_role == "paciente" %}
             {% include "includes/chat_notifications.html" %}
             {% include "includes/paciente_notifications.html" %}
+            <div class="admin-mobile-tools" data-admin-mobile-tools>
+                <button
+                    type="button"
+                    class="admin-mobile-tools-btn"
+                    data-admin-mobile-tools-toggle
+                    aria-expanded="false"
+                    aria-controls="admin-mobile-tools-menu-paciente"
+                    aria-label="Abrir accesos rapidos"
+                >
+                    <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+                    {% if total_chat_no_leidos or total_notificaciones_paciente %}
+                        <span class="admin-mobile-tools-badge">
+                            {{ total_chat_no_leidos|add:total_notificaciones_paciente }}
+                        </span>
+                    {% endif %}
+                </button>
+                <div
+                    id="admin-mobile-tools-menu-paciente"
+                    class="admin-mobile-tools-menu"
+                    data-admin-mobile-tools-menu
+                >
+                    <a class="admin-mobile-tools-link" href="{% url 'chat:conversation_list' %}">
+                        <i class="fa-regular fa-comments" aria-hidden="true"></i>
+                        <span class="admin-mobile-tools-copy">
+                            <strong>Mensajes</strong>
+                            <span>Abre tu chat con psicologos disponibles.</span>
+                        </span>
+                        <span class="admin-mobile-tools-count">{{ total_chat_no_leidos }}</span>
+                    </a>
+                    <a class="admin-mobile-tools-link" href="{% url 'usuario:paciente_mis_psicologos' %}">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                        <span class="admin-mobile-tools-copy">
+                            <strong>Notificaciones</strong>
+                            <span>Consulta respuestas y cambios en tus solicitudes.</span>
+                        </span>
+                        <span class="admin-mobile-tools-count">{{ total_notificaciones_paciente }}</span>
+                    </a>
+                </div>
+            </div>
         {% endif %}
         {% block topbar_end_extras %}{% endblock %}
         {% if request.user.is_authenticated %}
@@ -155,14 +231,7 @@
                 </section>
             {% elif panel_role == "psicologo" %}
                 <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-panel">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Panel</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-panel" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_psicologo' %}"><span>Inicio del panel</span></a>
-                    </div>
+                    <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_psicologo' %}"><span>Inicio del panel</span></a>
                 </section>
 
                 <section class="admin-nav-group" data-admin-nav-group>
@@ -178,56 +247,15 @@
                 </section>
 
                 <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-perfil">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mi perfil</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-perfil" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}"><span>Mi perfil</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-ramas">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mis ramas</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-ramas" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}"><span>Ver ramas</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-oficinas">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mis oficinas</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-oficinas" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}"><span>Ver oficinas</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-idiomas">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mis idiomas</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-idiomas" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}"><span>Ver idiomas</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
                     <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-pagos">
                         <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mis metodos de pago</span></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Mas...</span></span>
                         <span class="admin-nav-caret"></span>
                     </button>
                     <div id="psy-nav-pagos" class="admin-nav-items">
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}"><span>Ver ramas</span></a>
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}"><span>Ver oficinas</span></a>
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}"><span>Ver idiomas</span></a>
                         <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_metodo_pago_list' %}"><span>Ver metodos</span></a>
                     </div>
                 </section>
@@ -239,6 +267,7 @@
                         <span class="admin-nav-caret"></span>
                     </button>
                     <div id="psy-nav-sesion" class="admin-nav-items">
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}"><span>Mi perfil</span></a>
                         <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
                             <button class="admin-nav-link admin-nav-submit" type="submit"><span>Cerrar sesion</span></button>
@@ -247,25 +276,7 @@
                 </section>
             {% elif panel_role == "paciente" %}
                 <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="patient-nav-panel">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Panel</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="patient-nav-panel" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_paciente' %}"><span>Inicio del panel</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="patient-nav-profile">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mi Perfil</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="patient-nav-profile" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mi_perfil' %}"><span>Ver mi perfil</span></a>
-                    </div>
+                    <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_paciente' %}"><span>Inicio del panel</span></a>
                 </section>
 
                 <section class="admin-nav-group" data-admin-nav-group>
@@ -297,6 +308,7 @@
                         <span class="admin-nav-caret"></span>
                     </button>
                     <div id="patient-nav-sesion" class="admin-nav-items">
+                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mi_perfil' %}"><span>Mi perfil</span></a>
                         <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
                             <button class="admin-nav-link admin-nav-submit" type="submit"><span>Cerrar sesion</span></button>
@@ -325,7 +337,7 @@
 <main class="{% block main_class %}{% endblock %}">
     {% block back_button %}
         <div class="page-back-wrap">
-            <a class="page-back-btn" href="javascript:history.back()"><- Volver</a>
+            <a class="page-back-btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
         </div>
     {% endblock %}
 
@@ -340,6 +352,6 @@
     {% block content %}{% endblock %}
 </main>
 
-<script>(function(){var body=document.body;var sidebar=document.getElementById("admin-sidebar");var toggles=document.querySelectorAll("[data-admin-sidebar-toggle]");var closers=document.querySelectorAll("[data-admin-sidebar-close]");var sectionToggles=document.querySelectorAll("[data-admin-section-toggle]");var navGroups=document.querySelectorAll("[data-admin-nav-group]");var navLinks=document.querySelectorAll("[data-admin-nav-link]");function setExpanded(isOpen){for(var i=0;i<toggles.length;i+=1){toggles[i].setAttribute("aria-expanded",isOpen?"true":"false")}if(sidebar){sidebar.setAttribute("aria-hidden",isOpen?"false":"true")}}function openSidebar(){body.classList.add("sidebar-open");setExpanded(true)}function closeSidebar(){body.classList.remove("sidebar-open");setExpanded(false)}function setGroupState(group,isOpen){if(!group){return}group.classList.toggle("is-open",isOpen);var trigger=group.querySelector("[data-admin-section-toggle]");if(trigger){trigger.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherGroups(activeGroup){for(var index=0;index<navGroups.length;index+=1){var group=navGroups[index];if(group!==activeGroup){setGroupState(group,false)}}}for(var i=0;i<toggles.length;i+=1){toggles[i].addEventListener("click",openSidebar)}for(var j=0;j<closers.length;j+=1){closers[j].addEventListener("click",closeSidebar)}for(var sectionIndex=0;sectionIndex<sectionToggles.length;sectionIndex+=1){sectionToggles[sectionIndex].addEventListener("click",function(){var group=this.closest("[data-admin-nav-group]");if(!group){return}var willOpen=!group.classList.contains("is-open");closeOtherGroups(group);setGroupState(group,willOpen)})}document.addEventListener("keydown",function(event){if(event.key==="Escape"){closeSidebar()}});var currentPath=window.location.pathname.replace(/\/+$/,"/");for(var k=0;k<navLinks.length;k+=1){var link=navLinks[k];var href=link.getAttribute("href");if(!href){continue}var normalizedHref=href.replace(/\/+$/,"/");if(normalizedHref&&currentPath===normalizedHref){link.classList.add("is-active");var parentGroup=link.closest("[data-admin-nav-group]");closeOtherGroups(parentGroup);setGroupState(parentGroup,true)}link.addEventListener("click",closeSidebar)}var hasOpenGroup=false;for(var groupIndex=0;groupIndex<navGroups.length;groupIndex+=1){if(navGroups[groupIndex].classList.contains("is-open")){hasOpenGroup=true;break}}if(!hasOpenGroup){for(var defaultIndex=0;defaultIndex<navGroups.length;defaultIndex+=1){if(navGroups[defaultIndex].getAttribute("data-default-open")==="true"){setGroupState(navGroups[defaultIndex],true);break}}}}());</script>{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_script.html" %}{% endif %}{% block extra_scripts %}{% endblock %}
+<script>(function(){var body=document.body;var sidebar=document.getElementById("admin-sidebar");var toggles=document.querySelectorAll("[data-admin-sidebar-toggle]");var closers=document.querySelectorAll("[data-admin-sidebar-close]");var sectionToggles=document.querySelectorAll("[data-admin-section-toggle]");var navGroups=document.querySelectorAll("[data-admin-nav-group]");var navLinks=document.querySelectorAll("[data-admin-nav-link]");var mobileTools=document.querySelectorAll("[data-admin-mobile-tools]");function setExpanded(isOpen){for(var i=0;i<toggles.length;i+=1){toggles[i].setAttribute("aria-expanded",isOpen?"true":"false")}if(sidebar){sidebar.setAttribute("aria-hidden",isOpen?"false":"true")}}function openSidebar(){body.classList.add("sidebar-open");setExpanded(true)}function closeSidebar(){body.classList.remove("sidebar-open");setExpanded(false)}function setGroupState(group,isOpen){if(!group){return}group.classList.toggle("is-open",isOpen);var trigger=group.querySelector("[data-admin-section-toggle]");if(trigger){trigger.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherGroups(activeGroup){for(var index=0;index<navGroups.length;index+=1){var group=navGroups[index];if(group!==activeGroup){setGroupState(group,false)}}}function setMobileToolsState(wrapper,isOpen){if(!wrapper){return}wrapper.classList.toggle("is-open",isOpen);var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(toggle){toggle.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherMobileTools(activeWrapper){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(wrapper!==activeWrapper){setMobileToolsState(wrapper,false)}}}for(var i=0;i<toggles.length;i+=1){toggles[i].addEventListener("click",openSidebar)}for(var j=0;j<closers.length;j+=1){closers[j].addEventListener("click",closeSidebar)}for(var sectionIndex=0;sectionIndex<sectionToggles.length;sectionIndex+=1){sectionToggles[sectionIndex].addEventListener("click",function(){var group=this.closest("[data-admin-nav-group]");if(!group){return}var willOpen=!group.classList.contains("is-open");closeOtherGroups(group);setGroupState(group,willOpen)})}for(var mobileToolIndex=0;mobileToolIndex<mobileTools.length;mobileToolIndex+=1){(function(wrapper){var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(!toggle){return}toggle.addEventListener("click",function(event){event.stopPropagation();var willOpen=!wrapper.classList.contains("is-open");closeOtherMobileTools(wrapper);setMobileToolsState(wrapper,willOpen)})})(mobileTools[mobileToolIndex])}document.addEventListener("click",function(event){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(!wrapper.contains(event.target)){setMobileToolsState(wrapper,false)}}});document.addEventListener("keydown",function(event){if(event.key==="Escape"){closeSidebar();for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){setMobileToolsState(mobileTools[mobileIndex],false)}}});var currentPath=window.location.pathname.replace(/\/+$/,"/");for(var k=0;k<navLinks.length;k+=1){var link=navLinks[k];var href=link.getAttribute("href");if(!href){continue}var normalizedHref=href.replace(/\/+$/,"/");if(normalizedHref&&currentPath===normalizedHref){link.classList.add("is-active");var parentGroup=link.closest("[data-admin-nav-group]");closeOtherGroups(parentGroup);setGroupState(parentGroup,true)}link.addEventListener("click",closeSidebar)}var hasOpenGroup=false;for(var groupIndex=0;groupIndex<navGroups.length;groupIndex+=1){if(navGroups[groupIndex].classList.contains("is-open")){hasOpenGroup=true;break}}if(!hasOpenGroup){for(var defaultIndex=0;defaultIndex<navGroups.length;defaultIndex+=1){if(navGroups[defaultIndex].getAttribute("data-default-open")==="true"){setGroupState(navGroups[defaultIndex],true);break}}}}());</script>{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_script.html" %}{% endif %}{% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -132,6 +132,11 @@ urlpatterns = [
         name="psicologo_paciente_list",
     ),
     path(
+        "psicologos/pacientes/<int:pk>/cancelar-vinculo/",
+        views.PsicologoPacienteDeactivateView.as_view(),
+        name="psicologo_paciente_deactivate",
+    ),
+    path(
         "psicologos/pacientes-pendientes/",
         views.PsicologoPacientePendienteListView.as_view(),
         name="psicologo_paciente_pendiente_list",

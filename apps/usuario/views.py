@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
-from apps.parametro.models import Provincia, Rama
+from apps.parametro.models import Estado, Provincia, Rama
 from apps.core.notifications import (
     send_patient_request_email,
     send_profile_approved_email,
@@ -131,10 +131,7 @@ def resolve_psicologo_paciente_estado(relacion_activa=None, solicitud=None):
     if solicitud is None:
         return None
 
-    if solicitud.estado in {
-        PsicologoPacientePendiente.ESTADO_PENDIENTE,
-        PsicologoPacientePendiente.ESTADO_APROBADO,
-    }:
+    if solicitud.estado == PsicologoPacientePendiente.ESTADO_PENDIENTE:
         return solicitud.estado
 
     return None
@@ -832,10 +829,6 @@ class PacienteSolicitarPsicologoView(PacienteRequiredMixin, View):
             .order_by("-fecha_hora", "-id_psicologo_paciente_pendiente")
             .first()
         )
-
-        if relacion and relacion.estado == PsicologoPacientePendiente.ESTADO_APROBADO:
-            messages.success(request, "Este profesional ya es tu psicologo.")
-            return redirect(redirect_url)
 
         if relacion and relacion.estado == PsicologoPacientePendiente.ESTADO_PENDIENTE:
             messages.success(request, "La solicitud ya fue enviada.")
@@ -1712,6 +1705,33 @@ class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixi
             ]
         )
         return columns
+
+
+class PsicologoPacienteDeactivateView(PsicologoOwnerOrStaffMixin, View):
+    def post(self, request, pk):
+        queryset = self.get_owner_filtered_queryset(
+            PsicologoPaciente.objects.select_related("id_estado", "id_psicologo", "id_paciente"),
+        )
+        relacion = get_object_or_404(queryset, pk=pk)
+
+        estado_inactivo = (
+            Estado.objects.filter(dsc_estado__iexact="INACTIVO", flg_activo=True)
+            .order_by("id_estado")
+            .first()
+        )
+        if estado_inactivo is None:
+            messages.error(request, "No hay un estado INACTIVO configurado.")
+            return redirect("usuario:psicologo_paciente_list")
+
+        relacion.id_estado = estado_inactivo
+        if relacion.fecha_fin is None:
+            relacion.fecha_fin = timezone.now()
+            relacion.save(update_fields=["id_estado", "fecha_fin"])
+        else:
+            relacion.save(update_fields=["id_estado"])
+
+        messages.success(request, "Vinculo cancelado correctamente.")
+        return redirect("usuario:psicologo_paciente_list")
 
 
 class PsicologoPacientePendienteListView(

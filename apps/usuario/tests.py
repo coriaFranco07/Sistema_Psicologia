@@ -745,11 +745,12 @@ class PacientePsychologistSectionsTests(TestCase):
 
         self.client.force_login(self.user)
 
-    def test_mis_psicologos_page_shows_placeholder(self):
+    def test_mis_psicologos_page_shows_professional_empty_state(self):
         response = self.client.get(reverse("usuario:paciente_mis_psicologos"))
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "paciente/mis_psicologos.html")
+        self.assertContains(response, "Tu equipo terapeutico activo, en un solo lugar.")
         self.assertContains(response, "Aun no tienes psicologos vinculados.")
         self.assertContains(response, reverse("usuario:paciente_encontrar_psicologo"))
 
@@ -876,6 +877,9 @@ class PacientePsychologistSectionsTests(TestCase):
         self.assertContains(response_list, "Ya es mi psicólogo")
         self.assertContains(response_detail, "Ya es mi psicólogo")
         self.assertContains(response_mis_psicologos, self.psicologo_activo.nombres)
+        self.assertContains(response_mis_psicologos, "Vinculo activo")
+        self.assertContains(response_mis_psicologos, "Ir al chat")
+        self.assertContains(response_mis_psicologos, "Foto de Laura Psicologa")
         self.assertNotContains(response_mis_psicologos, "Aun no tienes psicologos vinculados.")
 
     def test_active_relation_prevents_new_request_and_keeps_approved_copy(self):
@@ -904,13 +908,57 @@ class PacientePsychologistSectionsTests(TestCase):
                 id_paciente=self.paciente,
             ).exists()
         )
-        return
-        self.assertContains(response_detail, "Ya es mi psicÃ³logo")
-        self.assertFalse(
+
+    def test_inactive_relation_shows_request_button_again_and_allows_new_submission(self):
+        PsicologoPacientePendiente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            estado=PsicologoPacientePendiente.ESTADO_APROBADO,
+        )
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo_activo,
+            id_paciente=self.paciente,
+            fecha_inicio=timezone.now() - timezone.timedelta(days=10),
+            fecha_fin=timezone.now(),
+            id_estado=self.estado_inactivo,
+        )
+
+        response_list = self.client.get(reverse("usuario:paciente_encontrar_psicologo"))
+        response_detail = self.client.get(
+            reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
+        )
+
+        self.assertContains(response_list, 'class="fp-card-cta request-button"', html=False)
+        self.assertNotContains(response_list, "Ya es mi psicÃ³logo")
+        self.assertContains(response_detail, 'class="psy-cta"', html=False)
+        self.assertNotContains(response_detail, "Ya es mi psicÃ³logo")
+
+        response_post = self.client.post(
+            reverse("usuario:paciente_solicitar_psicologo", args=[self.psicologo_activo.pk]),
+            {"next": reverse("usuario:paciente_encontrar_psicologo")},
+            follow=True,
+        )
+
+        self.assertEqual(response_post.status_code, 200)
+        self.assertContains(response_post, "Solicitud enviada.")
+        self.assertEqual(
             PsicologoPacientePendiente.objects.filter(
                 id_psicologo=self.psicologo_activo,
                 id_paciente=self.paciente,
-            ).exists()
+            ).count(),
+            2,
+        )
+        nueva_relacion = (
+            PsicologoPacientePendiente.objects.filter(
+                id_psicologo=self.psicologo_activo,
+                id_paciente=self.paciente,
+            )
+            .order_by("-fecha_hora", "-id_psicologo_paciente_pendiente")
+            .first()
+        )
+        self.assertEqual(
+            nueva_relacion.estado,
+            PsicologoPacientePendiente.ESTADO_PENDIENTE,
         )
 
     def test_rejected_request_allows_resubmission(self):
@@ -2124,8 +2172,32 @@ class PsicologoPacienteListViewTests(TestCase):
         )
         self.assertContains(response, "Ver perfil")
         self.assertContains(response, "Agendar sesion")
-        self.assertContains(response, "Comunicarme")
+        self.assertContains(response, "Cancelar vinculo")
+        self.assertContains(response, "Estas seguro de cancelar vinculo?")
         self.assertNotContains(response, "Laura Vinculo")
+
+    def test_psicologo_can_cancel_active_relationship(self):
+        self.client.force_login(self.usuario_psicologo)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_deactivate", args=[self.relacion.pk])
+        )
+
+        self.assertRedirects(response, reverse("usuario:psicologo_paciente_list"))
+        self.relacion.refresh_from_db()
+        self.assertEqual(self.relacion.id_estado, self.estado_inactivo)
+        self.assertIsNotNone(self.relacion.fecha_fin)
+
+    def test_staff_can_cancel_active_relationship(self):
+        self.client.force_login(self.usuario_staff)
+
+        response = self.client.post(
+            reverse("usuario:psicologo_paciente_deactivate", args=[self.relacion.pk])
+        )
+
+        self.assertRedirects(response, reverse("usuario:psicologo_paciente_list"))
+        self.relacion.refresh_from_db()
+        self.assertEqual(self.relacion.id_estado, self.estado_inactivo)
 
     def test_psicologo_sees_notification_bell_outside_dashboard(self):
         PsicologoPacientePendiente.objects.create(

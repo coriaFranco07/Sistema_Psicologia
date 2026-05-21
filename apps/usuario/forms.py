@@ -32,6 +32,7 @@ from .models import (
     PsicologoIdioma,
     PsicologoMetodoPago,
     PsicologoOficina,
+    PsicologoPaciente,
     PsicologoPacientePendiente,
     PsicologoPendiente,
     PsicologoRama,
@@ -622,12 +623,23 @@ class PsicologoPacientePendienteForm(forms.ModelForm):
                 paciente=paciente,
                 exclude_pk=self.instance.pk or None,
             )
-            should_block = not self.instance.pk or (
+            solicitud_pendiente = queryset.filter(
+                id_estado__dsc_estado__iexact=PsicologoPacientePendiente.ESTADO_PENDIENTE,
+                id_estado__flg_activo=True,
+            ).exists()
+            vinculo_activo = PsicologoPaciente.objects.filter(
+                id_psicologo=psicologo,
+                id_paciente=paciente,
+                id_estado__dsc_estado__iexact="ACTIVO",
+                id_estado__flg_activo=True,
+            ).exists()
+            should_block = solicitud_pendiente or (
                 estado_codigo in PsicologoPacientePendiente.ESTADOS_BLOQUEANTES
+                and vinculo_activo
             )
-            if should_block and queryset.exists():
+            if should_block:
                 raise ValidationError(
-                    "Ya existe una solicitud pendiente o aprobada registrada entre este psicologo y este paciente."
+                    "Ya existe una solicitud pendiente o un vinculo activo registrado entre este psicologo y este paciente."
                 )
 
         return cleaned_data
