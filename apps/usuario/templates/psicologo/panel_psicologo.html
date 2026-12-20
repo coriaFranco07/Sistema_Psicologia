@@ -442,7 +442,7 @@
       <h1>Hola, {{ request.user.first_name|default:request.user.username }}.</h1>
       <p>Gestiona tu perfil profesional, pacientes, consultorios, metodos de pago y agenda desde un solo lugar claro y moderno.</p>
       <div class="psy-actions">
-        <a class="psy-btn primary" href="{% url 'usuario:psicologo_list' %}">Ver mi perfil</a>
+        <a class="psy-btn primary" href="{% url 'usuario:psicologo_mi_perfil' %}">Ver mi perfil</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_list' %}">Mis pacientes</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Pacientes pendientes</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_rama_list' %}">Mis ramas</a>

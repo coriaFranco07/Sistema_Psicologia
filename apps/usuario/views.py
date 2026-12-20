@@ -255,7 +255,105 @@ class PsicologoOwnerOrStaffMixin(LoginRequiredMixin, UserPassesTestMixin):
         return kwargs
 
 
-class DashboardView(LoginRequiredMixin, TemplateView):
+def _vinculo_activo_queryset():
+    return PsicologoPaciente.objects.filter(
+        id_estado__dsc_estado__iexact="ACTIVO",
+        id_estado__flg_activo=True,
+    )
+
+
+def _user_is_staff(user):
+    return bool(user.is_staff or user.is_superuser)
+
+
+class _PerfilAccessBase(LoginRequiredMixin, UserPassesTestMixin):
+    """Base para vistas que operan sobre un perfil concreto (pk en la URL).
+
+    Los permisos nunca se resuelven solo con "estar logueado": cada subclase
+    define quien puede acceder al perfil pedido. Staff siempre puede.
+    """
+
+    perfil_model = None
+
+    def get_perfil_pk(self):
+        return self.kwargs.get("pk")
+
+    def user_is_perfil_owner(self):
+        user = self.request.user
+        username = str(user.username)
+        if not username.isdigit():
+            return False
+        return self.perfil_model.objects.filter(
+            pk=self.get_perfil_pk(), dni=int(username)
+        ).exists()
+
+    def has_extra_access(self):
+        return False
+
+    def test_func(self):
+        if _user_is_staff(self.request.user):
+            return True
+        if self.get_perfil_pk() is None:
+            return False
+        return self.user_is_perfil_owner() or self.has_extra_access()
+
+
+class PsicologoPerfilOwnerOrStaffMixin(_PerfilAccessBase):
+    """Edicion de un psicologo: solo el propio psicologo o staff."""
+
+    perfil_model = Psicologo
+
+
+class PacientePerfilOwnerOrStaffMixin(_PerfilAccessBase):
+    """Edicion de un paciente: solo el propio paciente o staff."""
+
+    perfil_model = Paciente
+
+
+class PsicologoDetailAccessMixin(_PerfilAccessBase):
+    """Ficha de psicologo: staff, el propio psicologo, o un paciente.
+
+    Un paciente solo ve psicologos ACTIVOS (el buscador ya los filtra asi) o
+    aquellos con los que tiene un vinculo.
+    """
+
+    perfil_model = Psicologo
+
+    def has_extra_access(self):
+        paciente = get_logged_paciente_for_user(self.request.user)
+        if paciente is None:
+            return False
+        pk = self.get_perfil_pk()
+        if Psicologo.objects.filter(
+            pk=pk,
+            id_estado__dsc_estado__iexact="ACTIVO",
+            id_estado__flg_activo=True,
+        ).exists():
+            return True
+        return _vinculo_activo_queryset().filter(
+            id_psicologo_id=pk, id_paciente=paciente
+        ).exists()
+
+
+class PacienteDetailAccessMixin(_PerfilAccessBase):
+    """Ficha de paciente: staff, el propio paciente o un psicologo vinculado."""
+
+    perfil_model = Paciente
+
+    def has_extra_access(self):
+        user = self.request.user
+        username = str(user.username)
+        if not username.isdigit():
+            return False
+        psicologo = Psicologo.objects.filter(dni=int(username)).first()
+        if psicologo is None:
+            return False
+        return _vinculo_activo_queryset().filter(
+            id_psicologo=psicologo, id_paciente_id=self.get_perfil_pk()
+        ).exists()
+
+
+class DashboardView(StaffRequiredMixin, TemplateView):
     template_name = "usuario/dashboard.html"
 
     def get_context_data(self, **kwargs):
@@ -277,7 +375,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class PsicologoPendienteListView(TableListSupportMixin, LoginRequiredMixin, ListView):
+class PsicologoPendienteListView(TableListSupportMixin, StaffRequiredMixin, ListView):
     model = PsicologoPendiente
     template_name = "psicologo/psicologo_pendiente.html"
     context_object_name = "solicitudes"
@@ -343,7 +441,7 @@ class PsicologoPendienteListView(TableListSupportMixin, LoginRequiredMixin, List
         ]
 
 
-class PsicologoPendienteDetailView(LoginRequiredMixin, DetailView):
+class PsicologoPendienteDetailView(StaffRequiredMixin, DetailView):
     model = PsicologoPendiente
     template_name = "psicologo/psicologo_pendiente_detail.html"
     context_object_name = "solicitud"
@@ -366,7 +464,7 @@ class PsicologoPendienteDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class PsicologoListView(TableListSupportMixin, LoginRequiredMixin, ListView):
+class PsicologoListView(TableListSupportMixin, StaffRequiredMixin, ListView):
     model = Psicologo
     template_name = "psicologo/psicologo_list.html"
     context_object_name = "psicologos"
@@ -454,7 +552,7 @@ class PsicologoListView(TableListSupportMixin, LoginRequiredMixin, ListView):
         ]
 
 
-class PsicologoDetailView(LoginRequiredMixin, DetailView):
+class PsicologoDetailView(PsicologoDetailAccessMixin, DetailView):
     model = Psicologo
     template_name = "psicologo/psicologo_detail.html"
     context_object_name = "psicologo"
@@ -551,7 +649,7 @@ class PsicologoDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class PacienteListView(TableListSupportMixin, LoginRequiredMixin, ListView):
+class PacienteListView(TableListSupportMixin, StaffRequiredMixin, ListView):
     model = Paciente
     template_name = "paciente/paciente_list.html"
     context_object_name = "pacientes"
@@ -606,7 +704,7 @@ class PacienteListView(TableListSupportMixin, LoginRequiredMixin, ListView):
         ]
 
 
-class PacienteDetailView(LoginRequiredMixin, DetailView):
+class PacienteDetailView(PacienteDetailAccessMixin, DetailView):
     model = Paciente
     template_name = "paciente/paciente_detail.html"
     context_object_name = "paciente"
@@ -1037,11 +1135,11 @@ class PsicologoSolicitudEnviadaView(TemplateView):
         return context
 
 
-class PsicologoUpdateView(LoginRequiredMixin, PsicologoFormView):
+class PsicologoUpdateView(PsicologoPerfilOwnerOrStaffMixin, PsicologoFormView):
     success_action = "actualizado"
 
 
-class PsicologoPendienteApproveView(LoginRequiredMixin, View):
+class PsicologoPendienteApproveView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:psicologo_pendiente_list")
 
     def post(self, request, pk, *args, **kwargs):
@@ -1136,7 +1234,7 @@ class PsicologoPendienteApproveView(LoginRequiredMixin, View):
         return user
 
 
-class PsicologoPendienteRejectView(LoginRequiredMixin, View):
+class PsicologoPendienteRejectView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:psicologo_pendiente_list")
 
     def get(self, request, pk, *args, **kwargs):
@@ -1193,7 +1291,7 @@ class PsicologoPendienteRejectView(LoginRequiredMixin, View):
         return redirect(self.success_url)
 
 
-class PacientePendienteListView(TableListSupportMixin, LoginRequiredMixin, ListView):
+class PacientePendienteListView(TableListSupportMixin, StaffRequiredMixin, ListView):
     model = PacientePendiente
     template_name = "paciente/paciente_pendiente.html"
     context_object_name = "solicitudes"
@@ -1272,7 +1370,7 @@ class PacientePendienteListView(TableListSupportMixin, LoginRequiredMixin, ListV
         ]
 
 
-class PacientePendienteDetailView(LoginRequiredMixin, DetailView):
+class PacientePendienteDetailView(StaffRequiredMixin, DetailView):
     model = PacientePendiente
     template_name = "paciente/paciente_pendiente_detail.html"
     context_object_name = "solicitud"
@@ -1298,7 +1396,7 @@ class PacientePendienteDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class PacientePendienteApproveView(LoginRequiredMixin, View):
+class PacientePendienteApproveView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:paciente_pendiente_list")
 
     def post(self, request, pk, *args, **kwargs):
@@ -1384,7 +1482,7 @@ class PacientePendienteApproveView(LoginRequiredMixin, View):
         return user
 
 
-class PacientePendienteRejectView(LoginRequiredMixin, View):
+class PacientePendienteRejectView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:paciente_pendiente_list")
 
     def get(self, request, pk, *args, **kwargs):
@@ -1611,7 +1709,7 @@ class PacienteSolicitudEnviadaView(TemplateView):
         return context
 
 
-class PacienteUpdateView(LoginRequiredMixin, PacienteFormView):
+class PacienteUpdateView(PacientePerfilOwnerOrStaffMixin, PacienteFormView):
     success_action = "actualizado"
 
 
@@ -2272,7 +2370,7 @@ class PsicologoRamaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, Del
         return kwargs
 
 
-class PsicologoDeleteView(EstadoToggleMixin, LoginRequiredMixin, DeleteView):
+class PsicologoDeleteView(EstadoToggleMixin, StaffRequiredMixin, DeleteView):
     model = Psicologo
     template_name = "psicologo/psicologo_confirm_delete.html"
     context_object_name = "psicologo"
@@ -2286,7 +2384,7 @@ class PsicologoDeleteView(EstadoToggleMixin, LoginRequiredMixin, DeleteView):
         return context
 
 
-class PacienteDeleteView(EstadoToggleMixin, LoginRequiredMixin, DeleteView):
+class PacienteDeleteView(EstadoToggleMixin, StaffRequiredMixin, DeleteView):
     model = Paciente
     template_name = "paciente/paciente_confirm_delete.html"
     context_object_name = "paciente"
@@ -2393,7 +2491,7 @@ class PsicologoIdiomaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, D
         return kwargs
     
 
-class PsicologoSobreMiUpdateView(LoginRequiredMixin, UpdateView):
+class PsicologoSobreMiUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
     model = Psicologo
     form_class = PsicologoSobreMiForm
     template_name = "psicologo/psicologo_sobre_mi_form.html"
@@ -2407,7 +2505,7 @@ class PsicologoSobreMiUpdateView(LoginRequiredMixin, UpdateView):
         return super().form_valid(form)
     
 
-class PacienteSobreMiUpdateView(LoginRequiredMixin, UpdateView):
+class PacienteSobreMiUpdateView(PacientePerfilOwnerOrStaffMixin, UpdateView):
     model = Paciente
     form_class = PacienteSobreMiForm
     template_name = "paciente/paciente_sobre_mi_form.html"
