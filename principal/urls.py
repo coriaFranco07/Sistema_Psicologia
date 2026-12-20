@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
 from django.views.generic import TemplateView
 from django.urls import include, path
@@ -12,6 +13,36 @@ urlpatterns = [
     path("", TemplateView.as_view(template_name="inicio.html"), name="home"),
     path("login/", StyledLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(next_page="home"), name="logout"),
+    path(
+        "recuperar-contrasena/",
+        auth_views.PasswordResetView.as_view(
+            template_name="registration/password_reset_form.html",
+            email_template_name="registration/password_reset_email.txt",
+            subject_template_name="registration/password_reset_subject.txt",
+        ),
+        name="password_reset",
+    ),
+    path(
+        "recuperar-contrasena/enviado/",
+        auth_views.PasswordResetDoneView.as_view(
+            template_name="registration/password_reset_done.html"
+        ),
+        name="password_reset_done",
+    ),
+    path(
+        "restablecer-contrasena/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="registration/password_reset_confirm.html"
+        ),
+        name="password_reset_confirm",
+    ),
+    path(
+        "restablecer-contrasena/listo/",
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name="registration/password_reset_complete.html"
+        ),
+        name="password_reset_complete",
+    ),
     path("panel-admin/", PanelAdminView.as_view(), name="panel_admin"),
     path("panel-psicologo/", PanelPsicologoView.as_view(), name="panel_psicologo"),
     path("panel-paciente/", PanelPacienteView.as_view(), name="panel_paciente"),

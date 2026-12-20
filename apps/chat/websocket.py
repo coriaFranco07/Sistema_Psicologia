@@ -3,11 +3,13 @@ import json
 import re
 from collections import defaultdict
 from importlib import import_module
+from urllib.parse import urlparse
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.http.cookie import parse_cookie
+from django.http.request import validate_host
 
 from apps.usuario.models import PsicologoPaciente
 
@@ -51,6 +53,26 @@ class ConversationConnectionRegistry:
 
 
 registry = ConversationConnectionRegistry()
+
+
+def origin_is_allowed(scope):
+    """Defensa contra Cross-Site WebSocket Hijacking.
+
+    La autenticacion del chat usa la cookie de sesion, que el navegador envia
+    desde cualquier sitio. Los navegadores siempre mandan el header Origin en
+    el handshake, asi que exigimos que sea un host propio (ALLOWED_HOSTS) o uno
+    listado en WEBSOCKET_ALLOWED_ORIGINS.
+    """
+    headers = dict(scope.get("headers", []))
+    origin = headers.get(b"origin", b"").decode("latin-1").strip()
+    if not origin:
+        return False
+    if origin in getattr(settings, "WEBSOCKET_ALLOWED_ORIGINS", []):
+        return True
+    parsed = urlparse(origin)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False
+    return validate_host(parsed.hostname, settings.ALLOWED_HOSTS)
 
 
 @sync_to_async
@@ -195,6 +217,10 @@ class ChatSocketConnection:
         match = WEBSOCKET_PATH_RE.match(self.scope.get("path", ""))
         if not match:
             await self.close(4404)
+            return
+
+        if not origin_is_allowed(self.scope):
+            await self.close(4403)
             return
 
         self.user = await get_authenticated_user_from_scope(self.scope)

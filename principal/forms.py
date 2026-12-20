@@ -3,7 +3,32 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 
+from apps.usuario.models import Paciente, Psicologo
+
 from .auth_utils import user_has_inactive_profile
+
+
+def resolve_login_identifier(identifier):
+    """Permite entrar con DNI (username) o con el email del perfil.
+
+    Si el texto parece un email y coincide con un psicologo/paciente (o con un
+    unico usuario), devuelve el username real. Si no, devuelve el texto tal cual
+    para que falle como cualquier credencial invalida (sin revelar si existe).
+    """
+    identifier = (identifier or "").strip()
+    if "@" not in identifier:
+        return identifier
+
+    for model in (Psicologo, Paciente):
+        perfil = model.objects.filter(email__iexact=identifier).first()
+        if perfil is not None:
+            return str(perfil.dni)
+
+    user_model = get_user_model()
+    matches = list(user_model._default_manager.filter(email__iexact=identifier)[:2])
+    if len(matches) == 1:
+        return getattr(matches[0], user_model.USERNAME_FIELD)
+    return identifier
 
 
 class LoginForm(AuthenticationForm):
@@ -19,7 +44,7 @@ class LoginForm(AuthenticationForm):
         widget=forms.TextInput(
             attrs={
                 "class": "login-input",
-                "placeholder": "Ingresa tu DNI",
+                "placeholder": "DNI o email",
                 "autocomplete": "username",
             }
         ),
@@ -37,7 +62,7 @@ class LoginForm(AuthenticationForm):
     remember_me = forms.BooleanField(required=False, label="Recordarme")
 
     def clean(self):
-        username = self.cleaned_data.get("username")
+        username = resolve_login_identifier(self.cleaned_data.get("username"))
         password = self.cleaned_data.get("password")
 
         if username and password:

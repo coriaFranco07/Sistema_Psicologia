@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Acceso{% endblock %} | MenteClara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+    <style>
+        .auth-single { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+        .auth-single .login-card { width: 100%; max-width: 440px; }
+        .auth-title { margin: 8px 0 6px; font-size: 1.5rem; font-weight: 700; }
+        .auth-text { margin: 0 0 18px; color: #5b6472; line-height: 1.5; }
+        .auth-links { margin-top: 18px; text-align: center; }
+        .auth-links a { color: #7c3aa8; font-weight: 600; }
+        .auth-single .login-input { padding-left: 16px; }
+        .field-error { color: #b42318; font-size: .88rem; margin: 6px 0 0; }
+    </style>
+</head>
+<body class="login-body">
+    <main class="auth-single">
+        <div class="login-card">
+            <div class="login-card-brand">
+                <a href="{% url 'home' %}"><img class="login-card-logo login-card-logo--product" src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara"></a>
+            </div>
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

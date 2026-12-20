@@ -64,10 +64,11 @@
 
                 {% if form.non_field_errors %}<div class="login-alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
                 <form method="post" class="login-form" novalidate>{% csrf_token %}
-                    <div class="login-field"><label for="{{ form.username.id_for_label }}" class="login-label">DNI</label><div class="input-shell"><span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>{{ form.username }}</div></div>
+                    <div class="login-field"><label for="{{ form.username.id_for_label }}" class="login-label">DNI o email</label><div class="input-shell"><span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>{{ form.username }}</div></div>
                     <div class="login-field"><label for="{{ form.password.id_for_label }}" class="login-label">Contraseña</label><div class="input-shell password-shell"><span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>{{ form.password }}<button type="button" class="password-toggle" data-password-toggle aria-label="Mostrar u ocultar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></div>
                     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
                     <button type="submit" class="login-submit">Entrar al sistema</button>
+                    <p class="login-forgot"><a href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a></p>
                     <div class="register-choice"><p class="register-choice-title">¿Todavía no tienes cuenta?</p><div class="register-actions"><a href="{% url 'home' %}" class="register-link"><span aria-hidden="true"></span>Quiero ser paciente</a><a href="{% url 'home' %}" class="register-link"><span aria-hidden="true"></span>Quiero ser psicólogo</a></div></div>
                 </form>
             </div>

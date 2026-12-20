@@ -207,7 +207,7 @@ class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):
             {
                 "type": "websocket",
                 "path": f"/ws/chat/conversations/{conversation_id}/",
-                "headers": [(b"cookie", cookie_header)],
+                "headers": [(b"cookie", cookie_header), (b"origin", b"http://testserver")],
             },
         )
         await communicator.send_input({"type": "websocket.connect"})
@@ -297,6 +297,29 @@ class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):
         self.assertEqual(mensajes[0].contenido, "Hola Paula, bienvenida.")
         self.assertEqual(mensajes[1].contenido, "Gracias, doctora.")
 
+    def test_websocket_rejects_missing_or_foreign_origin(self):
+        conversation = self.create_chat_conversation()
+        cookie = self.build_cookie_header(self.usuario_psicologo)
+
+        async def scenario(extra_headers):
+            communicator = ApplicationCommunicator(
+                application,
+                {
+                    "type": "websocket",
+                    "path": f"/ws/chat/conversations/{conversation.pk}/",
+                    "headers": [(b"cookie", cookie), *extra_headers],
+                },
+            )
+            await communicator.send_input({"type": "websocket.connect"})
+            close_event = await communicator.receive_output(timeout=1)
+            self.assertEqual(close_event["type"], "websocket.close")
+            self.assertEqual(close_event["code"], 4403)
+            await communicator.wait()
+
+        # Sin Origin (no es un navegador) y con Origin de otro sitio (CSWSH).
+        async_to_sync(scenario)([])
+        async_to_sync(scenario)([(b"origin", b"https://sitio-malicioso.example")])
+
     def test_websocket_rejects_user_outside_the_conversation(self):
         conversation = self.create_chat_conversation()
         paciente_externo = Paciente.objects.create(
@@ -323,7 +346,7 @@ class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):
                 {
                     "type": "websocket",
                     "path": f"/ws/chat/conversations/{conversation.pk}/",
-                    "headers": [(b"cookie", externo_cookie)],
+                    "headers": [(b"cookie", externo_cookie), (b"origin", b"http://testserver")],
                 },
             )
             await communicator.send_input({"type": "websocket.connect"})

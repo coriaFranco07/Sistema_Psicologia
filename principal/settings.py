@@ -195,6 +195,9 @@ AUTHENTICATION_BACKENDS = [
     "principal.auth_backends.ActiveProfileModelBackend",
 ]
 
+# El enlace de recuperacion de contrasena vence a las 2 horas.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 2
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "usuario:psicologo_list"
 LOGOUT_REDIRECT_URL = "home"

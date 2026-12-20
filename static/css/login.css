@@ -616,3 +616,19 @@ body.login-body {
     background: #fbf8ff;
   }
 }
+
+.login-forgot {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: .92rem;
+}
+
+.login-forgot a {
+    color: #7c3aa8;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-forgot a:hover {
+    text-decoration: underline;
+}
