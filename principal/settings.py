@@ -1,5 +1,9 @@
 import os
+import sys
 from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,11 +32,56 @@ ENV_VALUES = _load_env_file(BASE_DIR / ".env")
 def env(name, default=""):
     return os.getenv(name, ENV_VALUES.get(name, default))
 
-SECRET_KEY = "django-insecure-(6)9+nt=!u!frx$+3fm#jlrng63z=&9w9xc6==8eaq2)vx83r2"
 
-DEBUG = True
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+def env_bool(name, default=False):
+    return env(name, "true" if default else "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_list(name, default=""):
+    return [item.strip() for item in env(name, default).split(",") if item.strip()]
+
+
+# --- Seguridad -------------------------------------------------------------
+# DEBUG es False salvo que se active explicitamente (DJANGO_DEBUG=true en .env
+# para desarrollo local). Nunca dejar DEBUG activo en produccion.
+DEBUG = env_bool("DJANGO_DEBUG", False)
+RUNNING_TESTS = "test" in sys.argv
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG or RUNNING_TESTS:
+        # Clave solo para desarrollo local y tests; no sirve para produccion.
+        SECRET_KEY = "dev-only-insecure-key-do-not-use-in-production"
+    else:
+        raise ImproperlyConfigured(
+            "Falta DJANGO_SECRET_KEY. Definila como variable de entorno o en .env "
+            "(ver .env.example)."
+        )
+
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+# Origenes permitidos para el WebSocket del chat (ademas de ALLOWED_HOSTS).
+WEBSOCKET_ALLOWED_ORIGINS = env_list("WEBSOCKET_ALLOWED_ORIGINS")
+
+if not DEBUG and not RUNNING_TESTS:
+    # Cookies solo por HTTPS, HSTS y redireccion a HTTPS. Si el sitio esta detras
+    # de un proxy que termina TLS, definir DJANGO_BEHIND_PROXY=true.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
+    SECURE_HSTS_SECONDS = int(env("DJANGO_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False
+    if env_bool("DJANGO_BEHIND_PROXY", False):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 
 INSTALLED_APPS = [
@@ -81,8 +130,29 @@ TEMPLATES = [
 WSGI_APPLICATION = "principal.wsgi.application"
 
 
+def _database_from_url(url):
+    """Parsea DATABASE_URL (postgres://user:pass@host:5432/db) sin dependencias extra."""
+    parsed = urlparse(url)
+    if parsed.scheme in {"postgres", "postgresql"}:
+        return {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": parsed.path.lstrip("/"),
+            "USER": unquote(parsed.username or ""),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": parsed.hostname or "",
+            "PORT": str(parsed.port or ""),
+            "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "60")),
+        }
+    raise ImproperlyConfigured(
+        "DATABASE_URL no soportada: usa postgres://usuario:clave@host:5432/base"
+    )
+
+
+_DATABASE_URL = env("DATABASE_URL", "")
 DATABASES = {
-    "default": {
+    "default": _database_from_url(_DATABASE_URL)
+    if _DATABASE_URL
+    else {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
     }

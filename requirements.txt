@@ -1,0 +1,9 @@
+# Dependencias de Sistema Psicologia (Django + chat WebSocket ASGI)
+Django==5.2.14
+
+# Servidor ASGI: necesario para el chat en tiempo real (/ws/chat/...).
+# "standard" incluye la libreria websockets.
+uvicorn[standard]>=0.30
+
+# Solo si usas PostgreSQL (DATABASE_URL=postgres://...).
+psycopg[binary]>=3.2

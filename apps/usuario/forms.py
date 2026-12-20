@@ -357,7 +357,7 @@ class PsicologoPendienteForm(UsuarioBaseForm):
                 attrs={
                     "class": "app-textarea",
                     "rows": 5,
-                    "placeholder": "ContÃ¡ brevemente tu experiencia, enfoque terapÃ©utico y forma de trabajo.",
+                    "placeholder": "Contá brevemente tu experiencia, enfoque terapéutico y forma de trabajo.",
                 }
             ),
         }
@@ -373,7 +373,7 @@ class PsicologoPendienteForm(UsuarioBaseForm):
 
         self.fields["titulo"].label = "Titulo"
         self.fields["titulo"].help_text = "Adjunta el titulo profesional en formato PDF. Es obligatorio para enviar la solicitud."
-        self.fields["sobre_mi"].label = "Sobre mÃ­"
+        self.fields["sobre_mi"].label = "Sobre mí"
         
 
     @staticmethod

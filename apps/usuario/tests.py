@@ -2056,9 +2056,16 @@ class PsicologoPacientePendienteCrudTests(TestCase):
         self.relacion.refresh_from_db()
         self.assertEqual(self.relacion.estado, PsicologoPacientePendiente.ESTADO_RECHAZADO)
 
-    def test_staff_cannot_create_new_request_when_previous_one_is_approved(self):
+    def test_staff_cannot_create_new_request_when_there_is_an_active_link(self):
+        # Una solicitud aprobada que dejo un vinculo ACTIVO bloquea una nueva solicitud.
+        # Si el vinculo se cancelo (INACTIVO) se puede volver a solicitar.
         self.relacion.estado = PsicologoPacientePendiente.ESTADO_APROBADO
         self.relacion.save(update_fields=["id_estado"])
+        PsicologoPaciente.objects.create(
+            id_psicologo=self.psicologo,
+            id_paciente=self.paciente,
+            id_estado=self.estado_activo,
+        )
         self.client.force_login(self.usuario_staff)
 
         response = self.client.post(
@@ -2074,7 +2081,7 @@ class PsicologoPacientePendienteCrudTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "Ya existe una solicitud pendiente o aprobada registrada entre este psicologo y este paciente.",
+            "Ya existe una solicitud pendiente o un vinculo activo registrado entre este psicologo y este paciente.",
         )
         self.assertEqual(
             PsicologoPacientePendiente.objects.filter(
