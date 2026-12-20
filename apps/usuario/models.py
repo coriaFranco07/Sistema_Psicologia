@@ -1,4 +1,5 @@
-from datetime import date
+import secrets
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -1016,3 +1017,96 @@ class PsicologoIdioma(models.Model):
 
     def __str__(self):
         return f"{self.id_psicologo.nombres} - {self.id_idioma.dsc_idioma}"
+
+
+class InvitacionPaciente(models.Model):
+    """Invitacion por link que un psicologo le manda a un paciente.
+
+    El paciente que se registra con el link queda dado de alta (sin pasar por la
+    aprobacion de un administrador) y vinculado de inmediato al psicologo que
+    invito. El token es secreto, de un solo uso y vence a los pocos dias.
+    """
+
+    DIAS_VIGENCIA = 7
+
+    id_invitacion = models.AutoField(primary_key=True, db_column="id_invitacion")
+    id_psicologo = models.ForeignKey(
+        Psicologo,
+        on_delete=models.CASCADE,
+        related_name="invitaciones_pacientes",
+        verbose_name="Psicologo",
+    )
+    token = models.CharField(max_length=64, unique=True, editable=False)
+    email_destino = models.EmailField(
+        max_length=254,
+        blank=True,
+        default="",
+        verbose_name="Email del paciente",
+        help_text="Opcional. Si lo completas, se le envia la invitacion por email.",
+    )
+    fch_creacion = models.DateTimeField(auto_now_add=True)
+    fch_expira = models.DateTimeField()
+    fch_uso = models.DateTimeField(null=True, blank=True)
+    revocada = models.BooleanField(default=False)
+    paciente = models.ForeignKey(
+        Paciente,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invitaciones_usadas",
+    )
+
+    class Meta:
+        db_table = "invitacion_paciente"
+        ordering = ("-fch_creacion",)
+        verbose_name = "invitacion de paciente"
+        verbose_name_plural = "invitaciones de pacientes"
+
+    def __str__(self):
+        return f"Invitacion de {self.id_psicologo} ({self.estado})"
+
+    @classmethod
+    def crear(cls, *, psicologo, email_destino="", dias=None):
+        return cls.objects.create(
+            id_psicologo=psicologo,
+            token=secrets.token_urlsafe(32),
+            email_destino=(email_destino or "").strip(),
+            fch_expira=timezone.now() + timedelta(days=dias or cls.DIAS_VIGENCIA),
+        )
+
+    @classmethod
+    def vigente_por_token(cls, token):
+        invitacion = (
+            cls.objects.select_related("id_psicologo", "id_psicologo__id_estado")
+            .filter(token=token)
+            .first()
+        )
+        if invitacion is None or not invitacion.esta_vigente:
+            return None
+        return invitacion
+
+    @property
+    def esta_vigente(self):
+        if self.revocada or self.fch_uso is not None:
+            return False
+        if self.fch_expira <= timezone.now():
+            return False
+        estado = self.id_psicologo.id_estado
+        return bool(estado and estado.dsc_estado.upper() == "ACTIVO" and estado.flg_activo)
+
+    @property
+    def estado(self):
+        if self.fch_uso is not None:
+            return "Usada"
+        if self.revocada:
+            return "Revocada"
+        if self.fch_expira <= timezone.now():
+            return "Vencida"
+        return "Pendiente"
+
+    def marcar_usada(self, paciente):
+        """Consume la invitacion de forma atomica. False si ya la uso otro."""
+        actualizadas = type(self).objects.filter(
+            pk=self.pk, fch_uso__isnull=True, revocada=False
+        ).update(fch_uso=timezone.now(), paciente=paciente)
+        return actualizadas == 1

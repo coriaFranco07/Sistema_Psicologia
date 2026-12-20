@@ -1,0 +1,7 @@
+{% extends "registration/auth_base.html" %}
+{% block title %}Invitación no válida{% endblock %}
+{% block content %}
+<h1 class="auth-title">Esta invitación ya no es válida</h1>
+<p class="auth-text">El enlace venció, ya fue usado o fue revocado. Pedile a tu psicólogo/a que te envíe uno nuevo.</p>
+<p class="auth-links"><a href="{% url 'login' %}">Ya tengo cuenta</a></p>
+{% endblock %}

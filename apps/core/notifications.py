@@ -107,3 +107,23 @@ def send_patient_request_email(*, to_email, psychologist_name, patient_name, rev
         cta_label="Revisar solicitudes" if review_url else None,
         cta_url=review_url,
     )
+
+
+def send_patient_invitation_email(*, to_email, psychologist_name, invite_url, dias_vigencia):
+    return send_branded_email(
+        to_email=to_email,
+        subject=f"{psychologist_name} te invita a MenteClara",
+        heading="Te invitaron a MenteClara",
+        intro=(
+            f"{psychologist_name} te invitó a registrarte en MenteClara para "
+            "acompañar tu proceso terapéutico."
+        ),
+        body_lines=[
+            "Completá tus datos en pocos minutos: no hace falta esperar ninguna aprobación.",
+            "Al terminar quedás vinculado con tu psicólogo/a y podés escribirle desde la plataforma.",
+            f"El enlace es personal y vence en {dias_vigencia} días.",
+        ],
+        footer_note="Si no esperabas esta invitación, podés ignorar este correo.",
+        cta_label="Crear mi cuenta",
+        cta_url=invite_url,
+    )

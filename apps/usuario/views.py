@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import CharField, Prefetch, Q
 from django.db.models.functions import Cast
 from django.http import JsonResponse
@@ -1396,6 +1396,46 @@ class PacientePendienteDetailView(StaffRequiredMixin, DetailView):
         return context
 
 
+def crear_paciente_desde_solicitud(solicitud, estado_activo=None):
+    """Da de alta el Paciente, sus datos personales y su usuario a partir de una
+    solicitud PENDIENTE y la marca APROBADA. Lo usan la aprobacion del admin y el
+    registro por invitacion de un psicologo. Debe llamarse tras validar conflictos."""
+    estado_activo = estado_activo or PacienteForm.get_default_estado()
+    with transaction.atomic():
+        paciente = Paciente.objects.create(
+            nombres=solicitud.nombres,
+            email=solicitud.email,
+            dni=solicitud.dni,
+            cuil=solicitud.cuil,
+            fch_nacimiento=solicitud.fch_nacimiento,
+            foto=solicitud.foto,
+            sobre_mi=solicitud.sobre_mi,
+            id_estado=estado_activo,
+            id_ocupacion=solicitud.id_ocupacion,
+            id_ciclo_vida=solicitud.id_ciclo_vida,
+            id_grado_estudio=solicitud.id_grado_estudio,
+        )
+        DatosPersonales.objects.create(
+            paciente=paciente,
+            telefono=solicitud.telefono,
+            domicilio=solicitud.domicilio,
+            id_sexo=solicitud.id_sexo,
+            id_std_civil=solicitud.id_std_civil,
+            id_pais=solicitud.id_pais,
+            id_provincia=solicitud.id_provincia,
+            id_localidad=solicitud.id_localidad,
+            id_zona=solicitud.id_zona,
+        )
+        PacientePendienteApproveView.create_auth_user(solicitud, paciente)
+        solicitud.id_estado = PacientePendiente.require_estado_catalogo(
+            PacientePendiente.ESTADO_APROBADO
+        )
+        solicitud.paciente = paciente
+        solicitud.fch_resolucion = timezone.now()
+        solicitud.save(update_fields=["id_estado", "paciente", "fch_resolucion", "fch_actualizacion"])
+    return paciente
+
+
 class PacientePendienteApproveView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:paciente_pendiente_list")
 
@@ -1418,38 +1458,14 @@ class PacientePendienteApproveView(StaffRequiredMixin, View):
             )
             return redirect(self.success_url)
 
-        with transaction.atomic():
-            paciente = Paciente.objects.create(
-                nombres=solicitud.nombres,
-                email=solicitud.email,
-                dni=solicitud.dni,
-                cuil=solicitud.cuil,
-                fch_nacimiento=solicitud.fch_nacimiento,
-                foto=solicitud.foto,
-                sobre_mi=solicitud.sobre_mi,
-                id_estado=estado_activo,
-                id_ocupacion=solicitud.id_ocupacion,
-                id_ciclo_vida=solicitud.id_ciclo_vida,
-                id_grado_estudio=solicitud.id_grado_estudio,
+        try:
+            paciente = crear_paciente_desde_solicitud(solicitud, estado_activo)
+        except IntegrityError:
+            messages.error(
+                request,
+                "No se puede aprobar porque ya existe un paciente o usuario con el mismo DNI, CUIL o email.",
             )
-            DatosPersonales.objects.create(
-                paciente=paciente,
-                telefono=solicitud.telefono,
-                domicilio=solicitud.domicilio,
-                id_sexo=solicitud.id_sexo,
-                id_std_civil=solicitud.id_std_civil,
-                id_pais=solicitud.id_pais,
-                id_provincia=solicitud.id_provincia,
-                id_localidad=solicitud.id_localidad,
-                id_zona=solicitud.id_zona,
-            )
-            self.create_auth_user(solicitud, paciente)
-            solicitud.id_estado = PacientePendiente.require_estado_catalogo(
-                PacientePendiente.ESTADO_APROBADO
-            )
-            solicitud.paciente = paciente
-            solicitud.fch_resolucion = timezone.now()
-            solicitud.save(update_fields=["id_estado", "paciente", "fch_resolucion", "fch_actualizacion"])
+            return redirect(self.success_url)
         send_profile_approved_email(
             to_email=paciente.email,
             full_name=paciente.nombres,

@@ -1265,6 +1265,14 @@ main.wizard-main::after {
 {% endblock %}
 
 {% block content %}
+{% if invitacion %}
+<section class="wizard-hero" style="margin-bottom:16px">
+    <div class="wizard-hero-copy">
+        <h2>{{ psicologo_invitante.nombres }} te invitó a MenteClara.</h2>
+        <p>Completá tus datos y quedás vinculado con tu psicólogo/a al instante, sin esperar ninguna aprobación.</p>
+    </div>
+</section>
+{% else %}
 <section class="wizard-hero">
     <div class="wizard-hero-copy">
         <h2>
@@ -1273,6 +1281,7 @@ Crea tu perfil de paciente en una experiencia simple, clara y pensada para acomp
 
     </div>
 </section>
+{% endif %}
 
 <section class="wizard-shell">
     <aside class="wizard-sidebar">
