@@ -1,0 +1,35 @@
+{% extends "usuario/base.html" %}
+{% block title %}Precio y horario de atención{% endblock %}
+
+{% block extra_styles %}
+.at-page{max-width:640px;margin:0 auto}
+.at-card{padding:26px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
+.at-card h1{margin:0 0 6px}.at-card p{margin:0 0 18px;color:#475569;line-height:1.55}
+.at-field{display:grid;gap:6px;margin-bottom:16px}.at-field label{font-weight:800}.at-field small{color:#64748b}
+.at-error{color:#be123c;font-weight:700;margin:0}
+.at-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.at-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
+.at-btn.light{background:#f1f5f9;color:#334155}
+{% endblock %}
+
+{% block content %}
+<div class="at-page">
+  <form method="post" class="at-card">
+    {% csrf_token %}
+    <h1>Precio y horario de atención</h1>
+    <p>El precio se muestra en tu perfil público. El horario de respuesta lo ven tus pacientes en el chat, para que sepan cuándo esperar tu respuesta.</p>
+    {% for field in form %}
+      <div class="at-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="at-actions">
+      <a class="at-btn light" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Cancelar</a>
+      <button type="submit" class="at-btn">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

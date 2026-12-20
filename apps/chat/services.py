@@ -1,5 +1,11 @@
-from django.db.models import Prefetch
+from datetime import timedelta
 
+from django.conf import settings
+from django.db.models import Prefetch
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.core.notifications import send_unread_message_email
 from principal.auth_utils import get_panel_role_for_user
 
 from apps.usuario.models import Paciente, Psicologo, PsicologoPaciente
@@ -178,3 +184,55 @@ def mark_conversation_as_read_for_user(conversation, user):
         return queryset.update(leido_por_paciente=True)
 
     return 0
+
+
+AVISO_MENSAJE_MINUTOS = 30
+
+
+def notify_recipient_of_new_message(conversation_id, sender_user_id):
+    """Avisa por email (sin el contenido) al destinatario que no esta conectado.
+
+    Se envia como maximo un aviso cada AVISO_MENSAJE_MINUTOS por conversacion y
+    destinatario. Devuelve True si se mando un email.
+    """
+    conversation = (
+        ChatConversation.objects.select_related("id_psicologo", "id_paciente")
+        .filter(pk=conversation_id)
+        .first()
+    )
+    if conversation is None:
+        return False
+
+    from django.contrib.auth import get_user_model
+
+    sender = get_user_model().objects.filter(pk=sender_user_id).first()
+    if sender is None:
+        return False
+
+    sender_is_psicologo = str(sender.username) == str(conversation.id_psicologo.dni)
+    if sender_is_psicologo:
+        recipient, sender_profile = conversation.id_paciente, conversation.id_psicologo
+        field = "ultimo_aviso_paciente"
+    else:
+        recipient, sender_profile = conversation.id_psicologo, conversation.id_paciente
+        field = "ultimo_aviso_psicologo"
+
+    now = timezone.now()
+    last = getattr(conversation, field)
+    if last is not None and now - last < timedelta(minutes=AVISO_MENSAJE_MINUTOS):
+        return False
+
+    # Reservamos el aviso de forma atomica: si otro mensaje lo tomo antes, no enviamos.
+    claimed = ChatConversation.objects.filter(pk=conversation.pk).filter(
+        **({f"{field}__isnull": True} if last is None else {field: last})
+    ).update(**{field: now})
+    if not claimed:
+        return False
+
+    chat_url = f"{settings.SITE_URL}{reverse('chat:conversation_list')}" if settings.SITE_URL else None
+    return send_unread_message_email(
+        to_email=recipient.email,
+        recipient_name=recipient.nombres,
+        sender_name=sender_profile.nombres,
+        chat_url=chat_url,
+    )

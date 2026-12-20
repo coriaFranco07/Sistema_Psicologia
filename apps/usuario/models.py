@@ -209,8 +209,22 @@ class Psicologo(UsuarioBase):
         verbose_name="Titulo",
         validators=[FileExtensionValidator(["pdf"])],
     )
-
-    
+    valor_sesion_base = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="Valor de la sesion",
+        help_text="Precio de tu sesion individual. Si lo dejas vacio se usa el de tu rama principal.",
+    )
+    horario_respuesta = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        verbose_name="Horario de respuesta del chat",
+        help_text="Ej: Lunes a viernes de 9 a 18 h. Lo ven tus pacientes en el chat.",
+    )
 
     class Meta(UsuarioBase.Meta):
         verbose_name = "Psicologo"
@@ -265,6 +279,8 @@ class Psicologo(UsuarioBase):
 
     @property
     def valor_sesion(self):
+        if self.valor_sesion_base is not None:
+            return self.valor_sesion_base
         rama_principal = self.rama_principal_rel
         return rama_principal.valor_sesion if rama_principal else Decimal("0.00")
 

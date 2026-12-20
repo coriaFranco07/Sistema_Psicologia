@@ -203,6 +203,9 @@ LOGIN_REDIRECT_URL = "usuario:psicologo_list"
 LOGOUT_REDIRECT_URL = "home"
 
 
+# URL publica del sitio (para enlaces en emails fuera de un request, ej. avisos del chat).
+SITE_URL = env("SITE_URL", "").rstrip("/")
+
 CORREO_OFICIAL = env("CORREO_OFICIAL", "no-reply@menteclara.local")
 PASSWORD_CORREO = env("PASSWORD_CORREO", "")
 

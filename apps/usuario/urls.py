@@ -32,6 +32,11 @@ urlpatterns = [
     path("psicologos/mi-perfil/", views.PsicologoMiPerfilView.as_view(), name="psicologo_mi_perfil"),
     path("psicologos/<int:pk>/", views.PsicologoDetailView.as_view(), name="psicologo_detail"),
     path(
+        "psicologos/<int:pk>/atencion/",
+        views.PsicologoAtencionUpdateView.as_view(),
+        name="psicologo_atencion_update",
+    ),
+    path(
         "psicologos/pendientes/",
         views.PsicologoPendienteListView.as_view(),
         name="psicologo_pendiente_list",

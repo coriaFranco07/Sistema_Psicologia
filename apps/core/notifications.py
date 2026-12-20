@@ -127,3 +127,34 @@ def send_patient_invitation_email(*, to_email, psychologist_name, invite_url, di
         cta_label="Crear mi cuenta",
         cta_url=invite_url,
     )
+
+
+def send_profile_rejected_email(*, to_email, full_name, profile_type, motivo):
+    return send_branded_email(
+        to_email=to_email,
+        subject=f"Novedades sobre tu solicitud en MenteClara, {full_name}",
+        heading="No pudimos aprobar tu solicitud",
+        intro=f"Hola {full_name}, revisamos tu solicitud de {profile_type} y por ahora no pudimos aprobarla.",
+        body_lines=[
+            f"Motivo: {motivo}",
+            "Si corregís lo indicado podés enviar una nueva solicitud con el mismo DNI y email.",
+        ],
+        footer_note="Si tenés dudas, respondé a este correo y te ayudamos.",
+    )
+
+
+def send_unread_message_email(*, to_email, recipient_name, sender_name, chat_url=None):
+    # Por privacidad el correo nunca incluye el contenido del mensaje.
+    return send_branded_email(
+        to_email=to_email,
+        subject=f"Tenés un mensaje nuevo de {sender_name}",
+        heading="Tenés un mensaje nuevo",
+        intro=f"Hola {recipient_name}, {sender_name} te escribió en MenteClara.",
+        body_lines=[
+            "Ingresá a la plataforma para leerlo y responder.",
+            "Por tu privacidad no incluimos el contenido del mensaje en este correo.",
+        ],
+        footer_note="Te avisamos como máximo una vez cada 30 minutos por conversación.",
+        cta_label="Abrir el chat" if chat_url else None,
+        cta_url=chat_url,
+    )

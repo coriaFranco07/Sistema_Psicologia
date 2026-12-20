@@ -44,6 +44,9 @@ class ChatConversation(models.Model):
         default=timezone.now,
         verbose_name="Ultima interaccion",
     )
+    # Ultimo aviso por email de mensajes sin leer (para no enviar uno por mensaje).
+    ultimo_aviso_psicologo = models.DateTimeField(null=True, blank=True)
+    ultimo_aviso_paciente = models.DateTimeField(null=True, blank=True)
     fch_creacion = models.DateTimeField(auto_now_add=True)
     fch_actualizacion = models.DateTimeField(auto_now=True)
 

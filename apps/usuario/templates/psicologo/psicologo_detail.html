@@ -78,6 +78,7 @@
       {% if panel_role != "paciente" %}
         <div class="psy-admin-actions">
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">Sobre mí</a>
+          <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio y horario</a>
           {% if psicologo.titulo %}
             <a class="psy-admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
           {% endif %}
@@ -141,7 +142,9 @@
         </svg>
       </div>
       <span class="psy-session-label">Sesión individual</span>
-      {% if ramas_activas %}
+      {% if psicologo.valor_sesion_base != None %}
+        <span class="psy-price">${{ psicologo.valor_sesion_base|floatformat:0 }}</span>
+      {% elif ramas_activas %}
         <span class="psy-price">${{ ramas_activas.0.valor_sesion|floatformat:0 }}</span>
       {% else %}
         <span class="psy-price">$0</span>

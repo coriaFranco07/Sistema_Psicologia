@@ -999,3 +999,19 @@ class PacienteSobreMiForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["sobre_mi"].label = "Sobre mí"
         self.fields["sobre_mi"].required = False
+
+
+class PsicologoAtencionForm(forms.ModelForm):
+    """Precio base de la sesion y horario de respuesta del chat."""
+
+    class Meta:
+        model = Psicologo
+        fields = ["valor_sesion_base", "horario_respuesta"]
+        widgets = {
+            "valor_sesion_base": forms.NumberInput(
+                attrs={"class": "app-input", "min": "0", "step": "100", "placeholder": "Ej: 30000"}
+            ),
+            "horario_respuesta": forms.TextInput(
+                attrs={"class": "app-input", "placeholder": "Ej: Lunes a viernes de 9 a 18 h"}
+            ),
+        }

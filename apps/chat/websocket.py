@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from collections import defaultdict
 from importlib import import_module
@@ -14,8 +15,10 @@ from django.http.request import validate_host
 from apps.usuario.models import PsicologoPaciente
 
 from .models import ChatConversation, ChatMessage
-from .services import get_chat_role_context
+from .services import get_chat_role_context, notify_recipient_of_new_message
 
+
+logger = logging.getLogger(__name__)
 
 WEBSOCKET_PATH_RE = re.compile(r"^/ws/chat/conversations/(?P<conversation_id>\d+)/$")
 SessionStore = import_module(settings.SESSION_ENGINE).SessionStore
@@ -40,6 +43,13 @@ class ConversationConnectionRegistry:
             room.discard(connection)
             if not room:
                 self._rooms.pop(conversation_id, None)
+
+    async def has_other_user(self, conversation_id, user_pk):
+        async with self._lock:
+            connections = list(self._rooms.get(conversation_id, set()))
+        return any(
+            getattr(connection.user, "pk", None) != user_pk for connection in connections
+        )
 
     async def broadcast(self, conversation_id, payload):
         async with self._lock:
@@ -211,6 +221,15 @@ class ChatSocketConnection:
         )
         # Se reenvia a todos los sockets conectados a esta misma conversacion.
         await registry.broadcast(self.conversation.pk, message_payload)
+
+        # Si la otra persona no esta conectada, le avisamos por email (limitado y sin contenido).
+        try:
+            if not await registry.has_other_user(self.conversation.pk, self.user.pk):
+                await sync_to_async(notify_recipient_of_new_message)(
+                    self.conversation.pk, self.user.pk
+                )
+        except Exception:
+            logger.exception("No se pudo avisar por email del mensaje nuevo")
 
     async def run(self):
         # Handshake completo: validar URL, autenticar, autorizar y aceptar.

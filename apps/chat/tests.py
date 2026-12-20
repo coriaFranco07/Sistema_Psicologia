@@ -297,6 +297,54 @@ class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):
         self.assertEqual(mensajes[0].contenido, "Hola Paula, bienvenida.")
         self.assertEqual(mensajes[1].contenido, "Gracias, doctora.")
 
+    def test_mensaje_a_destinatario_desconectado_envia_un_aviso_sin_contenido(self):
+        from django.core import mail
+
+        conversation = self.create_chat_conversation()
+        psicologo_cookie = self.build_cookie_header(self.usuario_psicologo)
+
+        async def scenario():
+            socket = await self.connect_socket(conversation.pk, psicologo_cookie)
+            try:
+                for texto in ("Primer mensaje secreto", "Segundo mensaje secreto"):
+                    await socket.send_input(
+                        {"type": "websocket.receive", "text": json.dumps({"message": texto})}
+                    )
+                    await socket.receive_output(timeout=1)
+            finally:
+                await self.disconnect_socket(socket)
+
+        async_to_sync(scenario)()
+
+        # Dos mensajes seguidos: un solo email (limite de 30 min) y nunca con el contenido.
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.paciente.email])
+        self.assertNotIn("secreto", mail.outbox[0].body)
+        self.assertIn("Laura Chat", mail.outbox[0].subject)
+
+    def test_no_se_envia_aviso_si_el_destinatario_esta_conectado(self):
+        from django.core import mail
+
+        conversation = self.create_chat_conversation()
+        psicologo_cookie = self.build_cookie_header(self.usuario_psicologo)
+        paciente_cookie = self.build_cookie_header(self.usuario_paciente)
+
+        async def scenario():
+            psicologo_socket = await self.connect_socket(conversation.pk, psicologo_cookie)
+            paciente_socket = await self.connect_socket(conversation.pk, paciente_cookie)
+            try:
+                await psicologo_socket.send_input(
+                    {"type": "websocket.receive", "text": json.dumps({"message": "Hola"})}
+                )
+                await psicologo_socket.receive_output(timeout=1)
+                await paciente_socket.receive_output(timeout=1)
+            finally:
+                await self.disconnect_socket(psicologo_socket)
+                await self.disconnect_socket(paciente_socket)
+
+        async_to_sync(scenario)()
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_websocket_rejects_missing_or_foreign_origin(self):
         conversation = self.create_chat_conversation()
         cookie = self.build_cookie_header(self.usuario_psicologo)
@@ -358,3 +406,37 @@ class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):
             await communicator.wait()
 
         async_to_sync(scenario)()
+
+
+class ChatAvisosTests(ChatBaseMixin, TestCase):
+    def test_servicio_respeta_la_ventana_de_30_minutos(self):
+        from datetime import timedelta
+
+        from django.core import mail
+
+        from .services import notify_recipient_of_new_message
+
+        conversation = self.create_chat_conversation()
+        self.assertTrue(notify_recipient_of_new_message(conversation.pk, self.usuario_psicologo.pk))
+        self.assertFalse(notify_recipient_of_new_message(conversation.pk, self.usuario_psicologo.pk))
+        self.assertEqual(len(mail.outbox), 1)
+
+        # Cada destinatario tiene su propia ventana.
+        self.assertTrue(notify_recipient_of_new_message(conversation.pk, self.usuario_paciente.pk))
+        self.assertEqual(mail.outbox[1].to, [self.psicologo.email])
+
+        ChatConversation.objects.filter(pk=conversation.pk).update(
+            ultimo_aviso_paciente=timezone.now() - timedelta(minutes=31)
+        )
+        self.assertTrue(notify_recipient_of_new_message(conversation.pk, self.usuario_psicologo.pk))
+        self.assertEqual(len(mail.outbox), 3)
+
+    def test_chat_muestra_aviso_de_emergencias_y_horario_de_respuesta(self):
+        Psicologo.objects.filter(pk=self.psicologo.pk).update(
+            horario_respuesta="Lunes a viernes de 9 a 18 h"
+        )
+        self.client.force_login(self.usuario_paciente)
+        response = self.client.get(reverse("chat:conversation_list"))
+        self.assertContains(response, "no es un canal de emergencias")
+        self.assertContains(response, "0800-999-0091")
+        self.assertContains(response, "Lunes a viernes de 9 a 18 h")

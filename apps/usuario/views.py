@@ -16,6 +16,7 @@ from apps.parametro.models import Estado, Provincia, Rama
 from apps.core.notifications import (
     send_patient_request_email,
     send_profile_approved_email,
+    send_profile_rejected_email,
     send_profile_submission_email,
 )
 from apps.core.views import TableListSupportMixin, get_estado_activo, get_estado_inactivo
@@ -33,6 +34,7 @@ from .forms import (
     ObservacionRechazoForm,
     PacienteForm,
     PacientePendienteForm,
+    PsicologoAtencionForm,
     PacienteSobreMiForm,
     PsicologoForm,
     PsicologoIdiomaForm,
@@ -1287,6 +1289,13 @@ class PsicologoPendienteRejectView(StaffRequiredMixin, View):
             ]
         )
 
+        send_profile_rejected_email(
+            to_email=solicitud.email,
+            full_name=solicitud.nombres,
+            profile_type="psicologo",
+            motivo=solicitud.observacion_rechazo,
+        )
+
         messages.success(request, "Solicitud rechazada correctamente.")
         return redirect(self.success_url)
 
@@ -1549,6 +1558,13 @@ class PacientePendienteRejectView(StaffRequiredMixin, View):
                 "fch_resolucion",
                 "fch_actualizacion",
             ]
+        )
+
+        send_profile_rejected_email(
+            to_email=solicitud.email,
+            full_name=solicitud.nombres,
+            profile_type="paciente",
+            motivo=solicitud.observacion_rechazo,
         )
 
         messages.success(request, "Solicitud rechazada correctamente.")
@@ -2520,6 +2536,22 @@ class PsicologoSobreMiUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
         messages.success(self.request, "Sobre mí actualizado correctamente.")
         return super().form_valid(form)
     
+
+class PsicologoAtencionUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
+    """Precio base de la sesion y horario de respuesta del chat."""
+
+    model = Psicologo
+    form_class = PsicologoAtencionForm
+    template_name = "psicologo/psicologo_atencion_form.html"
+    context_object_name = "psicologo"
+
+    def get_success_url(self):
+        return reverse_lazy("usuario:psicologo_detail", kwargs={"pk": self.object.pk})
+
+    def form_valid(self, form):
+        messages.success(self.request, "Datos de atención actualizados correctamente.")
+        return super().form_valid(form)
+
 
 class PacienteSobreMiUpdateView(PacientePerfilOwnerOrStaffMixin, UpdateView):
     model = Paciente

@@ -103,6 +103,13 @@
             <span id="chat-connection-status" class="chat-thread-status">Conectando...</span>
           </div>
 
+          <div class="chat-notice" style="padding:10px 22px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#78350f;font-size:.84rem;line-height:1.5">
+            {% if chat_role == "paciente" and selected_conversation.counterpart.horario_respuesta %}
+              <strong>Horario de respuesta:</strong> {{ selected_conversation.counterpart.horario_respuesta }}.<br>
+            {% endif %}
+            Este chat no es un canal de emergencias. Si estás en crisis o corrés riesgo, llamá a la Línea Nacional de Salud Mental <strong>0800-999-0091</strong> (gratuita, 24 hs) o al <strong>911</strong>.
+          </div>
+
           <div id="chat-messages" class="chat-messages">
             {% for message in selected_messages %}
               <div class="chat-bubble-row {% if message.sender_user.username == current_username %}own{% endif %}">
