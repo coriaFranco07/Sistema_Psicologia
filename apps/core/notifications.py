@@ -1,4 +1,5 @@
 import logging
+import smtplib
 from email.mime.image import MIMEImage
 from pathlib import Path
 
@@ -47,13 +48,21 @@ def send_branded_email(*, to_email, subject, heading, intro, body_lines, footer_
         message = EmailMultiAlternatives(
             subject=subject,
             body=text_body,
-            from_email=settings.CORREO_OFICIAL,
+            from_email=settings.DEFAULT_FROM_EMAIL,
             to=[to_email],
         )
         message.attach_alternative(html_body, "text/html")
         _attach_logo(message)
         message.send(fail_silently=False)
         return True
+    except smtplib.SMTPAuthenticationError:
+        logger.error(
+            "No se pudo autenticar el correo SMTP para %s. Si usas Gmail, configura "
+            "PASSWORD_CORREO o EMAIL_HOST_PASSWORD con una contraseña de aplicación "
+            "de Google, no con la contraseña normal de la cuenta.",
+            settings.EMAIL_HOST_USER,
+        )
+        return False
     except Exception:
         logger.exception("No se pudo enviar el correo a %s", to_email)
         return False

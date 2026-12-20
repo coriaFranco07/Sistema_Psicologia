@@ -299,8 +299,7 @@
 
 .patient-list,
 .stack,
-.office-list,
-.pay-list{display:grid;gap:12px}
+.office-list{display:grid;gap:12px}
 
 .patient-list{padding:16px}
 
@@ -355,8 +354,7 @@
   padding:20px;
 }
 
-.office-item,
-.pay-item{
+.office-item{
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -368,15 +366,6 @@
 
 .copy{display:grid;gap:3px}
 .copy span{color:var(--ink-soft);font-size:.86rem;line-height:1.35}
-
-.pay-badge{
-  padding:7px 10px;
-  border-radius:999px;
-  background:var(--brand-soft);
-  color:var(--brand-deep);
-  font-size:.76rem;
-  font-weight:900;
-}
 
 .mini-actions{
   display:flex;
@@ -440,14 +429,13 @@
       </div>
 
       <h1>Hola, {{ request.user.first_name|default:request.user.username }}.</h1>
-      <p>Gestiona tu perfil profesional, pacientes, consultorios, metodos de pago y agenda desde un solo lugar claro y moderno.</p>
+      <p>Gestiona tu perfil profesional, pacientes, consultorios y agenda desde un solo lugar claro y moderno.</p>
       <div class="psy-actions">
         <a class="psy-btn primary" href="{% url 'usuario:psicologo_mi_perfil' %}">Ver mi perfil</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_list' %}">Mis pacientes</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Pacientes pendientes</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_rama_list' %}">Mis ramas</a>
         <a class="psy-btn secondary" href="{% url 'usuario:psicologo_oficina_list' %}">Mis consultorios</a>
-        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_metodo_pago_list' %}">Mis pagos</a>
       </div>
     </div>
 
@@ -463,7 +451,6 @@
         <div><span>Perfil</span><strong>Activo</strong></div>
         <div><span>Mis pacientes</span><strong>{{ total_pacientes_activos }}</strong></div>
         <div><span>Pacientes pendientes</span><strong>{{ total_pacientes_pendientes }}</strong></div>
-        <div><span>Metodos de pago</span><strong>Gestionable</strong></div>
       </div>
     </aside>
   </section>
@@ -487,7 +474,7 @@
     <a class="quick-card" href="{% url 'usuario:psicologo_rama_list' %}">
       <div class="psy-icon">RA</div>
       <strong>Mis ramas</strong>
-      <small>Gestionar enfoques profesionales y valor por sesion.</small>
+      <small>Gestionar los enfoques profesionales de tu perfil.</small>
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_rama_create' %}">
       <div class="psy-icon">+</div>
@@ -503,16 +490,6 @@
       <div class="psy-icon">+</div>
       <strong>Nuevo consultorio</strong>
       <small>Cargar una oficina o lugar de atencion presencial.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_metodo_pago_list' %}">
-      <div class="psy-icon">$</div>
-      <strong>Mis metodos de pago</strong>
-      <small>Administrar medios de cobro habilitados.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_metodo_pago_create' %}">
-      <div class="psy-icon">MP</div>
-      <strong>Nuevo metodo</strong>
-      <small>Agregar transferencia, efectivo u otro metodo.</small>
     </a>
   </section>
 
@@ -531,11 +508,6 @@
       <div class="psy-icon">CO</div>
       <strong>2</strong>
       <span>Consultorios disponibles para atencion.</span>
-    </article>
-    <article class="psy-stat">
-      <div class="psy-icon">$</div>
-      <strong>3</strong>
-      <span>Metodos de pago configurados.</span>
     </article>
   </section>
 
@@ -594,7 +566,7 @@
           <div class="office-item">
             <div class="copy">
               <strong>Gestion de ramas</strong>
-              <span>Define enfoques profesionales y valor por sesion.</span>
+              <span>Define los enfoques profesionales visibles en tu perfil.</span>
             </div>
             <span class="psy-chip">Nuevo</span>
           </div>
@@ -622,22 +594,6 @@
         </div>
       </section>
 
-      <section class="psy-mini" id="pagos">
-        <h3>Mis metodos de pago</h3>
-        <div class="pay-list">
-          <div class="pay-item">
-            <div class="copy">
-              <strong>Gestion de cobros</strong>
-              <span>Configura los medios de pago disponibles.</span>
-            </div>
-            <span class="pay-badge">Activo</span>
-          </div>
-        </div>
-        <div class="mini-actions">
-          <a class="mini-link" href="{% url 'usuario:psicologo_metodo_pago_list' %}">Ver todos</a>
-          <a class="mini-link" href="{% url 'usuario:psicologo_metodo_pago_create' %}">Agregar</a>
-        </div>
-      </section>
     </aside>
   </section>
 

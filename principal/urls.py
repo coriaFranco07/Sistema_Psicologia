@@ -12,7 +12,7 @@ from .views import PanelAdminView, PanelPacienteView, PanelPsicologoView, Styled
 urlpatterns = [
     path("", TemplateView.as_view(template_name="inicio.html"), name="home"),
     path("login/", StyledLoginView.as_view(), name="login"),
-    path("logout/", LogoutView.as_view(next_page="home"), name="logout"),
+    path("logout/", LogoutView.as_view(next_page="login"), name="logout"),
     path(
         "recuperar-contrasena/",
         auth_views.PasswordResetView.as_view(

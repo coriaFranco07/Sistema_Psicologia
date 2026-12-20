@@ -1,11 +1,15 @@
 {% extends "usuario/base.html" %}
+{% load querystring %}
 {% block title %}{% if es_staff %}Psicologo-Paciente{% else %}Mis pacientes{% endif %}{% endblock %}
 
 {% block extra_styles %}
 .patient-link-page{display:grid;gap:22px}.patient-link-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:28px;border-radius:30px;background:radial-gradient(circle at 10% 12%,rgba(59,130,246,.18),transparent 24%),linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;box-shadow:0 24px 60px rgba(15,23,42,.16)}.patient-link-hero h1{margin:8px 0 8px;font-size:clamp(2rem,4vw,3.3rem);line-height:.95;letter-spacing:-.06em}.patient-link-hero p{margin:0;max-width:680px;color:rgba(226,232,240,.9);line-height:1.6}.patient-link-kicker{display:inline-flex;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.patient-link-card{overflow:hidden;border-radius:28px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 18px 44px rgba(15,23,42,.06)}.patient-link-toolbar{display:flex;gap:12px;padding:16px;border-bottom:1px solid #e2e8f0;background:#f8fafc}.patient-link-search{flex:1;min-height:46px;border:1px solid #dbe4ee;border-radius:14px;padding:0 14px;font-weight:700}.patient-link-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:14px;text-decoration:none;font-weight:900;border:0;background:#0f172a;color:#fff}.patient-link-table-wrap{overflow:auto}.patient-link-table{width:100%;border-collapse:separate;border-spacing:0}.patient-link-table th{padding:15px 18px;background:#f8fafc;color:#64748b;font-size:.75rem;text-align:left;text-transform:uppercase;letter-spacing:.08em}.patient-link-table td{padding:16px 18px;border-top:1px solid #edf2f7;vertical-align:middle}.patient-link-table tbody tr:hover{background:#fafcff}.patient-link-person{display:flex;align-items:center;gap:12px}.patient-link-avatar{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-weight:900;overflow:hidden;flex-shrink:0}.patient-link-avatar img{width:100%;height:100%;object-fit:cover}.patient-link-main{display:grid;gap:3px}.patient-link-main strong{color:#0f172a}.patient-link-main span{color:#64748b;font-size:.86rem}.patient-link-date{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:12px;background:#eff6ff;color:#1d4ed8;font-weight:900}.patient-link-state{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:.76rem;font-weight:900}.patient-link-state.inactive{background:#fee2e2;color:#991b1b}.patient-link-empty{padding:34px;text-align:center;color:#64748b;font-weight:800}.patient-link-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px}.patient-link-profile-card{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:16px;border:1px solid #dfe7f2;border-radius:24px;background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%);box-shadow:0 18px 34px rgba(34,58,89,.07);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}.patient-link-profile-card:hover{transform:translateY(-3px);border-color:rgba(29,78,216,.24);box-shadow:0 24px 42px rgba(34,58,89,.11)}.patient-link-profile-media{display:flex;flex-direction:column;gap:10px}.patient-link-photo-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#dbeafe,#eff6ff)}.patient-link-photo{display:block;width:100%;height:188px;object-fit:cover;object-position:center top}.patient-link-card-badge{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 12px;border-radius:999px;background:#ecfdf5;color:#166534;font-size:.72rem;font-weight:800}.patient-link-card-badge.inactive{background:#fef2f2;color:#b91c1c}.patient-link-profile-body{display:flex;flex-direction:column;min-width:0}.patient-link-card-top{display:grid;gap:5px;margin-bottom:10px}.patient-link-card-name{margin:0;color:#17304f;font-size:1.02rem;font-weight:800;line-height:1.25}.patient-link-card-meta{margin:0;color:#1d4ed8;font-size:.79rem;font-weight:800}.patient-link-card-summary{margin:0 0 12px;color:#4f6580;font-size:.82rem;line-height:1.58}.patient-link-card-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}.patient-link-tag{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#f4f7fc;border:1px solid #dfe7f2;color:#4f6580;font-size:.73rem;font-weight:700}.patient-link-card-stats{display:grid;gap:8px;margin-top:auto}.patient-link-stat-row{display:flex;align-items:center;gap:8px;color:#7b8da6;font-size:.77rem;font-weight:700}.patient-link-stat-row svg{width:14px;height:14px;color:#8da1be;flex-shrink:0}.patient-link-card-actions{display:grid;gap:10px;margin-top:14px}.patient-link-card-actions-row{display:flex;gap:10px;flex-wrap:wrap}.patient-link-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:13px;text-decoration:none;font-size:.84rem;font-weight:900;letter-spacing:.01em;border:1px solid transparent;box-shadow:0 10px 22px rgba(15,23,42,.08);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}.patient-link-action:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(15,23,42,.14);filter:saturate(1.08)}.patient-link-action.primary{background:#0f172a;color:#fff;border-color:#0f172a}.patient-link-action.danger{background:#dc2626;color:#fff;border-color:#dc2626}.patient-link-action.danger:hover{background:#b91c1c;border-color:#b91c1c}.patient-link-action.disabled{background:#f8fafc;color:#94a3b8;border-color:#e2e8f0;cursor:default;box-shadow:none}.patient-link-action.disabled:hover{transform:none;box-shadow:none;filter:none}.patient-link-inline-form{display:inline;margin:0}.patient-link-history-note{margin-top:12px;color:#64748b;font-size:.8rem;line-height:1.5}@media(max-width:1200px){.patient-link-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.patient-link-hero,.patient-link-toolbar{display:grid}.patient-link-profile-grid{grid-template-columns:1fr}}@media(max-width:620px){.patient-link-profile-card{grid-template-columns:1fr}.patient-link-photo{height:240px}.patient-link-card-actions-row{flex-direction:column}}
+.patient-board{--pb-ink:#211a4d;--pb-muted:#67627f;--pb-soft:#f4efff;--pb-brand:#6d3df0;--pb-brand-deep:#3f2d83;--pb-line:rgba(87,70,135,.14);--pb-shadow:0 18px 44px rgba(43,35,83,.08);display:grid;gap:0;border:1px solid var(--pb-line);border-radius:24px;background:#fff;box-shadow:var(--pb-shadow);overflow:hidden}.patient-board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:34px 32px 28px;background:linear-gradient(90deg,#fff 0%,#fff 70%,#f6f1ff 100%);border-bottom:1px solid var(--pb-line)}.patient-board-head h1{margin:0 0 9px;color:var(--pb-ink);font-size:2rem;font-weight:950;line-height:1.1;letter-spacing:0}.patient-board-head p{margin:0;color:var(--pb-muted);font-size:.98rem;font-weight:750;line-height:1.5}.patient-board-icon{width:78px;height:78px;display:grid;place-items:center;border-radius:18px;background:var(--pb-soft);color:var(--pb-brand);font-size:2.8rem;flex:0 0 auto}.patient-board.has-page-back,.patient-board-head.has-page-back{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:12px 20px!important}.patient-board-head.has-page-back > .page-back-wrap{grid-column:1/-1!important;grid-row:1!important;margin:0!important;justify-self:start!important}.patient-board-head.has-page-back > .patient-board-copy{grid-column:1!important;grid-row:2!important}.patient-board-head.has-page-back > .patient-board-icon{grid-column:2!important;grid-row:2!important}.patient-board-head.has-page-back h1,.patient-board-head.has-page-back p{display:block!important}.patient-board-toolbar{display:grid;grid-template-columns:minmax(260px,1fr) 180px 210px auto auto minmax(145px,auto);gap:12px;align-items:center;padding:16px 32px;border-bottom:1px solid var(--pb-line);background:#fbfaff}.patient-filter{position:relative}.patient-filter i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#81789f;font-size:.92rem;pointer-events:none}.patient-filter input,.patient-filter select{width:100%;min-height:44px;border:1px solid rgba(87,70,135,.18);border-radius:12px;background:#fff;color:var(--pb-ink);font-size:.86rem;font-weight:800;padding:0 14px 0 40px;box-shadow:0 8px 20px rgba(43,35,83,.04)}.patient-filter select{appearance:none;padding-right:36px}.patient-filter .select-caret{left:auto;right:15px}.patient-export{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid rgba(87,70,135,.18);border-radius:12px;background:#fff;color:var(--pb-brand-deep);text-decoration:none;font-size:.86rem;font-weight:900}.patient-export.excel i{color:#17803d}.patient-export.pdf i{color:#dc2626}.patient-board-summary{justify-self:end;color:var(--pb-muted);font-size:.82rem;font-weight:850;white-space:nowrap}.patient-list{display:grid;gap:14px;padding:0 32px 32px}.patient-link-profile-grid{display:grid!important;grid-template-columns:1fr!important;gap:14px!important;padding:0!important}.patient-link-profile-card{width:min(880px,100%)!important;display:grid!important;grid-template-columns:128px minmax(0,1fr) 28px!important;gap:22px!important;padding:22px 26px!important;border:1px solid rgba(87,70,135,.16)!important;border-radius:18px!important;background:#fff!important;box-shadow:0 14px 34px rgba(43,35,83,.06)!important}.patient-link-profile-card:hover{transform:none!important;border-color:rgba(109,61,240,.28)!important;box-shadow:0 18px 42px rgba(43,35,83,.09)!important}.patient-link-profile-media{gap:12px!important}.patient-link-photo-wrap{border-radius:18px!important;background:linear-gradient(135deg,#f8f6ff,#eee8ff)!important}.patient-link-photo{height:116px!important;object-fit:cover!important}.patient-link-card-badge{min-height:26px!important;width:max-content;margin:0 auto;padding:0 16px!important;background:#e4f8e9!important;color:#23833a!important;font-size:.78rem!important;font-weight:950!important}.patient-link-card-badge:before{content:"";width:7px;height:7px;border-radius:999px;background:#2fbd4f;margin-right:8px}.patient-link-card-badge.inactive{background:#fee2e2!important;color:#b91c1c!important}.patient-link-card-badge.inactive:before{background:#ef4444}.patient-link-profile-body{min-width:0!important}.patient-link-card-name{color:var(--pb-ink)!important;font-size:1.35rem!important;font-weight:950!important;line-height:1.15!important}.patient-link-card-meta{color:var(--pb-brand)!important;font-size:.86rem!important;font-weight:950!important}.patient-link-card-summary{max-width:620px;margin:4px 0 14px!important;color:#4f4969!important;font-size:.9rem!important;line-height:1.62!important;font-weight:750!important}.patient-link-card-tags{gap:9px!important;margin-bottom:13px!important}.patient-link-tag{gap:7px;min-height:30px!important;padding:0 12px!important;border-color:rgba(109,61,240,.16)!important;background:#fbf9ff!important;color:#5b35b1!important;font-size:.78rem!important;font-weight:850!important}.patient-link-tag i{color:#6d3df0}.patient-link-card-stats{gap:8px!important;margin:0!important}.patient-link-stat-row{font-size:.84rem!important;color:#6e6986!important}.patient-link-stat-row i{width:16px;color:#77709a;text-align:center}.patient-link-stat-row svg{display:none!important}.patient-link-history-note{margin:8px 0 14px!important;color:#5d5873!important;font-size:.84rem!important;font-weight:750!important}.patient-link-card-actions{margin-top:0!important}.patient-link-action{gap:8px;min-height:42px!important;padding:0 18px!important;border-radius:10px!important;font-size:.86rem!important;box-shadow:none!important}.patient-link-action.primary{background:linear-gradient(135deg,#33235f,#4f24c7)!important;border-color:transparent!important}.patient-link-action.disabled{background:#fff!important;color:#6d3df0!important;border-color:rgba(109,61,240,.35)!important}.patient-link-action.danger{background:#fff!important;color:#dc2626!important;border-color:#ef4444!important}.patient-link-kebab{display:flex;justify-content:flex-end;color:#5d5873;font-size:1.2rem}.patient-board-empty{padding:44px 32px;text-align:center;color:var(--pb-muted);font-weight:850}.patient-pagination-lite{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 32px 0;color:var(--pb-muted);font-size:.86rem;font-weight:850}.patient-pagination-lite a,.patient-pagination-lite span{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--pb-line);background:#fff;text-decoration:none;color:var(--pb-brand-deep);font-weight:900}.patient-pagination-lite .is-disabled{color:#aaa4be;background:#f7f5fb}@media(max-width:1180px){.patient-board-toolbar{grid-template-columns:1fr 1fr;}.patient-board-summary{justify-self:start}.patient-link-profile-card{width:100%!important}}@media(max-width:760px){.patient-board-head,.patient-board-head.has-page-back{grid-template-columns:1fr!important}.patient-board-icon{grid-column:auto!important;grid-row:auto!important;width:62px;height:62px;font-size:2.1rem}.patient-board-toolbar{grid-template-columns:1fr;padding:14px 18px}.patient-list{padding:0 18px 22px}.patient-link-profile-card{grid-template-columns:1fr!important;padding:18px!important}.patient-link-photo{height:220px!important}.patient-link-kebab{display:none}.patient-link-card-actions-row{flex-direction:column}.patient-link-action,.patient-link-inline-form{width:100%}.patient-link-inline-form .patient-link-action{width:100%}.patient-pagination-lite{padding:14px 18px 0;flex-wrap:wrap}}
+.patient-board .patient-link-profile-card{grid-template-columns:156px minmax(0,1fr) 28px!important}.patient-board .patient-link-profile-media{align-self:stretch!important}.patient-board .patient-link-photo-wrap{min-height:176px!important}.patient-board .patient-link-photo{height:176px!important}@media(max-width:760px){.patient-board .patient-link-profile-card{grid-template-columns:1fr!important}.patient-board .patient-link-photo-wrap{min-height:240px!important}.patient-board .patient-link-photo{height:240px!important}}
 {% endblock %}
 
 {% block content %}
+{% if es_staff %}
 <div class="patient-link-page">
   <section class="patient-link-hero">
     <div>
@@ -128,7 +132,7 @@
                 <span class="patient-link-tag">
                   Edad:
                   {% if relacion.id_paciente.edad %}
-                    {{ relacion.id_paciente.edad }} anios
+                    {{ relacion.id_paciente.edad }} años
                   {% else %}
                     A confirmar
                   {% endif %}
@@ -211,4 +215,182 @@
     {% endif %}
   </section>
 </div>
+{% else %}
+<section class="patient-board">
+  <header class="patient-board-head" data-page-back-target>
+    <div class="patient-board-copy">
+      <h1>Mis pacientes</h1>
+      <p>Gestiona y realiza el seguimiento de tus pacientes de forma simple.</p>
+    </div>
+    <span class="patient-board-icon" aria-hidden="true">
+      <i class="fa-solid fa-user-group"></i>
+    </span>
+  </header>
+
+  <form method="get" class="patient-board-toolbar">
+    <label class="patient-filter">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ query }}" placeholder="Buscar paciente, DNI o estado">
+    </label>
+    <label class="patient-filter">
+      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+      <select name="estado" onchange="this.form.submit()">
+        {% for value, label in estados %}
+          <option value="{{ value }}" {% if estado_seleccionado == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <i class="fa-solid fa-chevron-down select-caret" aria-hidden="true"></i>
+    </label>
+    <label class="patient-filter">
+      <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+      <select name="modalidad" onchange="this.form.submit()">
+        <option value="">Todas las modalidades</option>
+      </select>
+      <i class="fa-solid fa-chevron-down select-caret" aria-hidden="true"></i>
+    </label>
+    <a class="patient-export excel" href="{% querystring export='excel' page='' %}" aria-label="Descargar Excel" title="Descargar Excel">
+      <i class="fa-regular fa-file-excel" aria-hidden="true"></i>
+      <span>Excel</span>
+    </a>
+    <a class="patient-export pdf" href="{% querystring export='pdf' page='' %}" aria-label="Descargar PDF" title="Descargar PDF">
+      <i class="fa-regular fa-file-pdf" aria-hidden="true"></i>
+      <span>PDF</span>
+    </a>
+    <span class="patient-board-summary">
+      {% if is_paginated %}
+        Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ paginator.count }} registros
+      {% else %}
+        Mostrando {{ table_total_count }} registro{% if table_total_count != 1 %}s{% endif %}
+      {% endif %}
+    </span>
+  </form>
+
+  {% if is_paginated %}
+    <nav class="patient-pagination-lite" aria-label="Paginacion">
+      <span>Pagina {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+      <span>
+        {% if page_obj.has_previous %}
+          <a href="{% querystring page=page_obj.previous_page_number %}">Anterior</a>
+        {% else %}
+          <span class="is-disabled">Anterior</span>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="{% querystring page=page_obj.next_page_number %}">Siguiente</a>
+        {% else %}
+          <span class="is-disabled">Siguiente</span>
+        {% endif %}
+      </span>
+    </nav>
+  {% endif %}
+
+  <div class="patient-list">
+    <div class="patient-link-profile-grid">
+      {% for relacion in relaciones %}
+        <article class="patient-link-profile-card">
+          <div class="patient-link-profile-media">
+            <div class="patient-link-photo-wrap">
+              <img class="patient-link-photo" src="{{ relacion.id_paciente.foto_url }}" alt="Foto de {{ relacion.id_paciente.nombres }}">
+            </div>
+            <span class="patient-link-card-badge {% if relacion.id_estado.dsc_estado|upper == 'INACTIVO' %}inactive{% endif %}">{{ relacion.id_estado.dsc_estado }}</span>
+          </div>
+
+          <div class="patient-link-profile-body">
+            <div class="patient-link-card-top">
+              <h3 class="patient-link-card-name">{{ relacion.id_paciente.nombres }}</h3>
+              <p class="patient-link-card-meta">DNI {{ relacion.id_paciente.dni }}</p>
+            </div>
+
+            <p class="patient-link-card-summary">
+              Paciente que ya forma parte de tu espacio profesional. Aqui podes seguir el estado del vinculo y la informacion principal de su perfil.
+            </p>
+
+            <div class="patient-link-card-tags">
+              <span class="patient-link-tag">
+                <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                Pais:
+                {% if relacion.id_paciente.datos_personales_rel and relacion.id_paciente.datos_personales_rel.id_pais %}
+                  {{ relacion.id_paciente.datos_personales_rel.id_pais.dsc_pais }}
+                {% else %}
+                  A confirmar
+                {% endif %}
+              </span>
+              <span class="patient-link-tag">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                Provincia:
+                {% if relacion.id_paciente.datos_personales_rel and relacion.id_paciente.datos_personales_rel.id_provincia %}
+                  {{ relacion.id_paciente.datos_personales_rel.id_provincia.dsc_provincia }}
+                {% else %}
+                  A confirmar
+                {% endif %}
+              </span>
+              <span class="patient-link-tag">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                Edad:
+                {% if relacion.id_paciente.edad %}
+                  {{ relacion.id_paciente.edad }} años
+                {% else %}
+                  A confirmar
+                {% endif %}
+              </span>
+
+            </div>
+
+            <div class="patient-link-card-stats">
+
+              <div class="patient-link-stat-row">
+                <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                <span>Vinculado desde el {{ relacion.fecha_inicio|date:"d/m/Y H:i" }}</span>
+              </div>
+              {% if relacion.fecha_fin %}
+                <div class="patient-link-stat-row">
+                  <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+                  <span>Finalizado el {{ relacion.fecha_fin|date:"d/m/Y H:i" }}</span>
+                </div>
+              {% endif %}
+            </div>
+
+            <p class="patient-link-history-note">
+              {% if relacion.id_estado.dsc_estado|upper == 'INACTIVO' %}
+                Este vinculo ya no se encuentra activo.
+              {% else %}
+                El vinculo continua activo dentro de tu espacio.
+              {% endif %}
+            </p>
+
+            <div class="patient-link-card-actions">
+              <div class="patient-link-card-actions-row">
+                <a class="patient-link-action primary" href="{% url 'usuario:paciente_detail' relacion.id_paciente.pk %}">
+                  <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                  <span>Ver perfil</span>
+                </a>
+                <button class="patient-link-action disabled" type="button">
+                  <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                  <span>Agendar sesion</span>
+                </button>
+                {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
+                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('Estas seguro de cancelar vinculo?');">
+                    {% csrf_token %}
+                    <button class="patient-link-action danger" type="submit">
+                      <i class="fa-solid fa-link-slash" aria-hidden="true"></i>
+                      <span>Cancelar vinculo</span>
+                    </button>
+                  </form>
+                {% else %}
+                  <button class="patient-link-action disabled" type="button">Vinculo cancelado</button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <span class="patient-link-kebab" aria-hidden="true">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+          </span>
+        </article>
+      {% empty %}
+        <div class="patient-board-empty">Aun no tienes pacientes vinculados para mostrar.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -23,7 +23,7 @@ class AtencionPsicologoTests(TestCase):
         cls.psicologo = Psicologo.objects.create(
             nombres="Laura Uno", email="laura@example.com", dni=30000001, cuil=20300000019,
             fch_nacimiento=date(1988, 6, 10), id_estado=cls.activo, id_rama=cls.rama,
-            titulo="psicologos/titulos/test.pdf", valor_sesion=Decimal("20000"),
+            titulo="psicologos/titulos/test.pdf",
         )
         cls.otro = Psicologo.objects.create(
             nombres="Pedro Dos", email="pedro@example.com", dni=30000002, cuil=20300000028,
@@ -43,10 +43,7 @@ class AtencionPsicologoTests(TestCase):
         cls.user = User.objects.create_user("30000001", "laura@example.com", PASSWORD)
         cls.user_otro = User.objects.create_user("30000002", "pedro@example.com", PASSWORD)
 
-    def test_sin_precio_base_se_usa_el_de_la_rama_principal(self):
-        self.assertEqual(self.psicologo.valor_sesion, Decimal("20000"))
-
-    def test_precio_base_tiene_prioridad_sobre_la_rama(self):
+    def test_precio_base_se_guarda_y_lo_ve_el_paciente(self):
         self.client.force_login(self.user)
         url = reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk])
         response = self.client.post(url, {"valor_sesion_base": "35000", "horario_respuesta": "Lun a vie 9 a 18"})
@@ -54,7 +51,7 @@ class AtencionPsicologoTests(TestCase):
             response, reverse("usuario:psicologo_detail", args=[self.psicologo.pk]), fetch_redirect_response=False
         )
         self.psicologo.refresh_from_db()
-        self.assertEqual(self.psicologo.valor_sesion, Decimal("35000"))
+        self.assertEqual(self.psicologo.valor_sesion_base, Decimal("35000"))
         self.assertEqual(self.psicologo.horario_respuesta, "Lun a vie 9 a 18")
         # Ficha que ve un paciente
         self.client.force_login(self.user_paciente)
@@ -115,3 +112,11 @@ class EmailRechazoTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["marina@example.com"])
         self.assertIn("El DNI no coincide con el nombre", mail.outbox[0].body)
+
+
+class MiPerfilSinPerfilTests(TestCase):
+    def test_usuario_sin_dni_numerico_no_rompe_mi_perfil(self):
+        admin = get_user_model().objects.create_user("admin", "a@example.com", PASSWORD, is_staff=True)
+        self.client.force_login(admin)
+        for nombre in ("usuario:psicologo_mi_perfil", "usuario:paciente_mi_perfil"):
+            self.assertEqual(self.client.get(reverse(nombre)).status_code, 302)

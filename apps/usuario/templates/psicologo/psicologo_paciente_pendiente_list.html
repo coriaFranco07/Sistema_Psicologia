@@ -1,11 +1,15 @@
 {% extends "usuario/base.html" %}
-{% block title %}{% if es_staff %}Psicologo-Paciente-Pendiente{% else %}Solicitudes pendientes{% endif %}{% endblock %}
+{% load querystring %}
+{% block title %}{% if es_staff %}Psicologo-Paciente-Pendiente{% else %}Historial de solicitudes{% endif %}{% endblock %}
 
 {% block extra_styles %}
-.pending-page{display:grid;gap:22px}.pending-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:28px;border-radius:30px;background:radial-gradient(circle at 10% 12%,rgba(34,197,94,.18),transparent 24%),linear-gradient(135deg,#0f172a,#14532d);color:#fff;box-shadow:0 24px 60px rgba(15,23,42,.16)}.pending-hero h1{margin:8px 0 8px;font-size:clamp(2rem,4vw,3.3rem);line-height:.95;letter-spacing:-.06em}.pending-hero p{margin:0;max-width:680px;color:rgba(226,232,240,.9);line-height:1.6}.pending-kicker{display:inline-flex;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.pending-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:14px;text-decoration:none;font-weight:900;border:0}.pending-btn.primary{background:#fff;color:#14532d}.pending-card{overflow:hidden;border-radius:28px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 18px 44px rgba(15,23,42,.06)}.pending-toolbar{display:flex;gap:12px;padding:16px;border-bottom:1px solid #e2e8f0;background:#f8fafc}.pending-search{flex:1;min-height:46px;border:1px solid #dbe4ee;border-radius:14px;padding:0 14px;font-weight:700}.pending-table-wrap{overflow:auto}.pending-table{width:100%;border-collapse:separate;border-spacing:0}.pending-table th{padding:15px 18px;background:#f8fafc;color:#64748b;font-size:.75rem;text-align:left;text-transform:uppercase;letter-spacing:.08em}.pending-table td{padding:16px 18px;border-top:1px solid #edf2f7;vertical-align:middle}.pending-table tbody tr:hover{background:#fafdfb}.pending-person{display:flex;align-items:center;gap:12px}.pending-avatar{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#dcfce7,#d1fae5);color:#166534;font-weight:900;overflow:hidden;flex-shrink:0}.pending-avatar img{width:100%;height:100%;object-fit:cover}.pending-main{display:grid;gap:3px}.pending-main strong{color:#0f172a}.pending-main span{color:#64748b;font-size:.86rem}.pending-date{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:12px;background:#ecfeff;color:#0f766e;font-weight:900}.pending-state{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:.76rem;font-weight:900}.pending-state.approved{background:#dcfce7;color:#166534}.pending-state.inactive{background:#fee2e2;color:#991b1b}.pending-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.pending-actions form{margin:0}.pending-action{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:13px;text-decoration:none;font-size:.84rem;font-weight:950;letter-spacing:.01em;border:1px solid transparent;box-shadow:0 10px 22px rgba(15,23,42,.08);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}.pending-action:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(15,23,42,.14);filter:saturate(1.08)}.pending-action.danger{background:#fef2f2;color:#b91c1c;border-color:#fee2e2}.pending-action.success{background:#ecfdf5;color:#166534;border-color:#bbf7d0}.pending-empty{padding:34px;text-align:center;color:#64748b;font-weight:800}.pending-reviewed{color:#64748b;font-weight:800}.pending-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:22px}.pending-profile-card{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:16px;border:1px solid #dfe7f2;border-radius:24px;background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%);box-shadow:0 18px 34px rgba(34,58,89,.07);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}.pending-profile-card:hover{transform:translateY(-3px);border-color:rgba(31,155,184,.26);box-shadow:0 24px 42px rgba(34,58,89,.11)}.pending-profile-media{display:flex;flex-direction:column;gap:10px}.pending-photo-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#efeafe,#e7f4f6)}.pending-photo{display:block;width:100%;height:188px;object-fit:cover;object-position:center top}.pending-card-badge{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 12px;border-radius:999px;background:rgba(23,167,104,.1);color:#117349;font-size:.72rem;font-weight:800}.pending-card-badge.pending{background:#fff7ed;color:#9a3412}.pending-card-badge.approved{background:#ecfdf5;color:#166534}.pending-card-badge.rejected{background:#fef2f2;color:#b91c1c}.pending-profile-body{display:flex;flex-direction:column;min-width:0}.pending-card-top{display:grid;gap:5px;margin-bottom:10px}.pending-card-name{margin:0;color:#17304f;font-size:1.02rem;font-weight:800;line-height:1.25}.pending-card-meta{margin:0;color:#1f9bb8;font-size:.79rem;font-weight:800}.pending-card-summary{margin:0 0 12px;color:#4f6580;font-size:.82rem;line-height:1.58}.pending-card-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}.pending-tag{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#f4f7fc;border:1px solid #dfe7f2;color:#4f6580;font-size:.73rem;font-weight:700}.pending-card-stats{display:grid;gap:8px;margin-top:auto}.pending-stat-row{display:flex;align-items:center;gap:8px;color:#7b8da6;font-size:.77rem;font-weight:700}.pending-stat-row svg{width:14px;height:14px;color:#8da1be;flex-shrink:0}.pending-card-actions{display:grid;gap:10px;margin-top:14px}.pending-card-actions-row{display:flex;gap:10px;flex-wrap:wrap}.pending-profile-card .pending-action{box-shadow:none}.pending-history-note{margin-top:10px;color:#64748b;font-size:.8rem;line-height:1.5}@media(max-width:1200px){.pending-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.pending-hero,.pending-toolbar{display:grid}.pending-table thead{display:none}.pending-table,.pending-table tbody,.pending-table tr,.pending-table td{display:block;width:100%}.pending-table tr{border-top:1px solid #e2e8f0;padding:14px}.pending-table td{border:0;padding:8px 0}.pending-actions{justify-content:flex-start}.pending-profile-grid{grid-template-columns:1fr}}@media(max-width:620px){.pending-profile-card{grid-template-columns:1fr}.pending-photo{height:240px}}
+.pending-page{display:grid;gap:22px}.pending-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:28px;border-radius:30px;background:radial-gradient(circle at 10% 12%,rgba(34,197,94,.18),transparent 24%),linear-gradient(135deg,#0f172a,#14532d);color:#fff;box-shadow:0 24px 60px rgba(15,23,42,.16)}.pending-hero h1{margin:8px 0 8px;font-size:clamp(2rem,4vw,3.3rem);line-height:.95;letter-spacing:-.06em}.pending-hero p{margin:0;max-width:680px;color:rgba(226,232,240,.9);line-height:1.6}.pending-kicker{display:inline-flex;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.pending-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:14px;text-decoration:none;font-weight:900;border:0}.pending-btn.primary{background:#fff;color:#14532d}.pending-card{overflow:hidden;border-radius:28px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 18px 44px rgba(15,23,42,.06)}.pending-toolbar{display:flex;gap:12px;padding:16px;border-bottom:1px solid #e2e8f0;background:#f8fafc}.pending-search{flex:1;min-height:46px;border:1px solid #dbe4ee;border-radius:14px;padding:0 14px;font-weight:700}.pending-table-wrap{overflow:auto}.pending-table{width:100%;border-collapse:separate;border-spacing:0}.pending-table th{padding:15px 18px;background:#f8fafc;color:#64748b;font-size:.75rem;text-align:left;text-transform:uppercase;letter-spacing:.08em}.pending-table td{padding:16px 18px;border-top:1px solid #edf2f7;vertical-align:middle}.pending-table tbody tr:hover{background:#fafdfb}.pending-person{display:flex;align-items:center;gap:12px}.pending-avatar{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#dcfce7,#d1fae5);color:#166534;font-weight:900;overflow:hidden;flex-shrink:0}.pending-avatar img{width:100%;height:100%;object-fit:cover}.pending-main{display:grid;gap:3px}.pending-main strong{color:#0f172a}.pending-main span{color:#64748b;font-size:.86rem}.pending-date{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:12px;background:#ecfeff;color:#0f766e;font-weight:900}.pending-state{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:.76rem;font-weight:900}.pending-state.approved{background:#dcfce7;color:#166534}.pending-state.inactive{background:#fee2e2;color:#991b1b}.pending-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.pending-actions form{margin:0}.pending-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border-radius:12px;text-decoration:none;font-size:.84rem;font-weight:950;letter-spacing:.01em;border:1px solid transparent;transition:transform .16s ease,border-color .16s ease,background-color .16s ease,color .16s ease;background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}.pending-action:hover{transform:translateY(-1px)}.pending-action.danger{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.pending-action.success{background:#ecfdf5;color:#166534;border-color:#bbf7d0}.pending-empty{padding:34px;text-align:center;color:#64748b;font-weight:800}.pending-reviewed{color:#6b6388;font-size:.86rem;font-weight:850}.pending-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.pending-profile-card{min-width:0}.pending-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}.pending-card-badge{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:#fff7ed;color:#b45309;font-size:.8rem;font-weight:950}.pending-card-badge.approved{background:#e4f8e9;color:#23833a}.pending-card-badge.rejected{background:#fee7e7;color:#d22525}.pending-card-badge i{font-size:.82rem}.pending-tag{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;background:#f8f5ff;color:#5c4e86;font-size:.73rem;font-weight:850;white-space:nowrap}.pending-stat-row{display:flex;align-items:center;gap:8px;color:#776f98;font-size:.79rem;font-weight:800}.pending-card-actions-row{display:flex;gap:10px;flex-wrap:wrap}.pending-card-actions-row form{margin:0}@media(max-width:760px){.pending-hero,.pending-toolbar{display:grid}.pending-table thead{display:none}.pending-table,.pending-table tbody,.pending-table tr,.pending-table td{display:block;width:100%}.pending-table tr{border-top:1px solid #e2e8f0;padding:14px}.pending-table td{border:0;padding:8px 0}.pending-actions{justify-content:flex-start}}
+.history-board{--hb-ink:#211a4d;--hb-muted:#6d6688;--hb-brand:#6d3df0;--hb-brand-deep:#3f2d83;--hb-soft:#f4efff;--hb-line:rgba(87,70,135,.14);--hb-shadow:0 18px 44px rgba(43,35,83,.08);border:1px solid var(--hb-line);border-radius:24px;background:#fff;box-shadow:var(--hb-shadow);overflow:hidden}.history-board-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:30px 32px 24px;border-bottom:1px solid var(--hb-line);background:linear-gradient(90deg,#fff 0%,#fff 76%,#f7f2ff 100%)}.history-detect-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.history-title-area{display:flex;align-items:center;gap:16px;min-width:0}.history-title-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:18px;background:var(--hb-soft);color:var(--hb-brand);font-size:1.55rem;flex:0 0 auto}.history-title-copy{display:grid;gap:5px;min-width:0}.history-title{display:block;color:var(--hb-ink);font-size:1.55rem;font-weight:950;line-height:1.1;letter-spacing:0}.history-subtitle{display:block;color:var(--hb-muted);font-size:.93rem;font-weight:750;line-height:1.45}.history-board-total{justify-self:end;color:var(--hb-muted);font-size:.82rem;font-weight:900;white-space:nowrap}.history-board-head.has-page-back{grid-template-columns:auto minmax(0,1fr) auto!important;gap:16px 20px!important}.history-board-head.has-page-back > .page-back-wrap{grid-column:1!important;grid-row:1!important;width:auto!important;margin:0!important;justify-self:start!important;align-self:center!important}.history-board-head.has-page-back > .history-detect-title{display:none!important}.history-board-head.has-page-back > .history-title-area{grid-column:2!important;grid-row:1!important;justify-self:start!important}.history-board-head.has-page-back > .history-board-total{grid-column:3!important;grid-row:1!important}.history-board-head.has-page-back .page-back-btn{min-height:42px;border-color:rgba(87,70,135,.18)!important;color:var(--hb-ink)!important;background:#fff!important;box-shadow:0 10px 24px rgba(43,35,83,.06)!important}.history-toolbar{display:grid;grid-template-columns:auto auto auto minmax(260px,1fr) minmax(190px,250px) auto;gap:12px;align-items:center;padding:18px 32px;border-bottom:1px solid var(--hb-line);background:#fbfaff}.history-show{display:flex;align-items:center;gap:10px;color:#6b6388;font-size:.82rem;font-weight:900;white-space:nowrap}.history-control{width:100%;min-height:44px;border:1px solid rgba(87,70,135,.18);border-radius:12px;background:#fff;color:var(--hb-ink);font-size:.86rem;font-weight:850;padding:0 14px;box-shadow:0 8px 20px rgba(43,35,83,.04)}.history-show .history-control{width:76px;padding-right:28px}.history-filter{position:relative;display:block}.history-filter i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#81789f;font-size:.92rem;pointer-events:none}.history-filter .history-control{padding-left:42px}.history-filter select.history-control{appearance:none;padding-right:40px}.history-filter .select-caret{left:auto;right:15px}.history-export{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid rgba(87,70,135,.18);border-radius:12px;background:#fff;color:var(--hb-brand-deep);text-decoration:none;font-size:.86rem;font-weight:900}.history-export.excel i{color:#17803d}.history-export.pdf i{color:#dc2626}.history-search-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:linear-gradient(135deg,#7c4dff,#4f24c7);color:#fff;font-size:.9rem;font-weight:950;box-shadow:0 14px 28px rgba(79,36,199,.18)}.history-list-wrap{padding:24px 32px 32px}.history-board .pending-profile-grid{padding:0!important}.history-board .pending-profile-card{display:flex!important;flex-direction:column;gap:14px;padding:18px!important;border:1px solid rgba(87,70,135,.14)!important;border-radius:18px!important;background:#fff!important;box-shadow:0 16px 38px rgba(43,35,83,.06)!important;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}.history-board .pending-profile-card:hover{transform:translateY(-2px);border-color:rgba(109,61,240,.26)!important;box-shadow:0 20px 44px rgba(43,35,83,.1)!important}.history-request-main{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:start}.history-photo-wrap{width:112px;height:132px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#f6f2ff,#eee8ff);box-shadow:inset 0 0 0 1px rgba(87,70,135,.08)}.history-request-copy{display:grid;gap:8px;min-width:0}.history-card-name{margin:0;color:var(--hb-ink);font-size:1.08rem;font-weight:950;line-height:1.18}.history-card-meta{margin:0;color:var(--hb-brand);font-size:.83rem;font-weight:950}.history-card-summary{margin:0;color:#4f4969;font-size:.86rem;line-height:1.55;font-weight:750}.history-card-tags{display:flex;flex-wrap:wrap;gap:8px}.history-divider{height:1px;background:var(--hb-line)}.history-request-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.history-date i,.pending-tag i{color:#6d3df0}.history-actions{display:flex;gap:12px;flex-wrap:wrap}.history-actions form{margin:0}.history-actions .pending-action{min-height:40px;padding:0 18px;box-shadow:none}.history-actions .pending-action.success{background:#f0fff7;color:#16804d;border-color:#8ce2b5}.history-actions .pending-action.danger{background:#fff2f2;color:#d22525;border-color:#f3a5a5}.history-reviewed{margin:0;color:#6b6388;font-size:.84rem;font-weight:850}.history-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 32px 26px;color:var(--hb-muted);font-size:.86rem;font-weight:850}.history-pagination-links{display:flex;gap:8px;flex-wrap:wrap}.history-pagination a,.history-pagination span{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--hb-line);background:#fff;text-decoration:none;color:var(--hb-brand-deep);font-weight:900}.history-pagination .is-disabled{color:#aaa4be;background:#f7f5fb}@media(max-width:1240px){.pending-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.history-toolbar{grid-template-columns:auto auto auto 1fr 1fr auto}}@media(max-width:920px){.history-board-head,.history-board-head.has-page-back{grid-template-columns:1fr!important}.history-board-head.has-page-back > .page-back-wrap,.history-board-head.has-page-back > .history-title-area,.history-board-head.has-page-back > .history-board-total{grid-column:1!important;grid-row:auto!important}.history-board-total{justify-self:start}.history-toolbar{grid-template-columns:1fr 1fr}.history-show,.history-search-btn{width:100%}.history-search-btn{grid-column:1/-1}.history-list-wrap{padding:20px}.pending-profile-grid{grid-template-columns:1fr}.history-pagination{padding:0 20px 22px;flex-wrap:wrap}}@media(max-width:560px){.history-board-head{padding:22px 18px}.history-title-area{align-items:flex-start}.history-title-icon{width:46px;height:46px;border-radius:15px}.history-title{font-size:1.28rem}.history-toolbar{grid-template-columns:1fr;padding:16px 18px}.history-request-main{grid-template-columns:1fr}.history-photo-wrap{width:100%;height:230px}.history-request-footer,.history-actions,.history-actions form{width:100%}.history-actions .pending-action{width:100%}}
+.history-board{font-size:1.04rem}.history-board .history-title{font-size:1.72rem!important}.history-board .history-subtitle{font-size:1rem!important}.history-board .history-board-total,.history-board .history-show,.history-board .history-control,.history-board .history-export,.history-board .history-search-btn{font-size:.94rem!important}.history-board .history-card-name{font-size:1.22rem!important}.history-board .history-card-meta,.history-board .history-card-summary,.history-board .pending-tag,.history-board .pending-stat-row,.history-board .pending-card-badge,.history-board .history-reviewed,.history-board .pending-action{font-size:.9rem!important}.history-board .history-card-summary{line-height:1.62!important}
 {% endblock %}
 
 {% block content %}
+{% if es_staff %}
 <div class="pending-page">
   <section class="pending-hero">
     <div>
@@ -219,6 +223,175 @@
     {% endif %}
   </section>
 </div>
+{% else %}
+<section class="history-board">
+  <header class="history-board-head" data-page-back-target>
+    <h1 class="history-detect-title">Historial de solicitudes</h1>
+    <div class="history-title-area">
+      <span class="history-title-icon" aria-hidden="true">
+        <i class="fa-regular fa-rectangle-list"></i>
+      </span>
+      <span class="history-title-copy">
+        <span class="history-title">Historial de solicitudes</span>
+        <span class="history-subtitle">Revisa, aproba o rechaza las solicitudes de pacientes de forma simple.</span>
+      </span>
+    </div>
+    <div class="history-board-total">
+      {% if is_paginated %}
+        Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ paginator.count }} registros
+      {% else %}
+        Mostrando {{ table_total_count }} registro{% if table_total_count != 1 %}s{% endif %}
+      {% endif %}
+    </div>
+  </header>
+
+  <form method="get" class="history-toolbar">
+    <label class="history-show">
+      <span>Mostrar:</span>
+      <select class="history-control" name="per_page" onchange="this.form.submit()">
+        {% for option in per_page_options %}
+          <option value="{{ option.value }}" {% if selected_per_page == option.value %}selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <a class="history-export excel" href="{% querystring export='excel' page='' %}" aria-label="Descargar Excel" title="Descargar Excel">
+      <i class="fa-regular fa-file-excel" aria-hidden="true"></i>
+      <span>Excel</span>
+    </a>
+    <a class="history-export pdf" href="{% querystring export='pdf' page='' %}" aria-label="Descargar PDF" title="Descargar PDF">
+      <i class="fa-regular fa-file-pdf" aria-hidden="true"></i>
+      <span>PDF</span>
+    </a>
+    <label class="history-filter">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input class="history-control" type="search" name="q" value="{{ query }}" placeholder="Buscar paciente o estado">
+    </label>
+    <label class="history-filter">
+      <select class="history-control" name="estado">
+        <option value="">Todos los estados</option>
+        {% for value, label in estados %}
+          <option value="{{ value }}" {% if estado_seleccionado == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <i class="fa-solid fa-chevron-down select-caret" aria-hidden="true"></i>
+    </label>
+    <button class="history-search-btn" type="submit">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <span>Buscar</span>
+    </button>
+  </form>
+
+  <div class="history-list-wrap">
+    <div class="pending-profile-grid">
+      {% for relacion in relaciones %}
+        <article class="pending-profile-card">
+          <div class="history-request-main">
+            <div class="history-photo-wrap">
+              <img class="pending-photo" src="{{ relacion.id_paciente.foto_url }}" alt="Foto de {{ relacion.id_paciente.nombres }}">
+            </div>
+            <div class="history-request-copy">
+              <div>
+                <h2 class="history-card-name">{{ relacion.id_paciente.nombres }}</h2>
+                <p class="history-card-meta">DNI {{ relacion.id_paciente.dni }}</p>
+              </div>
+              <p class="history-card-summary">
+                Historial de solicitud del paciente para tu perfil profesional. Aqui puedes seguir el estado actual y la informacion principal del perfil.
+              </p>
+            </div>
+          </div>
+
+          <div class="history-card-tags">
+            <span class="pending-tag">
+              Pais:
+              {% if relacion.id_paciente.datos_personales_rel and relacion.id_paciente.datos_personales_rel.id_pais %}
+                {{ relacion.id_paciente.datos_personales_rel.id_pais.dsc_pais }}
+              {% else %}
+                A confirmar
+              {% endif %}
+            </span>
+            <span class="pending-tag">
+              Provincia:
+              {% if relacion.id_paciente.datos_personales_rel and relacion.id_paciente.datos_personales_rel.id_provincia %}
+                {{ relacion.id_paciente.datos_personales_rel.id_provincia.dsc_provincia }}
+              {% else %}
+                A confirmar
+              {% endif %}
+            </span>
+            <span class="pending-tag">
+              Edad:
+              {% if relacion.id_paciente.edad %}
+                {{ relacion.id_paciente.edad }} anios
+              {% else %}
+                A confirmar
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="history-divider"></div>
+
+          <div class="history-request-footer">
+            <span class="pending-card-badge {% if relacion.estado == 'APROBADO' %}approved{% elif relacion.estado == 'RECHAZADO' %}rejected{% else %}pending{% endif %}">
+              {% if relacion.estado == 'APROBADO' %}
+                <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+              {% elif relacion.estado == 'RECHAZADO' %}
+                <i class="fa-regular fa-circle-xmark" aria-hidden="true"></i>
+              {% else %}
+                <i class="fa-regular fa-clock" aria-hidden="true"></i>
+              {% endif %}
+              <span>{{ relacion.get_estado_display }}</span>
+            </span>
+            <span class="pending-stat-row history-date">
+              <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+              <span>Solicitud enviada el {{ relacion.fecha_hora|date:"d/m/Y H:i" }}</span>
+            </span>
+          </div>
+
+          {% if relacion.estado == 'PENDIENTE' %}
+            <div class="history-actions">
+              <form method="post" action="{% url 'usuario:psicologo_paciente_pendiente_confirmar' relacion.pk %}" data-confirm-message="Estas seguro de aprobar esta solicitud?">
+                {% csrf_token %}
+                <button class="pending-action success" type="submit">
+                  <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+                  <span>Aprobar</span>
+                </button>
+              </form>
+              <form method="post" action="{% url 'usuario:psicologo_paciente_pendiente_rechazar' relacion.pk %}" data-confirm-message="Estas seguro de rechazar esta solicitud?">
+                {% csrf_token %}
+                <button class="pending-action danger" type="submit">
+                  <i class="fa-regular fa-circle-xmark" aria-hidden="true"></i>
+                  <span>Rechazar</span>
+                </button>
+              </form>
+            </div>
+          {% else %}
+            <p class="history-reviewed">Esta solicitud ya fue revisada.</p>
+          {% endif %}
+        </article>
+      {% empty %}
+        <div class="pending-empty">No hay solicitudes para mostrar.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if is_paginated %}
+    <nav class="history-pagination" aria-label="Paginacion">
+      <span>Pagina {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+      <div class="history-pagination-links">
+        {% if page_obj.has_previous %}
+          <a href="{% querystring page=page_obj.previous_page_number %}">Anterior</a>
+        {% else %}
+          <span class="is-disabled">Anterior</span>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="{% querystring page=page_obj.next_page_number %}">Siguiente</a>
+        {% else %}
+          <span class="is-disabled">Siguiente</span>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}

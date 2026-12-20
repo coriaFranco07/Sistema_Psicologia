@@ -7,7 +7,6 @@ from .models import (
     PacientePendiente,
     Psicologo,
     PsicologoIdioma,
-    PsicologoMetodoPago,
     PsicologoOficina,
     PsicologoPaciente,
     PsicologoPacientePendiente,
@@ -126,14 +125,6 @@ class PacientePendienteAdmin(admin.ModelAdmin):
     )
 
 
-@admin.register(PsicologoMetodoPago)
-class PsicologoMetodoPagoAdmin(admin.ModelAdmin):
-    list_display = ("id_psicologo", "id_metodo_pago", "id_estado")
-    search_fields = ("id_psicologo__nombres", "id_metodo_pago__dsc_met_pago")
-    list_filter = ("id_estado", "id_metodo_pago")
-    list_select_related = ("id_psicologo", "id_metodo_pago", "id_estado")
-
-
 @admin.register(PsicologoPacientePendiente)
 class PsicologoPacientePendienteAdmin(admin.ModelAdmin):
     list_display = ("id_psicologo", "id_paciente", "fecha_hora", "id_estado")
@@ -170,7 +161,7 @@ class PsicologoIdiomaAdmin(admin.ModelAdmin):
 
 @admin.register(PsicologoRama)
 class PsicologoRamaAdmin(admin.ModelAdmin):
-    list_display = ("id_psicologo", "id_rama", "valor_sesion", "id_estado")
+    list_display = ("id_psicologo", "id_rama", "id_estado")
     search_fields = ("id_psicologo__nombres", "id_rama__dsc_rama")
     list_filter = ("id_estado", "id_rama")
     list_select_related = ("id_psicologo", "id_rama", "id_estado")

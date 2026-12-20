@@ -295,7 +295,7 @@ class PanelPacientePageTests(TestCase):
 
 
 class LogoutFlowTests(TestCase):
-    def test_post_logout_closes_session_and_redirects_to_home(self):
+    def test_post_logout_closes_session_and_redirects_to_login(self):
         user = get_user_model().objects.create_user(
             username="admin",
             email="admin@example.com",
@@ -307,7 +307,7 @@ class LogoutFlowTests(TestCase):
 
         response = self.client.post(reverse("logout"))
 
-        self.assertRedirects(response, reverse("home"))
+        self.assertRedirects(response, reverse("login"))
         self.assertNotIn("_auth_user_id", self.client.session)
 
 

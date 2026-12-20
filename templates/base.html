@@ -19,33 +19,1309 @@
         .admin-brand-copy{display:grid;gap:3px}
         @media(max-width:720px){.admin-logo{width:42px;height:42px}}
     </style>
+    <style>
+        .admin-sidebar{
+            width:min(390px,calc(100vw - 20px));
+            padding:14px;
+            transition:transform .28s cubic-bezier(.22,1,.36,1);
+        }
+        .admin-sidebar-panel{
+            border-radius:28px;
+            border-color:rgba(191,207,226,.88);
+            background:
+                linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(246,250,255,.98) 46%,rgba(240,246,253,.98) 100%);
+            box-shadow:0 28px 70px rgba(8,15,28,.24);
+        }
+        .admin-sidebar-head{
+            align-items:center;
+            padding:18px;
+            background:linear-gradient(135deg,#0f172a 0%,#173b73 100%);
+            border-bottom:0;
+            color:#f8fbff;
+        }
+        .admin-sidebar-title{display:flex;align-items:center;gap:12px;min-width:0}
+        .admin-sidebar-mark{
+            width:42px;
+            height:42px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            flex:0 0 auto;
+            border-radius:14px;
+            border:1px solid rgba(255,255,255,.16);
+            background:rgba(255,255,255,.1);
+            color:#bfdbfe;
+        }
+        .admin-sidebar-copy{display:grid;gap:2px;min-width:0}
+        .admin-sidebar-copy strong{font-size:1rem;line-height:1.15}
+        .admin-sidebar-copy small{
+            color:rgba(226,232,240,.78);
+            font-size:.75rem;
+            font-weight:800;
+            letter-spacing:.06em;
+            text-transform:uppercase;
+        }
+        .admin-sidebar-close{
+            width:38px;
+            height:38px;
+            border-radius:14px;
+            background:rgba(255,255,255,.1);
+            color:#e2e8f0;
+        }
+        .admin-sidebar-close:hover{color:#fff}
+        .admin-nav{
+            gap:10px;
+            padding:16px 14px 18px;
+            scrollbar-color:#bfdbfe transparent;
+            scrollbar-width:thin;
+        }
+        .admin-nav::-webkit-scrollbar{width:8px}
+        .admin-nav::-webkit-scrollbar-thumb{border-radius:999px;background:#bfdbfe}
+        .admin-nav-group{
+            border-radius:18px;
+            border-color:#dbe7f4;
+            background:rgba(255,255,255,.78);
+            box-shadow:0 1px 0 rgba(255,255,255,.9) inset;
+        }
+        .admin-nav-group.is-open{
+            border-color:rgba(29,78,216,.28);
+            background:#fff;
+            box-shadow:0 16px 34px rgba(15,23,42,.09);
+        }
+        .admin-nav-trigger{
+            min-height:56px;
+            padding:10px 12px;
+            border-radius:17px;
+        }
+        .admin-nav-trigger:hover{background:#f3f7fd}
+        .admin-nav-bullet{display:none}
+        .admin-nav-icon{
+            width:36px;
+            height:36px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            flex:0 0 auto;
+            border-radius:13px;
+            background:#eef5ff;
+            color:#1d4ed8;
+            box-shadow:inset 0 0 0 1px rgba(191,219,254,.82);
+        }
+        .admin-nav-group.is-open .admin-nav-icon{
+            background:linear-gradient(135deg,#1d4ed8,#0f766e);
+            color:#fff;
+            box-shadow:0 10px 18px rgba(29,78,216,.2);
+        }
+        .admin-nav-label{font-size:.95rem}
+        .admin-nav-caret{
+            width:30px;
+            height:30px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            border:0;
+            border-radius:11px;
+            background:#f1f5f9;
+            transform:none;
+        }
+        .admin-nav-caret::before{
+            content:"";
+            width:8px;
+            height:8px;
+            border-right:2px solid #64748b;
+            border-bottom:2px solid #64748b;
+            transform:rotate(45deg) translate(-1px,-1px);
+            transition:transform .18s ease,border-color .18s ease;
+        }
+        .admin-nav-group.is-open .admin-nav-caret{
+            background:#eaf2ff;
+            transform:none;
+        }
+        .admin-nav-group.is-open .admin-nav-caret::before{
+            border-color:#1d4ed8;
+            transform:rotate(225deg) translate(-1px,-1px);
+        }
+        .admin-nav-items{
+            position:relative;
+            display:grid;
+            gap:7px;
+            max-height:0;
+            overflow:hidden;
+            padding:0 14px 0 56px;
+            opacity:0;
+            pointer-events:none;
+            transition:max-height .24s ease,opacity .18s ease,padding .22s ease;
+        }
+        .admin-nav-items::before{
+            content:"";
+            position:absolute;
+            top:3px;
+            bottom:13px;
+            left:36px;
+            width:2px;
+            border-radius:999px;
+            background:linear-gradient(180deg,rgba(29,78,216,.28),rgba(15,118,110,.18));
+        }
+        .admin-nav-group.is-open .admin-nav-items{
+            max-height:520px;
+            padding-bottom:16px;
+            opacity:1;
+            pointer-events:auto;
+        }
+        .admin-nav-link{
+            min-height:40px;
+            padding:9px 12px 9px 14px;
+            border-radius:13px;
+            font-size:.9rem;
+            line-height:1.25;
+            background:transparent;
+        }
+        .admin-nav-link::before{
+            left:-24px;
+            width:9px;
+            height:9px;
+            background:#c7d7f4;
+            box-shadow:0 0 0 4px #fff;
+        }
+        .admin-nav-link:hover{
+            transform:translateX(3px);
+            background:#eef5ff;
+            border-color:#c7dbff;
+        }
+        .admin-nav-link.is-active{
+            background:linear-gradient(135deg,#eaf2ff,#ecfdf5);
+            border-color:#bfdbfe;
+            box-shadow:0 10px 20px rgba(29,78,216,.08);
+        }
+        .admin-nav-submit{
+            color:#b91c1c;
+            background:#fff5f5;
+        }
+        .admin-nav-submit:hover{
+            color:#991b1b;
+            border-color:#fecaca;
+            background:#fee2e2;
+        }
+        .admin-nav-group > .admin-nav-link{
+            min-height:54px;
+            margin:0;
+            padding:0 14px 0 52px;
+            border-radius:17px;
+            color:var(--admin-ink);
+            font-weight:900;
+        }
+        .admin-nav-group > .admin-nav-link::before{
+            left:14px;
+            width:26px;
+            height:26px;
+            border-radius:11px;
+            background:linear-gradient(135deg,#1d4ed8,#0f766e);
+            box-shadow:none;
+        }
+        .admin-backdrop{
+            background:rgba(8,15,28,.5);
+            backdrop-filter:blur(2px);
+        }
+        @media(max-width:720px){
+            .admin-sidebar{width:min(340px,calc(100vw - 12px));padding:8px}
+            .admin-sidebar-panel{border-radius:24px}
+            .admin-sidebar-head{padding:16px}
+            .admin-sidebar-mark{width:38px;height:38px;border-radius:13px}
+            .admin-nav{padding:12px 10px 16px;gap:9px}
+            .admin-nav-trigger{min-height:52px;padding:8px 10px}
+            .admin-nav-icon{width:34px;height:34px}
+            .admin-nav-items{padding-left:50px;padding-right:10px}
+            .admin-nav-items::before{left:31px}
+            .admin-nav-group.is-open .admin-nav-items{max-height:300px;overflow-y:auto;padding-bottom:12px}
+            .admin-nav-link{font-size:.86rem;padding:10px 10px 10px 12px}
+        }
+    </style>
+    <style>
+        :root{
+            --mc-bg:#fbf7ff;
+            --mc-bg-warm:#f7f1ff;
+            --mc-surface:#ffffff;
+            --mc-ink:#2f2843;
+            --mc-ink-2:#382746;
+            --mc-muted:#6f627b;
+            --mc-faint:#8f879c;
+            --mc-brand:#9d7ac8;
+            --mc-brand-dark:#7b54aa;
+            --mc-brand-deep:#6f439f;
+            --mc-brand-pale:#f0e7ff;
+            --mc-brand-mid:#b996dc;
+            --mc-line:rgba(121,92,156,.16);
+            --mc-line-strong:rgba(121,92,156,.24);
+            --mc-shadow-soft:0 12px 24px rgba(98,66,135,.08);
+            --mc-shadow-table:0 18px 42px rgba(98,66,135,.11);
+        }
+        main:has(table){
+            max-width:none!important;
+            width:100%;
+        }
+        main:has(table) > *{
+            max-width:none!important;
+        }
+        table,
+        .table,
+        .modern-table,
+        .pending-table,
+        .rama-table,
+        .lang-table,
+        .office-table,
+        .patient-link-table,
+        #permisosTable{
+            width:100%!important;
+            max-width:none!important;
+        }
+        .table-panel,
+        .pending-table-panel,
+        [class*="-card"]:has(table),
+        [class*="table-panel"],
+        [class*="table-wrap"],
+        [class*="table-scroll"],
+        .table-responsive{
+            width:100%;
+            max-width:none!important;
+        }
+        .table-panel,
+        .pending-table-panel,
+        [class*="-card"]:has(table),
+        [class*="table-panel"],
+        .table-responsive{
+            border-color:var(--mc-line)!important;
+            background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(251,247,255,.94) 100%)!important;
+            box-shadow:var(--mc-shadow-table)!important;
+        }
+        [class*="table-wrap"],
+        [class*="table-scroll"],
+        .table-responsive{
+            background:linear-gradient(180deg,#ffffff 0%,rgba(251,247,255,.72) 100%)!important;
+        }
+        [class*="table-wrap"],
+        [class*="table-scroll"],
+        .table-responsive{
+            overflow-x:auto;
+            -webkit-overflow-scrolling:touch;
+            scrollbar-color:var(--mc-brand-mid) transparent;
+            scrollbar-width:thin;
+        }
+        [class*="table-wrap"]::-webkit-scrollbar,
+        [class*="table-scroll"]::-webkit-scrollbar,
+        .table-responsive::-webkit-scrollbar{
+            height:9px;
+        }
+        [class*="table-wrap"]::-webkit-scrollbar-thumb,
+        [class*="table-scroll"]::-webkit-scrollbar-thumb,
+        .table-responsive::-webkit-scrollbar-thumb{
+            border:2px solid transparent;
+            border-radius:999px;
+            background:var(--mc-brand-mid);
+            background-clip:padding-box;
+        }
+        table,
+        .table,
+        .modern-table,
+        .pending-table,
+        .rama-table,
+        .lang-table,
+        .office-table,
+        .patient-link-table,
+        #permisosTable{
+            color:var(--mc-ink)!important;
+            border-color:var(--mc-line)!important;
+        }
+        table thead th,
+        table th,
+        .table thead th,
+        .modern-table th,
+        .pending-table th,
+        .rama-table th,
+        .lang-table th,
+        .office-table th,
+        .patient-link-table th,
+        #permisosTable th{
+            background:linear-gradient(180deg,#fbf8ff 0%,var(--mc-brand-pale) 100%)!important;
+            border-color:var(--mc-line-strong)!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        table td,
+        .table td,
+        .modern-table td,
+        .pending-table td,
+        .rama-table td,
+        .lang-table td,
+        .office-table td,
+        .patient-link-table td,
+        #permisosTable td{
+            border-color:var(--mc-line)!important;
+            color:var(--mc-ink)!important;
+        }
+        table tbody tr,
+        .table tbody tr,
+        .modern-table tbody tr,
+        .pending-table tbody tr,
+        .rama-table tbody tr,
+        .lang-table tbody tr,
+        .office-table tbody tr,
+        .patient-link-table tbody tr,
+        #permisosTable tbody tr{
+            background:#ffffff!important;
+            --bs-table-bg:#ffffff;
+            --bs-table-color:var(--mc-ink);
+            --bs-table-border-color:var(--mc-line);
+            --bs-table-striped-bg:#fdfaff;
+            --bs-table-striped-color:var(--mc-ink);
+            --bs-table-hover-bg:var(--mc-bg-warm);
+            --bs-table-hover-color:var(--mc-ink-2);
+        }
+        table tbody tr:nth-child(even),
+        .table-striped > tbody > tr:nth-of-type(odd) > *,
+        .modern-table tbody tr:nth-child(even),
+        .pending-table tbody tr:nth-child(even),
+        .rama-table tbody tr:nth-child(even),
+        .lang-table tbody tr:nth-child(even),
+        .office-table tbody tr:nth-child(even),
+        .patient-link-table tbody tr:nth-child(even),
+        #permisosTable tbody tr:nth-child(even){
+            background:#fdfaff!important;
+            color:var(--mc-ink)!important;
+        }
+        table tbody tr:hover,
+        .table-hover > tbody > tr:hover > *,
+        .modern-table tbody tr:hover,
+        .pending-table tbody tr:hover,
+        .rama-table tbody tr:hover,
+        .lang-table tbody tr:hover,
+        .office-table tbody tr:hover,
+        .patient-link-table tbody tr:hover,
+        #permisosTable tbody tr:hover{
+            background:var(--mc-bg-warm)!important;
+            color:var(--mc-ink-2)!important;
+        }
+        .table-dark,
+        .table-primary,
+        .table-success,
+        .table-danger,
+        .table-warning,
+        .table-info{
+            --bs-table-bg:var(--mc-brand-pale)!important;
+            --bs-table-color:var(--mc-brand-deep)!important;
+            --bs-table-border-color:var(--mc-line-strong)!important;
+            --bs-table-striped-bg:#f8f1ff!important;
+            --bs-table-striped-color:var(--mc-ink)!important;
+            --bs-table-hover-bg:var(--mc-bg-warm)!important;
+            --bs-table-hover-color:var(--mc-ink-2)!important;
+        }
+        table td [class*="badge"],
+        table td [class*="pill"],
+        table td [class*="state"],
+        table td [class*="tag"],
+        table td [class*="date"],
+        table td [class*="method"]{
+            border:1px solid var(--mc-line)!important;
+            background:var(--mc-brand-pale)!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        table td [class*="dot"]{
+            background:linear-gradient(135deg,var(--mc-brand-mid),var(--mc-brand-dark))!important;
+        }
+        table td .inactive,
+        table td .rejected,
+        table td [class*="danger"],
+        table td [class*="rechazado"]{
+            border-color:rgba(121,92,156,.22)!important;
+            background:#fbf1f7!important;
+            color:#7b3d62!important;
+        }
+        table td .approved,
+        table td .success,
+        table td [class*="aprobado"]{
+            border-color:var(--mc-line-strong)!important;
+            background:#f8f1ff!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        table td a[class*="action"],
+        table td button[class*="action"],
+        table td .btn,
+        table td .btn-modern,
+        table td .app-pagination-link,
+        table td .app-pagination-export{
+            border:1px solid var(--mc-line)!important;
+            background:#ffffff!important;
+            color:var(--mc-brand-dark)!important;
+            box-shadow:0 10px 22px rgba(98,66,135,.09)!important;
+        }
+        table td a[class*="action"]:hover,
+        table td button[class*="action"]:hover,
+        table td .btn:hover,
+        table td .btn-modern:hover{
+            border-color:var(--mc-line-strong)!important;
+            background:var(--mc-brand-pale)!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        [class*="toolbar"]:has(input),
+        [class*="toolbar"]:has(select),
+        .dataTables_wrapper,
+        .app-pagination{
+            border-color:var(--mc-line)!important;
+            background:linear-gradient(180deg,#ffffff 0%,rgba(251,247,255,.9) 100%)!important;
+            color:var(--mc-ink)!important;
+        }
+        [class*="toolbar"] input,
+        [class*="toolbar"] select,
+        .dataTables_filter input,
+        .dataTables_length select,
+        .app-pagination-select,
+        table input,
+        table select{
+            border-color:var(--mc-line-strong)!important;
+            background:#ffffff!important;
+            color:var(--mc-ink)!important;
+            box-shadow:none!important;
+        }
+        [class*="toolbar"] input:focus,
+        [class*="toolbar"] select:focus,
+        .dataTables_filter input:focus,
+        .dataTables_length select:focus,
+        .app-pagination-select:focus,
+        table input:focus,
+        table select:focus{
+            border-color:var(--mc-brand-mid)!important;
+            outline:3px solid rgba(157,122,200,.18)!important;
+        }
+        .app-pagination-summary,
+        .app-pagination-label,
+        .dataTables_info,
+        .dataTables_length,
+        .dataTables_filter{
+            color:var(--mc-muted)!important;
+        }
+        .app-pagination-export,
+        .app-pagination-link,
+        .app-pagination-current,
+        .dt-button,
+        .dataTables_wrapper .btn{
+            border:1px solid var(--mc-line)!important;
+            background:#ffffff!important;
+            color:var(--mc-brand-dark)!important;
+            box-shadow:0 10px 22px rgba(98,66,135,.08)!important;
+        }
+        .app-pagination-export:hover,
+        .app-pagination-link:hover,
+        .dt-button:hover,
+        .dataTables_wrapper .btn:hover{
+            border-color:var(--mc-line-strong)!important;
+            background:var(--mc-brand-pale)!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        .app-pagination-current,
+        .dataTables_wrapper .paginate_button.current,
+        .dataTables_wrapper .paginate_button.current:hover{
+            border-color:var(--mc-brand-dark)!important;
+            background:linear-gradient(180deg,var(--mc-brand-mid) 0%,var(--mc-brand-dark) 100%)!important;
+            color:#ffffff!important;
+        }
+        .app-export-icon,
+        .app-pagination-export.excel .app-export-icon,
+        .app-pagination-export.pdf .app-export-icon{
+            background:linear-gradient(135deg,var(--mc-brand-mid),var(--mc-brand-dark))!important;
+            color:#ffffff!important;
+        }
+        .form-check-input:checked,
+        table input[type="checkbox"]:checked{
+            background-color:var(--mc-brand-dark)!important;
+            border-color:var(--mc-brand-dark)!important;
+        }
+        .page-back-btn{
+            border-color:var(--mc-line-strong)!important;
+            background:rgba(255,255,255,.94)!important;
+            color:var(--mc-ink)!important;
+            box-shadow:var(--mc-shadow-soft)!important;
+        }
+        .page-back-btn:hover{
+            border-color:var(--mc-brand-mid)!important;
+            background:var(--mc-brand-pale)!important;
+            color:var(--mc-brand-deep)!important;
+        }
+        th,
+        td{
+            overflow-wrap:anywhere;
+        }
+        .page-back-wrap{
+            width:100%;
+            max-width:none;
+            display:flex;
+            align-items:center;
+            margin:0 0 18px;
+        }
+        .page-back-btn{
+            max-width:min(100%,320px);
+            min-width:0;
+            min-height:44px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:10px;
+            padding:0 16px;
+            border-radius:14px;
+            border:1px solid rgba(191,207,226,.95);
+            background:rgba(255,255,255,.94);
+            box-shadow:0 12px 26px rgba(15,23,42,.08);
+            color:#102033;
+            text-decoration:none;
+            font-weight:900;
+            line-height:1.1;
+            transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background-color .16s ease,color .16s ease;
+        }
+        .page-back-btn:hover{
+            transform:translateY(-1px);
+            border-color:#bfdbfe;
+            background:#eef5ff;
+            box-shadow:0 16px 30px rgba(15,23,42,.11);
+            color:#173ea9;
+        }
+        .page-back-btn i{
+            flex:0 0 auto;
+        }
+        .page-back-btn span{
+            min-width:0;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+        }
+        .has-page-back{
+            position:relative;
+            display:grid!important;
+            grid-template-columns:minmax(120px,1fr) minmax(0,760px) minmax(120px,1fr);
+            align-items:flex-start;
+            gap:18px;
+        }
+        .has-page-back h1,
+        .has-page-back > .page-title-copy > p,
+        .has-page-back > p{
+            display:none!important;
+        }
+        .has-page-back > .page-back-wrap{
+            width:auto;
+            margin:0;
+            flex:0 0 auto;
+            align-self:flex-start;
+            justify-content:flex-start;
+            order:-1;
+            grid-column:1;
+            grid-row:1;
+            justify-self:start;
+        }
+        .has-page-back > .page-back-existing{
+            grid-column:1;
+            grid-row:1;
+            justify-self:start;
+            align-self:flex-start;
+            order:-1;
+            max-width:100%;
+        }
+        .has-page-back > .page-back-wrap .page-back-btn{
+            max-width:100%;
+            background:rgba(255,255,255,.88);
+            border-color:rgba(226,232,240,.72);
+            box-shadow:0 14px 30px rgba(15,23,42,.13);
+        }
+        .has-page-back > .page-title-copy{
+            grid-column:2;
+            grid-row:1;
+            width:min(760px,100%);
+            justify-self:center;
+            text-align:center;
+        }
+        .has-page-back > .page-title-copy > :not(span):not(h1){
+            display:none!important;
+        }
+        .has-page-back > .page-title-copy > span,
+        .has-page-back > span{
+            justify-self:center;
+            margin-left:auto;
+            margin-right:auto;
+            text-align:center;
+        }
+        .has-page-back > .page-title-copy > span,
+        .has-page-back > span{
+            min-height:42px;
+            padding:10px 16px;
+            font-size:clamp(1.18rem,1.9vw,1.55rem)!important;
+            line-height:1.1;
+            letter-spacing:.07em;
+        }
+        .has-page-back > span{
+            grid-column:2;
+            width:min(760px,100%);
+        }
+        .has-page-back > a:not(.page-back-existing),
+        .has-page-back > button,
+        .has-page-back > aside,
+        .has-page-back > [class*="count"],
+        .has-page-back > [class*="actions"],
+        .has-page-back > [class*="meta"]{
+            grid-column:3;
+            grid-row:1;
+            justify-self:end;
+        }
+        [class*="hero"].has-page-back > .page-back-wrap .page-back-btn,
+        [class*="hero"].has-page-back > .page-back-existing{
+            background:rgba(255,255,255,.14);
+            border-color:rgba(255,255,255,.28);
+            color:inherit;
+            box-shadow:0 16px 34px rgba(15,23,42,.16);
+        }
+        [class*="hero"].has-page-back > .page-back-wrap .page-back-btn:hover,
+        [class*="hero"].has-page-back > .page-back-existing:hover{
+            background:rgba(255,255,255,.22);
+            border-color:rgba(255,255,255,.4);
+            color:inherit;
+        }
+        .psy-list-hero.has-page-back{
+            grid-template-columns:auto minmax(0,1fr) auto!important;
+            align-items:center!important;
+        }
+        .psy-list-hero.has-page-back > .page-back-wrap{
+            grid-column:1!important;
+            grid-row:1!important;
+            width:auto!important;
+            margin:0!important;
+            justify-self:start!important;
+            align-self:center!important;
+        }
+        .psy-list-hero.has-page-back > .psy-list-hero-copy,
+        .psy-list-hero.has-page-back > .page-title-copy{
+            grid-column:2!important;
+            grid-row:1!important;
+            width:auto!important;
+            justify-self:start!important;
+            text-align:left!important;
+        }
+        .psy-list-hero.has-page-back > .psy-list-add{
+            grid-column:3!important;
+            grid-row:1!important;
+            width:auto!important;
+            justify-self:end!important;
+        }
+        .psy-list-hero.has-page-back > .psy-list-hero-copy > .psy-list-title-row,
+        .psy-list-hero.has-page-back > .page-title-copy > .psy-list-title-row{
+            display:flex!important;
+        }
+        .psy-list-hero.has-page-back h1,
+        .psy-list-hero.has-page-back p{
+            display:block!important;
+        }
+        @media(max-width:720px){
+            main:has(table){
+                padding-left:10px;
+                padding-right:10px;
+            }
+            table,
+            .table,
+            .modern-table,
+            .pending-table,
+            .rama-table,
+            .lang-table,
+            .office-table,
+            .patient-link-table,
+            #permisosTable{
+                min-width:100%;
+            }
+            th,
+            td{
+                white-space:normal;
+            }
+            .has-page-back > .page-back-wrap{
+                width:100%;
+                justify-content:stretch;
+                order:-1;
+                grid-column:1;
+            }
+            .has-page-back > .page-back-wrap .page-back-btn{
+                width:100%;
+            }
+            .has-page-back{
+                grid-template-columns:1fr;
+                gap:14px;
+            }
+            .has-page-back > .page-back-existing,
+            .has-page-back > .page-title-copy,
+            .has-page-back > span,
+            .has-page-back > a:not(.page-back-existing),
+            .has-page-back > button,
+            .has-page-back > aside,
+            .has-page-back > [class*="count"],
+            .has-page-back > [class*="actions"],
+            .has-page-back > [class*="meta"]{
+                grid-column:1;
+                grid-row:auto;
+                width:100%;
+                justify-self:stretch;
+            }
+            .has-page-back > .page-back-existing,
+            .has-page-back > a:not(.page-back-existing),
+            .has-page-back > button{
+                justify-content:center;
+            }
+            .page-back-wrap{
+                margin-bottom:14px;
+            }
+            .page-back-btn{
+                width:100%;
+                max-width:none;
+                min-height:46px;
+                border-radius:12px;
+                padding:0 14px;
+            }
+        }
+    </style>
+    <style>
+        :root{
+            --fixed-sidebar-width:292px;
+            --fixed-sidebar-ink:#2f2843;
+            --fixed-sidebar-muted:#7a7190;
+            --fixed-sidebar-brand:#6f3dde;
+            --fixed-sidebar-soft:#f3edff;
+            --fixed-sidebar-line:rgba(121,92,156,.16);
+        }
+        .admin-nav-compat{display:none!important}
+        .admin-nav-legacy{
+            position:absolute!important;
+            width:1px!important;
+            height:1px!important;
+            padding:0!important;
+            margin:-1px!important;
+            overflow:hidden!important;
+            clip:rect(0,0,0,0)!important;
+            white-space:nowrap!important;
+            border:0!important;
+        }
+        .admin-sidebar{
+            width:min(var(--fixed-sidebar-width),calc(100vw - 22px))!important;
+            padding:0!important;
+        }
+        .admin-sidebar-panel{
+            border:0!important;
+            border-right:1px solid var(--fixed-sidebar-line)!important;
+            border-radius:0!important;
+            background:linear-gradient(180deg,#ffffff 0%,#fbf9ff 100%)!important;
+            box-shadow:22px 0 54px rgba(98,66,135,.09)!important;
+            padding:28px 20px 32px!important;
+        }
+        .admin-sidebar-head{
+            min-height:auto!important;
+            align-items:flex-start!important;
+            padding:0 10px 28px!important;
+            border:0!important;
+            background:transparent!important;
+            color:var(--fixed-sidebar-ink)!important;
+        }
+        .admin-sidebar-title{
+            display:grid!important;
+            gap:8px!important;
+        }
+        .admin-sidebar-mark{
+            width:216px!important;
+            height:58px!important;
+            display:flex!important;
+            align-items:center!important;
+            justify-content:flex-start!important;
+            border:0!important;
+            border-radius:0!important;
+            background:transparent!important;
+            box-shadow:none!important;
+        }
+        .admin-sidebar-mark img{
+            width:216px;
+            height:auto;
+            object-fit:contain;
+            filter:none;
+        }
+        .admin-sidebar-copy{
+            padding-left:4px;
+        }
+        .admin-sidebar-copy strong{
+            display:none!important;
+        }
+        .admin-sidebar-copy small{
+            color:var(--fixed-sidebar-muted)!important;
+            font-size:.76rem!important;
+            letter-spacing:.12em!important;
+        }
+        .admin-sidebar-close{
+            width:40px!important;
+            height:40px!important;
+            border-radius:14px!important;
+            border:1px solid var(--fixed-sidebar-line)!important;
+            background:#fff!important;
+            color:var(--fixed-sidebar-brand)!important;
+        }
+        .admin-nav{
+            display:grid!important;
+            gap:10px!important;
+            padding:10px 0 22px!important;
+            align-content:start!important;
+        }
+        .admin-nav-form{
+            margin:0!important;
+        }
+        .admin-nav-link,
+        .admin-nav-submit{
+            position:relative!important;
+            width:100%!important;
+            min-height:52px!important;
+            display:flex!important;
+            align-items:center!important;
+            gap:15px!important;
+            padding:0 16px!important;
+            border:1px solid transparent!important;
+            border-radius:14px!important;
+            background:transparent!important;
+            box-shadow:none!important;
+            color:var(--fixed-sidebar-muted)!important;
+            text-decoration:none!important;
+            font-weight:800!important;
+            line-height:1.1!important;
+            text-align:left!important;
+            transform:none!important;
+        }
+        .admin-nav-link::before,
+        .admin-nav-items::before{
+            display:none!important;
+        }
+        .admin-nav-icon{
+            width:26px!important;
+            height:26px!important;
+            display:inline-flex!important;
+            align-items:center!important;
+            justify-content:center!important;
+            flex:0 0 26px!important;
+            border:0!important;
+            border-radius:0!important;
+            background:transparent!important;
+            box-shadow:none!important;
+            color:#8b829f!important;
+            font-size:1.12rem!important;
+        }
+        .admin-nav-copy{
+            min-width:0;
+            flex:1 1 auto;
+        }
+        .admin-nav-label{
+            color:inherit!important;
+            font-size:1rem!important;
+            font-weight:800!important;
+            line-height:1.2!important;
+        }
+        .admin-nav-badge{
+            min-width:26px;
+            height:26px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 7px;
+            border-radius:999px;
+            background:linear-gradient(180deg,#8b5cf6 0%,#6f3dde 100%);
+            color:#fff;
+            font-size:.78rem;
+            font-weight:900;
+            box-shadow:0 8px 18px rgba(111,61,222,.22);
+        }
+        .admin-nav-link:hover,
+        .admin-nav-submit:hover,
+        .admin-nav-link.is-active{
+            border-color:rgba(111,61,222,.12)!important;
+            background:var(--fixed-sidebar-soft)!important;
+            color:var(--fixed-sidebar-brand)!important;
+            box-shadow:0 10px 22px rgba(98,66,135,.08)!important;
+        }
+        .admin-nav-link:hover .admin-nav-icon,
+        .admin-nav-submit:hover .admin-nav-icon,
+        .admin-nav-link.is-active .admin-nav-icon{
+            color:var(--fixed-sidebar-brand)!important;
+        }
+        .admin-nav-submit{
+            cursor:pointer;
+            font:inherit;
+        }
+        .admin-sidebar-card{
+            display:grid;
+            gap:10px;
+            margin-top:auto;
+            padding:20px 18px;
+            border:1px solid rgba(111,61,222,.14);
+            border-radius:16px;
+            background:linear-gradient(180deg,#fbf8ff 0%,#f4edff 100%);
+            box-shadow:0 14px 28px rgba(98,66,135,.1);
+            color:var(--fixed-sidebar-ink);
+        }
+        .admin-sidebar-card-icon{
+            width:36px;
+            height:36px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            border-radius:10px;
+            background:#fff;
+            color:var(--fixed-sidebar-brand);
+            box-shadow:0 8px 18px rgba(98,66,135,.12);
+        }
+        .admin-sidebar-card strong{
+            font-size:.96rem;
+            line-height:1.2;
+        }
+        .admin-sidebar-card small{
+            color:var(--fixed-sidebar-muted);
+            font-size:.84rem;
+            line-height:1.45;
+        }
+        .admin-sidebar-card a{
+            min-height:44px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            margin-top:4px;
+            border:1px solid rgba(111,61,222,.36);
+            border-radius:10px;
+            background:#fff;
+            color:var(--fixed-sidebar-brand);
+            text-decoration:none;
+            font-size:.88rem;
+            font-weight:900;
+        }
+        .admin-sidebar-card a:hover{
+            background:var(--fixed-sidebar-brand);
+            color:#fff;
+        }
+        @media(min-width:901px){
+            body{
+                background:linear-gradient(180deg,#fbf8ff 0%,#f2f6fb 100%)!important;
+            }
+            body.sidebar-open{
+                overflow:auto!important;
+            }
+            .admin-sidebar{
+                top:0!important;
+                left:0!important;
+                z-index:80!important;
+                height:100vh!important;
+                transform:none!important;
+            }
+            .admin-sidebar-panel{
+                height:100vh!important;
+            }
+            .admin-sidebar-close,
+            .admin-menu-toggle,
+            .admin-backdrop{
+                display:none!important;
+            }
+            .admin-topbar{
+                width:calc(100% - var(--fixed-sidebar-width))!important;
+                margin-left:var(--fixed-sidebar-width)!important;
+                min-height:62px!important;
+                padding:10px 18px!important;
+                background:rgba(35,40,54,.96)!important;
+            }
+            .admin-topbar-start{
+                display:none!important;
+            }
+            .admin-topbar-end{
+                width:100%;
+                justify-content:flex-end;
+            }
+            .admin-topbar-end .psy-notify{
+                display:none!important;
+            }
+            main{
+                width:calc(100% - var(--fixed-sidebar-width))!important;
+                max-width:none!important;
+                margin-left:var(--fixed-sidebar-width)!important;
+                padding:28px 26px 44px!important;
+            }
+        }
+        @media(max-width:900px){
+            .admin-sidebar{
+                z-index:70!important;
+            }
+            .admin-sidebar-panel{
+                border-radius:0 22px 22px 0!important;
+            }
+            .admin-sidebar-card{
+                margin-bottom:4px;
+            }
+        }
+    </style>
+    <style>
+        .admin-topbar--care{
+            min-height:96px!important;
+            padding:0 34px!important;
+            border-bottom:1px solid rgba(111,61,222,.12)!important;
+            background:linear-gradient(90deg,#ffffff 0%,#ffffff 56%,#f7f2ff 56%,#ffffff 100%)!important;
+            color:#26184a!important;
+            box-shadow:0 10px 30px rgba(64,39,103,.05)!important;
+            overflow:visible;
+        }
+        .admin-topbar--care .admin-topbar-start{
+            display:flex!important;
+            flex:1 1 auto;
+            min-width:0;
+            gap:20px;
+        }
+        .admin-topbar--care .admin-title{
+            min-width:0;
+        }
+        .admin-topbar-greeting{
+            display:grid;
+            gap:8px;
+            min-width:0;
+        }
+        .admin-topbar-greeting strong{
+            color:#26184a;
+            font-size:1.36rem;
+            font-weight:900;
+            line-height:1.12;
+            letter-spacing:0;
+        }
+        .admin-topbar-greeting > span:not(.admin-nav-legacy){
+            color:#6f627b;
+            font-size:.9rem;
+            font-weight:700;
+            line-height:1.35;
+            letter-spacing:0;
+        }
+        .admin-topbar--care .admin-topbar-end{
+            width:auto;
+            justify-content:flex-end;
+            gap:16px;
+        }
+        .admin-topbar--care .admin-topbar-end .psy-notify{
+            display:flex!important;
+        }
+        .admin-topbar--care .psy-bell-btn,
+        .admin-topbar--care .admin-mobile-tools-btn{
+            width:48px!important;
+            height:48px!important;
+            border:0!important;
+            border-radius:999px!important;
+            background:transparent!important;
+            color:#5b35b1!important;
+            box-shadow:none!important;
+        }
+        .admin-topbar--care .psy-bell-btn:hover,
+        .admin-topbar--care .psy-bell-btn[aria-expanded="true"],
+        .admin-topbar--care .admin-mobile-tools-btn:hover,
+        .admin-topbar--care .admin-mobile-tools-btn[aria-expanded="true"]{
+            transform:none!important;
+            background:#f3edff!important;
+            color:#4f24c7!important;
+        }
+        .admin-topbar--care .psy-bell-btn i{
+            font-size:1.16rem;
+        }
+        .admin-topbar--care .psy-bell-badge,
+        .admin-topbar--care .admin-mobile-tools-badge{
+            top:1px;
+            right:1px;
+            min-width:18px;
+            height:18px;
+            padding:0 5px;
+            background:#6f3dde;
+            color:#fff;
+            font-size:.64rem;
+            box-shadow:0 0 0 3px #fff;
+        }
+        .admin-topbar--care .psy-bell-pulse{
+            top:8px;
+            right:8px;
+            width:7px;
+            height:7px;
+            background:#6f3dde;
+        }
+        .admin-user-chip--care{
+            position:relative;
+            min-height:62px;
+            padding:0 0 0 22px!important;
+            border:0!important;
+            border-left:1px solid rgba(111,61,222,.14)!important;
+            border-radius:0!important;
+            background:transparent!important;
+            color:#26184a!important;
+            box-shadow:none!important;
+            gap:12px;
+        }
+        .admin-user-chip--care:hover{
+            background:transparent!important;
+            color:#4f24c7!important;
+        }
+        .admin-user-chip--care .admin-status-dot{
+            display:none!important;
+        }
+        .admin-user-avatar{
+            width:50px;
+            height:50px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            flex:0 0 50px;
+            overflow:hidden;
+            border-radius:999px;
+            background:#f3edff;
+            color:#6f3dde;
+            font-size:.9rem;
+            font-weight:900;
+            box-shadow:0 0 0 3px #fff,0 10px 22px rgba(64,39,103,.1);
+        }
+        .admin-user-avatar img{
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+        .admin-topbar--care .admin-user-chip-copy{
+            display:grid;
+            gap:4px;
+            min-width:0;
+        }
+        .admin-topbar--care .admin-user-chip-copy strong{
+            color:#26184a;
+            font-size:.92rem;
+            font-weight:900;
+            line-height:1.18;
+            letter-spacing:0;
+            white-space:nowrap;
+        }
+        .admin-topbar--care .admin-user-chip-copy span{
+            color:#6f627b;
+            font-size:.78rem;
+            font-weight:700;
+            line-height:1.15;
+            letter-spacing:0;
+            text-transform:none;
+        }
+        .admin-user-chip-caret{
+            color:#5b35b1;
+            font-size:.78rem;
+            margin-left:6px;
+        }
+        @media(min-width:901px){
+            .admin-topbar--care .admin-topbar-start{
+                display:flex!important;
+            }
+            .admin-topbar--care .admin-menu-toggle{
+                display:none!important;
+            }
+        }
+        @media(max-width:720px){
+            .admin-topbar--care{
+                min-height:74px!important;
+                padding:10px 12px!important;
+                gap:10px!important;
+                background:#fff!important;
+            }
+            .admin-topbar--care .admin-topbar-start{
+                display:flex!important;
+                flex:1 1 auto;
+                gap:10px;
+            }
+            .admin-topbar--care .admin-menu-toggle{
+                background:#fff!important;
+                border-color:rgba(111,61,222,.18)!important;
+                color:#5b35b1!important;
+            }
+            .admin-topbar--care .admin-topbar-end{
+                width:auto;
+                gap:8px;
+            }
+            .admin-topbar--care .admin-topbar-end .psy-notify{
+                display:none!important;
+            }
+            .admin-topbar-greeting strong{
+                font-size:1.08rem;
+            }
+            .admin-topbar-greeting > span:not(.admin-nav-legacy){
+                max-width:calc(100vw - 184px);
+                overflow:hidden;
+                text-overflow:ellipsis;
+                white-space:nowrap;
+                font-size:.76rem;
+            }
+            .admin-topbar--care .admin-mobile-tools{
+                display:block;
+            }
+            .admin-topbar--care .admin-user-chip--care{
+                display:inline-flex!important;
+                min-height:44px;
+                padding:0!important;
+                border-left:0!important;
+            }
+            .admin-topbar--care .admin-user-avatar{
+                width:42px;
+                height:42px;
+                flex-basis:42px;
+            }
+            .admin-topbar--care .admin-user-chip-copy,
+            .admin-topbar--care .admin-user-chip-caret{
+                display:none!important;
+            }
+        }
+        @media(max-width:460px){
+            .admin-topbar-greeting > span:not(.admin-nav-legacy){
+                display:none;
+            }
+        }
+    </style>
+    {% if public_registration %}
+    <style>
+        @media(min-width:901px){
+            main{
+                width:100%!important;
+                max-width:none!important;
+                margin-left:0!important;
+                padding:24px clamp(20px,2vw,34px) 64px!important;
+            }
+        }
+    </style>
+    {% endif %}
 </head>
-<body>
+<body{% if public_registration %} class="public-registration-body"{% endif %}>
 {% block admin_chrome %}
-<header class="admin-topbar">
+<header class="admin-topbar{% if panel_role == 'psicologo' or panel_role == 'paciente' %} admin-topbar--care{% endif %}">
     <div class="admin-topbar-start">
         <button type="button" class="admin-menu-toggle" data-admin-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu del panel">
             <span class="admin-menu-icon"><span></span></span>
         </button>
         <div class="admin-title">
-            <div class="admin-brand">
-                <img class="admin-logo" src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara">
-                <div class="admin-brand-copy">
-                    {% if panel_role == "admin" %}
-                        <span>Panel de administracion</span>
-                        <strong>Sistema Psicologia</strong>
-                    {% elif panel_role == "psicologo" %}
-                        <span>Panel profesional</span>
-                        <strong>Mi espacio de psicologo</strong>
-                    {% elif panel_role == "paciente" %}
-                        <span>Panel paciente</span>
-                        <strong>Mi espacio personal</strong>
+            {% if panel_role == "psicologo" or panel_role == "paciente" %}
+                <div class="admin-topbar-greeting">
+                    <strong>Hola, {{ panel_profile_first_name|default:request.user.username }} <span aria-hidden="true">&#128075;</span></strong>
+                    <span>
+                        {% if panel_role == "psicologo" %}
+                            Gestiona tus pacientes, mensajes y perfil profesional de forma simple.
+                        {% else %}
+                            Gestiona tus psicologos, mensajes y solicitudes de forma simple.
+                        {% endif %}
+                    </span>
+                    {% if panel_role == "psicologo" %}
+                        <span class="admin-nav-legacy">Panel profesional Mi espacio de psicologo</span>
                     {% else %}
-                        <span>Panel</span>
-                        <strong>Sistema Psicologia</strong>
+                        <span class="admin-nav-legacy">Panel paciente Mi espacio personal</span>
                     {% endif %}
                 </div>
-            </div>
+            {% else %}
+                <div class="admin-brand">
+                    <img class="admin-logo" src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara">
+                    <div class="admin-brand-copy">
+                        {% if panel_role == "admin" %}
+                            <span>Panel de administracion</span>
+                            <strong>Sistema Psicologia</strong>
+                        {% else %}
+                            <span>Panel</span>
+                            <strong>Sistema Psicologia</strong>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
         </div>
     </div>
 
@@ -137,12 +1413,34 @@
         {% endif %}
         {% block topbar_end_extras %}{% endblock %}
         {% if request.user.is_authenticated %}
-            <div class="admin-user-chip" aria-label="Usuario activo">
-                <span class="admin-status-dot" aria-hidden="true"></span>
-                <div class="admin-user-chip-copy">
-                    <strong>{{ request.user.username }}</strong>
+            {% if panel_role == "psicologo" or panel_role == "paciente" %}
+                <a
+                    class="admin-user-chip admin-user-chip--care"
+                    href="{% if panel_role == 'psicologo' %}{% url 'usuario:psicologo_mi_perfil' %}{% else %}{% url 'usuario:paciente_mi_perfil' %}{% endif %}"
+                    aria-label="Abrir mi perfil"
+                >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
+                    <span class="admin-user-avatar" aria-hidden="true">
+                        {% if panel_profile %}
+                            <img src="{{ panel_profile.foto_url }}" alt="">
+                        {% else %}
+                            <span>{{ panel_profile_first_name|slice:":1"|default:"U" }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="admin-user-chip-copy">
+                        <strong>{% if panel_role == "psicologo" %}Lic. {{ panel_profile_first_name|default:request.user.username }}{% else %}{{ panel_profile_name|default:request.user.username }}{% endif %}</strong>
+                        <span>{% if panel_role == "psicologo" %}Psicologo{% else %}Paciente{% endif %}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down admin-user-chip-caret" aria-hidden="true"></i>
+                </a>
+            {% else %}
+                <div class="admin-user-chip" aria-label="Usuario activo">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
+                    <div class="admin-user-chip-copy">
+                        <strong>{{ request.user.username }}</strong>
+                    </div>
                 </div>
-            </div>
+            {% endif %}
         {% endif %}
     </div>
 </header>
@@ -150,185 +1448,184 @@
 <aside id="admin-sidebar" class="admin-sidebar" aria-hidden="true">
     <div class="admin-sidebar-panel">
         <div class="admin-sidebar-head">
-            <div>
-                {% if panel_role == "admin" %}
-                    <strong>Navegacion</strong>
-                {% elif panel_role == "psicologo" or panel_role == "paciente" %}
-                    <strong>Mi panel</strong>
-                {% else %}
-                    <strong>Navegacion</strong>
-                {% endif %}
+            <div class="admin-sidebar-title">
+                <span class="admin-sidebar-mark" aria-hidden="true">
+                    <img src="{% static 'images/MenteClara_sinFondo.png' %}" alt="">
+                </span>
+                <span class="admin-sidebar-copy">
+                    <strong>MenteClara</strong>
+                    {% if panel_role == "admin" %}
+                        <small>Administracion</small>
+                    {% elif panel_role == "psicologo" %}
+                    {% elif panel_role == "paciente" %}
+                        <small>Paciente</small>
+                    {% else %}
+                        <small>Sistema</small>
+                    {% endif %}
+                </span>
             </div>
-            <button type="button" class="admin-sidebar-close" data-admin-sidebar-close aria-label="Cerrar menu lateral">X</button>
+            <button type="button" class="admin-sidebar-close" data-admin-sidebar-close aria-label="Cerrar menu lateral">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
         </div>
 
         <nav class="admin-nav" aria-label="Secciones del panel">
+            <button type="button" class="admin-nav-compat" data-admin-section-toggle aria-hidden="true" tabindex="-1"></button>
             {% if panel_role == "admin" %}
-                <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-general">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">General</span></span>
-                        <span class="admin-nav-caret"></span>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_admin' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'home' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-globe"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Inicio del sitio</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Ver psicologos</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_pendiente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Psicologos pendientes</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Ver pacientes</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_pendiente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Pacientes pendientes</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Vinculos</span><span class="admin-nav-legacy">Psicologo-Paciente</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-handshake"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Solicitudes</span><span class="admin-nav-legacy">Psicologo-Paciente-Pendiente</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Ramas</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Oficinas</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-language"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Idiomas</span></span>
+                </a>
+                <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="admin-nav-link admin-nav-submit" type="submit">
+                        <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
                     </button>
-                    <div id="admin-nav-general" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'home' %}"><span>Inicio del sitio</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_admin' %}"><span>Inicio del panel</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-psicologos">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Psicologos</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="admin-nav-psicologos" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_list' %}"><span>Ver psicologos</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_pendiente_list' %}"><span>Psicologos pendientes</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}"><span>Psicologo-Rama</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}"><span>Oficinas</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_metodo_pago_list' %}"><span>Metodos de pago</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}"><span>Idiomas</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-pacientes">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Pacientes</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="admin-nav-pacientes" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_list' %}"><span>Ver pacientes</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_pendiente_list' %}"><span>Pacientes pendientes</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-vinculos">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Vinculos</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="admin-nav-vinculos" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}"><span>Psicologo-Paciente</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><span>Psicologo-Paciente-Pendiente</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="admin-nav-sesion">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Sesion</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="admin-nav-sesion" class="admin-nav-items">
-                        <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
-                            {% csrf_token %}
-                            <button class="admin-nav-link admin-nav-submit" type="submit"><span>Cerrar sesion</span></button>
-                        </form>
-                    </div>
-                </section>
+                </form>
             {% elif panel_role == "psicologo" %}
-                <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_psicologo' %}"><span>Inicio del panel</span></a>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-pacientes">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Pacientes</span></span>
-                        <span class="admin-nav-caret"></span>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_psicologo' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mis pacientes</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_invitaciones' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Invitar paciente</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Solicitudes</span><span class="admin-nav-legacy">Solicitudes pendientes</span></span>
+                    {% if total_pacientes_pendientes %}<span class="admin-nav-badge">{{ total_pacientes_pendientes }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'chat:conversation_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mensajes</span></span>
+                    {% if total_chat_no_leidos %}<span class="admin-nav-badge">{{ total_chat_no_leidos }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Ramas</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Oficinas</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-language"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Idiomas</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mi perfil</span></span>
+                </a>
+                <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="admin-nav-link admin-nav-submit" type="submit">
+                        <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
                     </button>
-                    <div id="psy-nav-pacientes" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}"><span>Mis pacientes</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><span>Solicitudes pendientes</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_invitaciones' %}"><span>Invitar paciente</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-pagos">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mas...</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-pagos" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}"><span>Ver ramas</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}"><span>Ver oficinas</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}"><span>Ver idiomas</span></a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_metodo_pago_list' %}"><span>Ver metodos</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="psy-nav-sesion">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Sesion</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="psy-nav-sesion" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}"><span>Mi perfil</span></a>
-                        <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
-                            {% csrf_token %}
-                            <button class="admin-nav-link admin-nav-submit" type="submit"><span>Cerrar sesion</span></button>
-                        </form>
-                    </div>
-                </section>
+                </form>
             {% elif panel_role == "paciente" %}
-                <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_paciente' %}"><span>Inicio del panel</span></a>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="patient-nav-psychologists">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Mis psicologos</span></span>
-                        <span class="admin-nav-caret"></span>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'panel_paciente' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_encontrar_psicologo' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Encontrar psicologo</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mis_psicologos' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mis psicologos</span></span>
+                    {% if total_notificaciones_paciente %}<span class="admin-nav-badge">{{ total_notificaciones_paciente }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'chat:conversation_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mensajes</span></span>
+                    {% if total_chat_no_leidos %}<span class="admin-nav-badge">{{ total_chat_no_leidos }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mi_perfil' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mi perfil</span></span>
+                </a>
+                <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="admin-nav-link admin-nav-submit" type="submit">
+                        <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
                     </button>
-                    <div id="patient-nav-psychologists" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mis_psicologos' %}"><span>Ver mis psicologos</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="patient-nav-find">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Encontrar psicologo</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="patient-nav-find" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_encontrar_psicologo' %}"><span>Explorar psicologos</span></a>
-                    </div>
-                </section>
-
-                <section class="admin-nav-group" data-admin-nav-group>
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="patient-nav-sesion">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Sesion</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="patient-nav-sesion" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mi_perfil' %}"><span>Mi perfil</span></a>
-                        <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
-                            {% csrf_token %}
-                            <button class="admin-nav-link admin-nav-submit" type="submit"><span>Cerrar sesion</span></button>
-                        </form>
-                    </div>
-                </section>
+                </form>
             {% else %}
-                <section class="admin-nav-group" data-admin-nav-group data-default-open="true">
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false" aria-controls="generic-nav-general">
-                        <span class="admin-nav-bullet"></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">General</span></span>
-                        <span class="admin-nav-caret"></span>
-                    </button>
-                    <div id="generic-nav-general" class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'home' %}"><span>Inicio del sitio</span></a>
-                    </div>
-                </section>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'home' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Inicio del sitio</span></span>
+                </a>
             {% endif %}
         </nav>
+        <div class="admin-sidebar-card">
+            <span class="admin-sidebar-card-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            {% if panel_role == "admin" %}
+                <strong>Panel operativo</strong>
+                <small>Gestiona profesionales, pacientes y vinculos del sistema.</small>
+                <a href="{% url 'panel_admin' %}">Ir al panel</a>
+            {% elif panel_role == "psicologo" %}
+                <strong>Perfil profesional</strong>
+                <small>Mantené tus datos visibles para nuevos pacientes.</small>
+                <a href="{% url 'usuario:psicologo_mi_perfil' %}">Actualizar</a>
+            {% elif panel_role == "paciente" %}
+                <strong>Encontrá apoyo</strong>
+                <small>Explorá profesionales disponibles para acompañarte.</small>
+                <a href="{% url 'usuario:paciente_encontrar_psicologo' %}">Explorar</a>
+            {% else %}
+                <strong>MenteClara</strong>
+                <small>Volvé al sitio principal cuando lo necesites.</small>
+                <a href="{% url 'home' %}">Abrir sitio</a>
+            {% endif %}
+        </div>
     </div>
 </aside>
 
@@ -338,7 +1635,7 @@
 <main class="{% block main_class %}{% endblock %}">
     {% block back_button %}
         <div class="page-back-wrap">
-            <a class="page-back-btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
+            <a class="page-back-btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Volver</span></a>
         </div>
     {% endblock %}
 
@@ -353,6 +1650,7 @@
     {% block content %}{% endblock %}
 </main>
 
+<script>(function(){var main=document.querySelector("main");var backWrap=document.querySelector(".page-back-wrap");if(!main||!backWrap||!main.contains(backWrap)){return}function hasTitle(element){return element&&element.querySelector&&element.querySelector("h1")}function titleCopy(element){if(!element||!element.children){return null}for(var index=0;index<element.children.length;index+=1){var child=element.children[index];if(child!==backWrap&&hasTitle(child)){return child}}return null}function backControl(element){if(!element||!element.querySelectorAll){return null}var controls=element.querySelectorAll("a,button");for(var i=0;i<controls.length;i+=1){if(backWrap.contains(controls[i])){continue}var text=(controls[i].textContent||"").replace(/\s+/g," ").trim().toLowerCase();if(text.indexOf("volver")===0){return controls[i]}}return null}function firstTitled(selectors){for(var i=0;i<selectors.length;i+=1){var elements=main.querySelectorAll(selectors[i]);for(var j=0;j<elements.length;j+=1){var element=elements[j];if(element===backWrap||backWrap.contains(element)){continue}if(hasTitle(element)){return element}}}return null}var target=firstTitled(["[data-page-back-target]","[class*='hero']","[class*='shell']","[class*='header']","[class*='title']","header","section","main > div"]);if(!target){return}target.classList.add("has-page-back");var copy=titleCopy(target);if(copy){copy.classList.add("page-title-copy")}var existingBack=backControl(target);if(existingBack){existingBack.classList.add("page-back-existing");target.insertBefore(existingBack,target.firstChild);backWrap.remove();return}target.insertBefore(backWrap,target.firstChild)}());</script>
 <script>(function(){var body=document.body;var sidebar=document.getElementById("admin-sidebar");var toggles=document.querySelectorAll("[data-admin-sidebar-toggle]");var closers=document.querySelectorAll("[data-admin-sidebar-close]");var sectionToggles=document.querySelectorAll("[data-admin-section-toggle]");var navGroups=document.querySelectorAll("[data-admin-nav-group]");var navLinks=document.querySelectorAll("[data-admin-nav-link]");var mobileTools=document.querySelectorAll("[data-admin-mobile-tools]");function setExpanded(isOpen){for(var i=0;i<toggles.length;i+=1){toggles[i].setAttribute("aria-expanded",isOpen?"true":"false")}if(sidebar){sidebar.setAttribute("aria-hidden",isOpen?"false":"true")}}function openSidebar(){body.classList.add("sidebar-open");setExpanded(true)}function closeSidebar(){body.classList.remove("sidebar-open");setExpanded(false)}function setGroupState(group,isOpen){if(!group){return}group.classList.toggle("is-open",isOpen);var trigger=group.querySelector("[data-admin-section-toggle]");if(trigger){trigger.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherGroups(activeGroup){for(var index=0;index<navGroups.length;index+=1){var group=navGroups[index];if(group!==activeGroup){setGroupState(group,false)}}}function setMobileToolsState(wrapper,isOpen){if(!wrapper){return}wrapper.classList.toggle("is-open",isOpen);var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(toggle){toggle.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherMobileTools(activeWrapper){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(wrapper!==activeWrapper){setMobileToolsState(wrapper,false)}}}for(var i=0;i<toggles.length;i+=1){toggles[i].addEventListener("click",openSidebar)}for(var j=0;j<closers.length;j+=1){closers[j].addEventListener("click",closeSidebar)}for(var sectionIndex=0;sectionIndex<sectionToggles.length;sectionIndex+=1){sectionToggles[sectionIndex].addEventListener("click",function(){var group=this.closest("[data-admin-nav-group]");if(!group){return}var willOpen=!group.classList.contains("is-open");closeOtherGroups(group);setGroupState(group,willOpen)})}for(var mobileToolIndex=0;mobileToolIndex<mobileTools.length;mobileToolIndex+=1){(function(wrapper){var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(!toggle){return}toggle.addEventListener("click",function(event){event.stopPropagation();var willOpen=!wrapper.classList.contains("is-open");closeOtherMobileTools(wrapper);setMobileToolsState(wrapper,willOpen)})})(mobileTools[mobileToolIndex])}document.addEventListener("click",function(event){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(!wrapper.contains(event.target)){setMobileToolsState(wrapper,false)}}});document.addEventListener("keydown",function(event){if(event.key==="Escape"){closeSidebar();for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){setMobileToolsState(mobileTools[mobileIndex],false)}}});var currentPath=window.location.pathname.replace(/\/+$/,"/");for(var k=0;k<navLinks.length;k+=1){var link=navLinks[k];var href=link.getAttribute("href");if(!href){continue}var normalizedHref=href.replace(/\/+$/,"/");if(normalizedHref&&currentPath===normalizedHref){link.classList.add("is-active");var parentGroup=link.closest("[data-admin-nav-group]");closeOtherGroups(parentGroup);setGroupState(parentGroup,true)}link.addEventListener("click",closeSidebar)}var hasOpenGroup=false;for(var groupIndex=0;groupIndex<navGroups.length;groupIndex+=1){if(navGroups[groupIndex].classList.contains("is-open")){hasOpenGroup=true;break}}if(!hasOpenGroup){for(var defaultIndex=0;defaultIndex<navGroups.length;defaultIndex+=1){if(navGroups[defaultIndex].getAttribute("data-default-open")==="true"){setGroupState(navGroups[defaultIndex],true);break}}}}());</script>{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_script.html" %}{% endif %}{% block extra_scripts %}{% endblock %}
 </body>
 </html>

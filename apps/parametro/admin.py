@@ -5,7 +5,6 @@ from .models import (
     GradoEstudio,
     Idioma,
     Localidad,
-    MetodoPago,
     Ocupacion,
     Pais,
     PaisProvincia,
@@ -66,14 +65,6 @@ class TipoCivilAdmin(BaseParametroAdmin):
     search_fields = ("dsc_std_civil",)
     list_editable = ("dsc_std_civil", "flg_activo")
     ordering = ("dsc_std_civil", "id_estado_civil")
-
-
-@admin.register(MetodoPago)
-class MetodoPagoAdmin(BaseParametroAdmin):
-    list_display = ("id_metodo_pago", "dsc_met_pago", "flg_activo")
-    search_fields = ("dsc_met_pago",)
-    list_editable = ("dsc_met_pago", "flg_activo")
-    ordering = ("dsc_met_pago", "id_metodo_pago")
 
 
 @admin.register(TipoCita)

@@ -38,7 +38,6 @@ from .forms import (
     PacienteSobreMiForm,
     PsicologoForm,
     PsicologoIdiomaForm,
-    PsicologoMetodoPagoForm,
     PsicologoOficinaForm,
     PsicologoPacientePendienteForm,
     PsicologoPendienteForm,
@@ -51,7 +50,6 @@ from .models import (
     PacientePendiente,
     Psicologo,
     PsicologoIdioma,
-    PsicologoMetodoPago,
     PsicologoOficina,
     PsicologoPaciente,
     PsicologoPacientePendiente,
@@ -141,9 +139,12 @@ def resolve_psicologo_paciente_estado(relacion_activa=None, solicitud=None):
 
 class PsicologoMiPerfilView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
-        psicologo = Psicologo.objects.filter(
-            dni=request.user.username
-        ).first()
+        username = str(request.user.username)
+        psicologo = (
+            Psicologo.objects.filter(dni=int(username)).first()
+            if username.isdigit()
+            else None
+        )
 
         if psicologo is None:
             messages.error(
@@ -160,9 +161,12 @@ class PsicologoMiPerfilView(LoginRequiredMixin, View):
 
 class PacienteMiPerfilView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
-        paciente = Paciente.objects.filter(
-            dni=request.user.username
-        ).first()
+        username = str(request.user.username)
+        paciente = (
+            Paciente.objects.filter(dni=int(username)).first()
+            if username.isdigit()
+            else None
+        )
 
         if paciente is None:
             messages.error(
@@ -1006,7 +1010,7 @@ class PsicologoFormView(View):
                 form["sobre_mi"],
             ]
         else:
-            perfil_description = "Selecciona la rama profesional, define el valor por sesion y agrega una foto si deseas."
+            perfil_description = "Completa tu informacion profesional y agrega una foto si deseas."
             perfil_fields = [
                 form["titulo"],
                 form["foto"],
@@ -1180,7 +1184,6 @@ class PsicologoPendienteApproveView(StaffRequiredMixin, View):
                     PsicologoRama(
                         id_psicologo=psicologo,
                         id_rama=rama,
-                        valor_sesion=0,
                         id_estado=estado_activo,
                     )
                     for rama in solicitud.get_ramas_pendientes()
@@ -1705,6 +1708,11 @@ class PacienteCreateView(PacienteFormView):
     success_url = reverse_lazy("usuario:paciente_solicitud_enviada")
     success_action = "creado"
 
+    def get_context(self, form, datos_form, paciente):
+        context = super().get_context(form, datos_form, paciente)
+        context["public_registration"] = True
+        return context
+
     def get(self, request, *args, **kwargs):
         form = PacientePendienteForm()
         datos_form = DatosPersonalesSolicitudForm()
@@ -2223,95 +2231,6 @@ class PsicologoOficinaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, 
         kwargs.pop("psicologo", None)
         return kwargs
 
-class PsicologoMetodoPagoListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView):
-    model = PsicologoMetodoPago
-    template_name = "psicologo/metodo_pago_list.html"
-    context_object_name = "metodos_pago"
-    paginate_by = 10
-    export_filename = "metodos_pago"
-    export_title = "Listado de metodos de pago"
-
-    def get_queryset(self):
-        queryset = PsicologoMetodoPago.objects.select_related(
-            "id_psicologo",
-            "id_metodo_pago",
-            "id_estado",
-        ).order_by("id_psicologo__nombres", "id_metodo_pago__dsc_met_pago")
-        queryset = self.get_owner_filtered_queryset(queryset)
-        query = self.request.GET.get("q", "").strip()
-        if query:
-            queryset = queryset.filter(
-                Q(id_psicologo__nombres__icontains=query)
-                | Q(id_metodo_pago__dsc_met_pago__icontains=query)
-                | Q(id_estado__dsc_estado__icontains=query)
-            )
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["query"] = self.request.GET.get("q", "").strip()
-        context["total_resultados"] = self.object_list.count()
-        context["mostrar_columna_psicologo"] = self.user_is_staff()
-        return context
-
-    def get_export_columns(self):
-        columns = []
-        if self.user_is_staff():
-            columns.append(("Psicologo", lambda metodo: metodo.id_psicologo.nombres))
-        columns.extend(
-            [
-                ("Metodo", lambda metodo: metodo.id_metodo_pago),
-                ("Estado", lambda metodo: metodo.id_estado),
-            ]
-        )
-        return columns
-
-
-class PsicologoMetodoPagoCreateView(PsicologoOwnerOrStaffMixin, CreateView):
-    model = PsicologoMetodoPago
-    form_class = PsicologoMetodoPagoForm
-    template_name = "psicologo/metodo_pago_form.html"
-    success_url = reverse_lazy("usuario:psicologo_metodo_pago_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Metodo de pago creado correctamente.")
-        return super().form_valid(form)
-
-
-class PsicologoMetodoPagoUpdateView(PsicologoOwnerOrStaffMixin, UpdateView):
-    model = PsicologoMetodoPago
-    form_class = PsicologoMetodoPagoForm
-    template_name = "psicologo/metodo_pago_form.html"
-    success_url = reverse_lazy("usuario:psicologo_metodo_pago_list")
-
-    def get_queryset(self):
-        queryset = PsicologoMetodoPago.objects.select_related("id_psicologo")
-        return self.get_owner_filtered_queryset(queryset)
-
-    def form_valid(self, form):
-        messages.success(self.request, "Metodo de pago actualizado correctamente.")
-        return super().form_valid(form)
-
-
-class PsicologoMetodoPagoDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, DeleteView):
-    model = PsicologoMetodoPago
-    template_name = "psicologo/metodo_pago_confirm_delete.html"
-    context_object_name = "metodo_pago"
-    success_url = reverse_lazy("usuario:psicologo_metodo_pago_list")
-    activate_success_message = "Metodo de pago activado correctamente."
-    deactivate_success_message = "Metodo de pago dado de baja correctamente."
-
-    def get_queryset(self):
-        queryset = PsicologoMetodoPago.objects.select_related("id_psicologo")
-        return self.get_owner_filtered_queryset(queryset)
-    
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs.pop("user", None)
-        kwargs.pop("psicologo", None)
-        return kwargs
-
-
 class PsicologoRamaListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView):
     model = PsicologoRama
     template_name = "psicologo/rama_list.html"
@@ -2350,7 +2269,6 @@ class PsicologoRamaListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, L
         columns.extend(
             [
                 ("Rama", lambda rama: rama.id_rama),
-                ("Valor sesion", lambda rama: rama.valor_sesion),
                 ("Estado", lambda rama: rama.id_estado),
             ]
         )

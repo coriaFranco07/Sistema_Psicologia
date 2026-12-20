@@ -1,11 +1,154 @@
 {% extends "usuario/base.html" %}
+{% load querystring %}
 {% block title %}Consultorios{% endblock %}
 
 {% block extra_styles %}
 .office-page{display:grid;gap:22px}.office-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:28px;border-radius:30px;background:radial-gradient(circle at 12% 12%,rgba(20,184,166,.18),transparent 26%),linear-gradient(135deg,#0f172a,#155e75);color:#fff;box-shadow:0 24px 60px rgba(15,23,42,.16)}.office-hero h1{margin:8px 0 8px;font-size:clamp(2rem,4vw,3.4rem);letter-spacing:-.06em;line-height:.95}.office-hero p{margin:0;max-width:650px;color:rgba(226,232,240,.9);line-height:1.6}.office-kicker{display:inline-flex;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.office-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:14px;text-decoration:none;font-weight:900;border:0}.office-btn.primary{background:#fff;color:#0f172a}.office-card{overflow:hidden;border-radius:28px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 18px 44px rgba(15,23,42,.06)}.office-toolbar{display:flex;gap:12px;padding:16px;border-bottom:1px solid #e2e8f0;background:#f8fafc}.office-search{flex:1;min-height:46px;border:1px solid #dbe4ee;border-radius:14px;padding:0 14px;font-weight:700}.office-table-wrap{overflow:auto}.office-table{width:100%;border-collapse:separate;border-spacing:0}.office-table th{padding:15px 18px;background:#f8fafc;color:#64748b;font-size:.75rem;text-align:left;text-transform:uppercase;letter-spacing:.08em}.office-table td{padding:16px 18px;border-top:1px solid #edf2f7;vertical-align:middle}.office-table tbody tr{transition:background .18s ease}.office-table tbody tr:hover{background:#f8fafc}.office-person{display:flex;align-items:center;gap:12px}.office-avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ccfbf1,#dbeafe);color:#0f766e;font-weight:900}.office-main{display:grid;gap:3px}.office-main strong{color:#0f172a}.office-main span{color:#64748b;font-size:.86rem}.office-address{font-weight:800;color:#0f172a}.office-muted{display:block;color:#64748b;font-size:.86rem;margin-top:4px}.office-pill{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:.76rem;font-weight:900}.office-pill.inactive{background:#fee2e2;color:#991b1b}.office-actions{display:flex;justify-content:flex-end;gap:10px}.office-action{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:13px;text-decoration:none;font-size:.84rem;font-weight:950;letter-spacing:.01em;border:1px solid transparent;box-shadow:0 10px 22px rgba(15,23,42,.08);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}.office-action:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(15,23,42,.14);filter:saturate(1.08)}.office-action{background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}.office-action.danger{background:#fef2f2;color:#b91c1c;border-color:#fee2e2}.office-action.success{background:#ecfdf5;color:#166534;border-color:#bbf7d0}.office-empty{padding:34px;text-align:center;color:#64748b;font-weight:800}@media(max-width:760px){.office-hero,.office-toolbar{display:grid}.office-table thead{display:none}.office-table,.office-table tbody,.office-table tr,.office-table td{display:block;width:100%}.office-table tr{border-top:1px solid #e2e8f0;padding:14px}.office-table td{border:0;padding:8px 0}.office-actions{justify-content:flex-start}}
+{% include "includes/psy_table_styles.html" %}
+.office-page{display:none!important}
 {% endblock %}
 
 {% block content %}
+<div class="psy-list-page">
+  <section class="psy-list-hero" data-page-back-target>
+    <div class="psy-list-hero-copy">
+      <div class="psy-list-title-row">
+        <span class="psy-list-hero-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
+        <div>
+          <h1>Consultorios</h1>
+          <p>Administra tus consultorios y mantene tu informacion actualizada.</p>
+        </div>
+      </div>
+    </div>
+    <a class="psy-list-add" href="{% url 'usuario:psicologo_oficina_create' %}">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      <span>Nuevo consultorio</span>
+    </a>
+  </section>
+
+  <section class="psy-table-card">
+    <form method="get" class="psy-list-toolbar">
+      <label class="psy-show-control">
+        <span>Mostrar:</span>
+        <select class="psy-control" name="per_page" onchange="this.form.submit()">
+          {% for option in per_page_options %}
+            <option value="{{ option.value }}" {% if selected_per_page == option.value %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <a class="psy-export excel" href="{% querystring export='excel' page='' %}" aria-label="Descargar XLS" title="Descargar XLS">
+        <i class="fa-regular fa-file-excel" aria-hidden="true"></i>
+        <span>XLS</span>
+      </a>
+      <a class="psy-export pdf" href="{% querystring export='pdf' page='' %}" aria-label="Descargar PDF" title="Descargar PDF">
+        <i class="fa-regular fa-file-pdf" aria-hidden="true"></i>
+        <span>PDF</span>
+      </a>
+      <span class="psy-list-summary">
+        {% if is_paginated %}
+          Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ paginator.count }} registros
+        {% else %}
+          Mostrando {{ table_total_count }} registro{% if table_total_count != 1 %}s{% endif %}
+        {% endif %}
+      </span>
+      <div class="psy-search-row">
+        <label class="psy-search-box">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input class="psy-control" type="search" name="q" value="{{ query }}" placeholder="{% if mostrar_columna_psicologo %}Buscar por psicologo, domicilio, telefono o ubicacion{% else %}Buscar por domicilio, telefono o ubicacion{% endif %}">
+        </label>
+        <button class="psy-search-btn" type="submit">Buscar</button>
+      </div>
+    </form>
+
+    <div class="psy-table-wrap">
+      <table class="psy-table">
+        <thead>
+          <tr>
+            {% if mostrar_columna_psicologo %}<th>Psicologo</th>{% endif %}
+            <th>Consultorio</th>
+            <th>Telefono</th>
+            <th>Ubicacion</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for oficina in oficinas %}
+            <tr>
+              {% if mostrar_columna_psicologo %}
+                <td>
+                  <div class="office-person">
+                    <div class="office-avatar">{{ oficina.id_psicologo.nombres|slice:":1"|default:"P" }}</div>
+                    <div class="office-main">
+                      <strong>{{ oficina.id_psicologo.nombres }}</strong>
+                      <span>DNI {{ oficina.id_psicologo.dni }}</span>
+                    </div>
+                  </div>
+                </td>
+              {% endif %}
+              <td>
+                <div class="psy-table-main">
+                  <span class="psy-table-avatar" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
+                  <span class="psy-table-copy">
+                    <strong>{{ oficina.domicilio }}</strong>
+                    <span>Consultorio presencial</span>
+                  </span>
+                </div>
+              </td>
+              <td><span class="psy-icon-text"><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ oficina.telefono|default:"-" }}</span></td>
+              <td>
+                <span class="psy-icon-text"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ oficina.id_localidad }}</span>
+                <span class="psy-table-muted">{{ oficina.id_provincia }} - {{ oficina.id_zona }}</span>
+              </td>
+              <td><span class="psy-state {% if oficina.id_estado.dsc_estado|upper == 'INACTIVO' %}inactive{% endif %}">{{ oficina.id_estado }}</span></td>
+              <td>
+                <div class="psy-actions">
+                  <a class="psy-action" href="{% url 'usuario:psicologo_oficina_update' oficina.pk %}">
+                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                    <span>Editar</span>
+                  </a>
+                  {% if oficina.id_estado.dsc_estado|upper == 'INACTIVO' %}
+                    <a class="psy-action success" href="{% url 'usuario:psicologo_oficina_delete' oficina.pk %}">
+                      <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+                      <span>Activar</span>
+                    </a>
+                  {% else %}
+                    <a class="psy-action danger" href="{% url 'usuario:psicologo_oficina_delete' oficina.pk %}">
+                      <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+                      <span>Inactivar</span>
+                    </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="{% if mostrar_columna_psicologo %}6{% else %}5{% endif %}" class="psy-empty">No hay consultorios cargados todavia.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+      <nav class="psy-list-pagination" aria-label="Paginacion">
+        <span>Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ paginator.count }} registros</span>
+        <div class="psy-list-pages">
+          {% if page_obj.has_previous %}
+            <a href="{% querystring page=page_obj.previous_page_number %}" aria-label="Anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+          {% else %}
+            <span class="is-disabled"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></span>
+          {% endif %}
+          <span class="current">{{ page_obj.number }}</span>
+          {% if page_obj.has_next %}
+            <a href="{% querystring page=page_obj.next_page_number %}" aria-label="Siguiente"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+          {% else %}
+            <span class="is-disabled"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </section>
+</div>
+
 <div class="office-page">
   <section class="office-hero">
     <div>
