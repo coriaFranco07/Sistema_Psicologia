@@ -127,7 +127,7 @@ AUTHENTICATION_BACKENDS = [
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "usuario:psicologo_list"
-LOGOUT_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
 
 
 CORREO_OFICIAL = env("CORREO_OFICIAL", "no-reply@menteclara.local")
@@ -145,6 +145,12 @@ def _infer_email_host(address):
     return "localhost"
 
 
+def _normalize_email_password(host, password):
+    if host == "smtp.gmail.com":
+        return "".join(password.split())
+    return password
+
+
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
     "django.core.mail.backends.smtp.EmailBackend" if PASSWORD_CORREO else "django.core.mail.backends.console.EmailBackend",
@@ -152,8 +158,8 @@ EMAIL_BACKEND = env(
 EMAIL_HOST = env("EMAIL_HOST", _infer_email_host(CORREO_OFICIAL))
 EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", CORREO_OFICIAL)
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", PASSWORD_CORREO)
+EMAIL_HOST_PASSWORD = _normalize_email_password(EMAIL_HOST, env("EMAIL_HOST_PASSWORD", PASSWORD_CORREO))
 EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true").lower() in {"1", "true", "yes", "on"}
 EMAIL_USE_SSL = env("EMAIL_USE_SSL", "false").lower() in {"1", "true", "yes", "on"}
-DEFAULT_FROM_EMAIL = CORREO_OFICIAL
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", CORREO_OFICIAL)
 SERVER_EMAIL = CORREO_OFICIAL

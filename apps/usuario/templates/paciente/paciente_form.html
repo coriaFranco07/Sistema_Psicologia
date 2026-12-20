@@ -4,7 +4,13 @@
     {% if modo_edicion %}Editar Paciente{% else %}Nuevo Paciente{% endif %}
 {% endblock %}
 
-{% block main_class %}wizard-main{% endblock %}
+{% block main_class %}wizard-main{% if public_registration %} wizard-main-public{% endif %}{% endblock %}
+
+{% block admin_chrome %}
+    {% if not public_registration %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
 
 {% block extra_styles %}
 :root {
@@ -793,12 +799,13 @@ main.wizard-main::after {
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 16px;
+    gap: 44px 24px;
+    align-items: start;
 }
 
 .field-group {
     display: grid;
-    gap: 8px;
+    gap: 14px;
 }
 
 .field-group-full {
@@ -816,7 +823,7 @@ main.wizard-main::after {
 
 .field-surface {
     position: relative;
-    padding: 8px;
+    padding: 12px;
     border-radius: 20px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 242, 232, 0.96) 100%);
     border: 1px solid rgba(15, 25, 35, 0.08);
@@ -839,8 +846,8 @@ main.wizard-main::after {
 .field-surface .app-select,
 .field-surface .app-textarea {
     width: 100%;
-    height: 54px;
-    min-height: 54px;
+    height: 64px;
+    min-height: 64px;
     line-height: 1.2;
     border: none;
     border-radius: 14px;
@@ -849,7 +856,7 @@ main.wizard-main::after {
     color: var(--wizard-ink);
     font-family: var(--wizard-sans);
     font-size: 0.98rem;
-    padding: 14px 16px;
+    padding: 15px 17px;
     appearance: none;
     -webkit-appearance: none;
 }
@@ -881,7 +888,7 @@ main.wizard-main::after {
 }
 
 .field-surface .app-textarea {
-    min-height: 120px;
+    min-height: 136px;
     resize: vertical;
 }
 
@@ -1115,7 +1122,7 @@ main.wizard-main::after {
     }
 
     .form-step-header {
-        margin-bottom: 12px;
+        margin-bottom: 28px;
     }
 
     .form-step-header h3 {
@@ -1129,11 +1136,12 @@ main.wizard-main::after {
     }
 
     .form-grid {
-        gap: 10px;
+        row-gap: 42px;
+        column-gap: 20px;
     }
 
     .field-group {
-        gap: 5px;
+        gap: 12px;
     }
 
     .field-label {
@@ -1141,29 +1149,29 @@ main.wizard-main::after {
     }
 
     .field-surface {
-        padding: 5px;
-        border-radius: 15px;
+        padding: 10px;
+        border-radius: 18px;
     }
 
     .field-surface .app-input,
     .field-surface .app-select,
     .field-surface .app-textarea {
-        height: 44px;
-        min-height: 44px;
-        padding: 10px 12px;
+        height: 60px;
+        min-height: 60px;
+        padding: 14px 16px;
         font-size: 0.9rem;
-        border-radius: 11px;
+        border-radius: 13px;
     }
 
     .field-surface .app-textarea {
-        min-height: 78px;
-        resize: none;
+        min-height: 124px;
+        resize: vertical;
     }
 
     .helptext,
     .field-errors {
         font-size: 0.72rem;
-        line-height: 1.32;
+        line-height: 1.45;
     }
 
     .password-field .app-input {
@@ -1178,8 +1186,8 @@ main.wizard-main::after {
     }
 
     .wizard-actions {
-        margin-top: 14px;
-        padding-top: 12px;
+        margin-top: 40px;
+        padding-top: 24px;
     }
 
     .wizard-actions .btn,
@@ -1262,13 +1270,473 @@ main.wizard-main::after {
         animation: none;
     }
 }
+
+body.public-registration-body {
+    background:
+        radial-gradient(circle at 18% 12%, rgba(124, 77, 255, 0.12), transparent 24%),
+        radial-gradient(circle at 82% 18%, rgba(109, 61, 240, 0.08), transparent 28%),
+        linear-gradient(180deg, #fbf9ff 0%, #f3f6fb 100%);
+}
+
+main.wizard-main-public {
+    --public-brand: #6d3df0;
+    --public-brand-deep: #3f2d83;
+    --public-ink: #18133f;
+    --public-muted: #71688f;
+    --public-line: rgba(92, 74, 140, 0.16);
+    --public-soft: #f4efff;
+    max-width: none;
+    width: 100%;
+    min-height: 100vh;
+    overflow: visible;
+}
+
+main.wizard-main-public::before,
+main.wizard-main-public::after {
+    display: none;
+}
+
+main.wizard-main-public .page-back-wrap {
+    position: absolute;
+    top: 24px;
+    left: clamp(20px, 2vw, 34px);
+    z-index: 6;
+    width: auto;
+    margin: 0;
+}
+
+main.wizard-main-public .page-back-btn {
+    min-height: 56px;
+    padding: 0 24px;
+    border-radius: 14px;
+    border-color: rgba(109, 61, 240, 0.18);
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--public-brand-deep);
+    box-shadow: 0 16px 34px rgba(47, 40, 67, 0.08);
+    font-family: var(--wizard-sans);
+    font-size: 1.02rem;
+    font-weight: 900;
+}
+
+main.wizard-main-public .page-back-btn i {
+    color: var(--public-brand);
+    font-size: 1.05rem;
+}
+
+main.wizard-main-public .wizard-hero {
+    margin: 0 0 22px;
+    min-height: 132px;
+    align-items: start;
+}
+
+main.wizard-main-public .wizard-hero-copy {
+    max-width: 980px;
+    padding: 8px 130px 0;
+}
+
+main.wizard-main-public .wizard-hero-copy h2 {
+    max-width: 920px;
+    margin: 0 auto;
+    color: var(--public-ink);
+    font-family: var(--wizard-sans);
+    font-size: clamp(2.25rem, 3vw, 3.85rem);
+    font-weight: 950;
+    line-height: 1.08;
+    letter-spacing: 0;
+}
+
+main.wizard-main-public .wizard-title-accent {
+    color: var(--public-brand);
+}
+
+main.wizard-main-public .wizard-shell {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(310px, 420px) minmax(0, 1fr);
+    gap: clamp(22px, 2.2vw, 34px);
+    align-items: stretch;
+}
+
+main.wizard-main-public .wizard-sidebar,
+main.wizard-main-public .wizard-card {
+    border: 1px solid var(--public-line);
+    border-radius: 34px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 28px 70px rgba(47, 40, 67, 0.1);
+}
+
+main.wizard-main-public .wizard-sidebar::before,
+main.wizard-main-public .wizard-card::before {
+    display: none;
+}
+
+main.wizard-main-public .wizard-sidebar {
+    position: sticky;
+    top: 24px;
+    min-height: 630px;
+    padding: 34px 30px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+main.wizard-main-public .wizard-sidebar-icon {
+    width: 56px;
+    height: 56px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: var(--public-soft);
+    color: var(--public-brand);
+    font-size: 1.35rem;
+    flex: 0 0 auto;
+}
+
+main.wizard-main-public .wizard-sidebar > p {
+    margin: 0;
+    color: #4f4969;
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1.65;
+}
+
+main.wizard-main-public .wizard-stepper {
+    margin: 4px 0 0;
+    gap: 12px;
+}
+
+main.wizard-main-public .wizard-step-indicator {
+    grid-template-columns: 44px 30px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    min-height: 84px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid transparent;
+    background: transparent;
+}
+
+main.wizard-main-public .wizard-step-indicator:not(:last-child) {
+    margin-bottom: 2px;
+}
+
+main.wizard-main-public .wizard-step-indicator.is-active {
+    border-color: rgba(109, 61, 240, 0.22);
+    border-left: 5px solid var(--public-brand);
+    background: linear-gradient(135deg, rgba(109, 61, 240, 0.12), rgba(246, 241, 255, 0.88));
+    box-shadow: 0 14px 28px rgba(109, 61, 240, 0.08);
+    transform: none;
+}
+
+main.wizard-main-public .wizard-step-index {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: #f4f1f8;
+    color: var(--public-muted);
+    font-family: var(--wizard-sans);
+    font-size: 1rem;
+    font-weight: 900;
+}
+
+main.wizard-main-public .wizard-step-indicator.is-active .wizard-step-index {
+    background: linear-gradient(135deg, #7c4dff, #4f24c7);
+    color: #fff;
+}
+
+main.wizard-main-public .wizard-step-glyph {
+    width: 30px;
+    display: inline-flex;
+    justify-content: center;
+    color: #9188aa;
+    font-size: 1.06rem;
+}
+
+main.wizard-main-public .wizard-step-indicator.is-active .wizard-step-glyph {
+    color: var(--public-brand);
+}
+
+main.wizard-main-public .wizard-step-title {
+    margin-bottom: 6px;
+    color: var(--public-ink);
+    font-size: 1.02rem;
+    font-weight: 950;
+}
+
+main.wizard-main-public .wizard-step-text {
+    color: #675f80;
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+main.wizard-main-public .wizard-card {
+    min-height: 690px;
+    padding: clamp(34px, 3vw, 54px);
+}
+
+main.wizard-main-public .wizard-progress-head {
+    margin-bottom: 14px;
+}
+
+main.wizard-main-public .wizard-progress-head strong,
+main.wizard-main-public .wizard-progress-head span {
+    color: var(--public-brand-deep);
+    font-size: 1rem;
+    font-weight: 950;
+}
+
+main.wizard-main-public .wizard-progress {
+    height: 11px;
+    margin-bottom: 42px;
+    background: #ece9f2;
+}
+
+main.wizard-main-public .wizard-progress-bar {
+    background: linear-gradient(90deg, #7c4dff 0%, #6d3df0 100%);
+}
+
+main.wizard-main-public .form-step-header {
+    margin-bottom: 36px;
+}
+
+main.wizard-main-public .form-step-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+main.wizard-main-public .form-step-icon {
+    width: 58px;
+    height: 58px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 3px solid var(--public-brand);
+    color: var(--public-brand);
+    font-size: 1.45rem;
+    flex: 0 0 auto;
+}
+
+main.wizard-main-public .form-step-chip {
+    min-height: 32px;
+    margin-bottom: 14px;
+    padding: 0 12px;
+    background: var(--public-soft);
+    color: var(--public-brand);
+    font-size: 0.84rem;
+}
+
+main.wizard-main-public .form-step-header h3 {
+    margin: 0 0 10px;
+    color: var(--public-ink);
+    font-family: var(--wizard-sans);
+    font-size: clamp(1.7rem, 1.9vw, 2.35rem);
+    font-weight: 950;
+    line-height: 1.1;
+    letter-spacing: 0;
+}
+
+main.wizard-main-public .form-step-header p {
+    color: var(--public-muted);
+    font-size: 1.02rem;
+    font-weight: 750;
+    line-height: 1.55;
+}
+
+main.wizard-main-public .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 34px;
+}
+
+main.wizard-main-public .field-group {
+    gap: 12px;
+}
+
+main.wizard-main-public .field-label {
+    color: #2e2858;
+    font-size: 0.86rem;
+    font-weight: 950;
+    letter-spacing: 0.04em;
+}
+
+main.wizard-main-public .field-surface {
+    min-height: 66px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border-color: rgba(92, 74, 140, 0.18);
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(47, 40, 67, 0.04);
+}
+
+main.wizard-main-public .field-surface:focus-within {
+    border-color: rgba(109, 61, 240, 0.45);
+    box-shadow: 0 0 0 4px rgba(109, 61, 240, 0.1);
+    transform: none;
+}
+
+main.wizard-main-public .field-icon {
+    width: 24px;
+    display: inline-flex;
+    justify-content: center;
+    color: #81779c;
+    font-size: 1.1rem;
+    flex: 0 0 auto;
+}
+
+main.wizard-main-public .field-surface .app-input,
+main.wizard-main-public .field-surface .app-select,
+main.wizard-main-public .field-surface .app-textarea {
+    height: 64px;
+    min-height: 64px;
+    flex: 1 1 auto;
+    padding: 0;
+    color: var(--public-ink);
+    font-size: 1.05rem;
+    font-weight: 750;
+}
+
+main.wizard-main-public .field-surface .app-textarea {
+    min-height: 150px;
+    padding: 18px 0;
+}
+
+main.wizard-main-public .field-group-full .field-surface {
+    align-items: flex-start;
+}
+
+main.wizard-main-public .field-group-full .field-icon {
+    padding-top: 22px;
+}
+
+main.wizard-main-public .password-field {
+    flex: 1 1 auto;
+}
+
+main.wizard-main-public .password-field .app-input {
+    padding-right: 74px;
+}
+
+main.wizard-main-public .password-toggle {
+    right: 0;
+    min-height: 34px;
+    border: 0;
+    background: transparent;
+    color: var(--public-brand);
+    box-shadow: none;
+    font-size: 0.92rem;
+}
+
+main.wizard-main-public .helptext {
+    margin-top: 0;
+    color: #6e6685;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+main.wizard-main-public .wizard-actions {
+    margin-top: 44px;
+    padding-top: 30px;
+}
+
+main.wizard-main-public .wizard-actions .btn,
+main.wizard-main-public .wizard-actions button {
+    min-height: 58px;
+    padding: 0 30px;
+    border-radius: 10px;
+    font-size: 1rem;
+    box-shadow: 0 16px 30px rgba(109, 61, 240, 0.22);
+}
+
+main.wizard-main-public .wizard-actions .btn-secondary {
+    box-shadow: none;
+}
+
+main.wizard-main-public .wizard-actions-right .btn i {
+    margin-left: 12px;
+}
+
+@media (max-width: 1180px) {
+    main.wizard-main-public .wizard-shell {
+        grid-template-columns: 1fr;
+    }
+
+    main.wizard-main-public .wizard-sidebar {
+        position: static;
+        min-height: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    main.wizard-main-public .page-back-wrap {
+        position: static;
+        width: 100%;
+        margin-bottom: 18px;
+    }
+
+    main.wizard-main-public .wizard-hero {
+        min-height: auto;
+        margin-bottom: 22px;
+    }
+
+    main.wizard-main-public .wizard-hero-copy {
+        padding: 0;
+    }
+
+    main.wizard-main-public .wizard-hero-copy h2 {
+        font-size: 2rem;
+    }
+
+    main.wizard-main-public .wizard-sidebar,
+    main.wizard-main-public .wizard-card {
+        border-radius: 24px;
+    }
+
+    main.wizard-main-public .wizard-sidebar {
+        padding: 24px 20px;
+    }
+
+    main.wizard-main-public .wizard-card {
+        min-height: auto;
+        padding: 24px 18px;
+    }
+
+    main.wizard-main-public .wizard-step-indicator {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+
+    main.wizard-main-public .wizard-step-glyph {
+        display: none;
+    }
+
+    main.wizard-main-public .form-step-title-row {
+        gap: 14px;
+    }
+
+    main.wizard-main-public .form-step-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 1.18rem;
+    }
+
+    main.wizard-main-public .form-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
 {% endblock %}
 
 {% block content %}
 <section class="wizard-hero">
     <div class="wizard-hero-copy">
         <h2>
-Crea tu perfil de paciente en una experiencia simple, clara y pensada para acompanarte desde el primer paso.
+            Crea tu perfil de paciente en una experiencia simple, clara y pensada para
+            <span class="wizard-title-accent">acompanarte</span> desde el primer paso.
         </h2>
 
     </div>
@@ -1276,6 +1744,7 @@ Crea tu perfil de paciente en una experiencia simple, clara y pensada para acomp
 
 <section class="wizard-shell">
     <aside class="wizard-sidebar">
+        <span class="wizard-sidebar-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
 
         <p>
            Este recorrido fue disenado para que puedas completar tu informacion personal, datos de contacto y contexto general de manera comoda, segura y ordenada, facilitando un mejor acompanamiento dentro de la plataforma.
@@ -1286,6 +1755,17 @@ Crea tu perfil de paciente en una experiencia simple, clara y pensada para acomp
             {% for step in form_steps %}
                 <li class="wizard-step-indicator" data-step-indicator="{{ forloop.counter0 }}">
                     <span class="wizard-step-index">{{ step.index }}</span>
+                    <span class="wizard-step-glyph" aria-hidden="true">
+                        {% if step.slug == "datos-basicos" %}
+                            <i class="fa-regular fa-user"></i>
+                        {% elif step.slug == "contacto" %}
+                            <i class="fa-regular fa-envelope"></i>
+                        {% elif step.slug == "ubicacion" %}
+                            <i class="fa-solid fa-location-dot"></i>
+                        {% else %}
+                            <i class="fa-regular fa-clipboard"></i>
+                        {% endif %}
+                    </span>
                     <div>
                         <span class="wizard-step-title">{{ step.title }}</span>
                         <span class="wizard-step-text">{{ step.description }}</span>
@@ -1344,15 +1824,67 @@ Crea tu perfil de paciente en una experiencia simple, clara y pensada para acomp
                 >
                     <div class="form-step-header">
                         <span class="form-step-chip">Paso {{ step.index }} de {{ form_steps|length }}</span>
-                        <h3>{{ step.title }}</h3>
-                        <p>{{ step.description }}</p>
+                        <div class="form-step-title-row">
+                            <span class="form-step-icon" aria-hidden="true">
+                                {% if step.slug == "datos-basicos" %}
+                                    <i class="fa-regular fa-user"></i>
+                                {% elif step.slug == "contacto" %}
+                                    <i class="fa-regular fa-envelope"></i>
+                                {% elif step.slug == "ubicacion" %}
+                                    <i class="fa-solid fa-location-dot"></i>
+                                {% else %}
+                                    <i class="fa-regular fa-clipboard"></i>
+                                {% endif %}
+                            </span>
+                            <div>
+                                <h3>{{ step.title }}</h3>
+                                <p>{{ step.description }}</p>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="form-grid">
                         {% for field in step.fields %}
                             <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
-                                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                <label class="field-label" for="{{ field.id_for_label }}">
+                                    {% if field.name == "nombres" %}
+                                        Nombre completo
+                                    {% elif field.name == "email" %}
+                                        Correo electronico
+                                    {% else %}
+                                        {{ field.label }}
+                                    {% endif %}
+                                </label>
                                 <div class="field-surface">
+                                    <span class="field-icon" aria-hidden="true">
+                                        {% if field.name == "nombres" %}
+                                            <i class="fa-regular fa-user"></i>
+                                        {% elif field.name == "email" %}
+                                            <i class="fa-regular fa-envelope"></i>
+                                        {% elif field.name == "dni" or field.name == "cuil" %}
+                                            <i class="fa-regular fa-address-card"></i>
+                                        {% elif field.name == "password1" or field.name == "password2" %}
+                                            <i class="fa-solid fa-lock"></i>
+                                        {% elif field.name == "fch_nacimiento" %}
+                                            <i class="fa-regular fa-calendar"></i>
+                                        {% elif field.name == "telefono" %}
+                                            <i class="fa-solid fa-phone"></i>
+                                        {% elif field.name == "domicilio" %}
+                                            <i class="fa-solid fa-location-dot"></i>
+                                        {% elif field.name == "id_pais" or field.name == "id_provincia" or field.name == "id_localidad" or field.name == "id_zona" %}
+                                            <i class="fa-solid fa-map-location-dot"></i>
+                                        {% elif field.name == "id_ocupacion" %}
+                                            <i class="fa-solid fa-briefcase"></i>
+                                        {% elif field.name == "id_grado_estudio" %}
+                                            <i class="fa-solid fa-graduation-cap"></i>
+                                        {% elif field.name == "foto" %}
+                                            <i class="fa-regular fa-image"></i>
+                                        {% elif field.name == "sobre_mi" %}
+                                            <i class="fa-regular fa-pen-to-square"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-circle-dot"></i>
+                                        {% endif %}
+                                    </span>
                                     {% if field.name == 'password1' or field.name == 'password2' %}
                                         <div class="password-field">
                                             {{ field }}
@@ -1390,7 +1922,7 @@ Crea tu perfil de paciente en una experiencia simple, clara y pensada para acomp
             <div class="wizard-actions">
                 <button type="button" class="btn btn-secondary" data-step-prev>Anterior</button>
                 <div class="wizard-actions-right">
-                    <button type="button" class="btn" data-step-next>Siguiente</button>
+                    <button type="button" class="btn" data-step-next>Siguiente <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                     <button type="submit" class="btn" data-step-submit>
                         {% if modo_edicion %}Guardar cambios{% else %}Finalizar{% endif %}
                     </button>

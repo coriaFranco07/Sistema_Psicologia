@@ -67,26 +67,6 @@ urlpatterns = [
         name="psicologo_oficina_delete",
     ),
     path(
-        "psicologos/metodos-pago/",
-        views.PsicologoMetodoPagoListView.as_view(),
-        name="psicologo_metodo_pago_list",
-    ),
-    path(
-        "psicologos/metodos-pago/nuevo/",
-        views.PsicologoMetodoPagoCreateView.as_view(),
-        name="psicologo_metodo_pago_create",
-    ),
-    path(
-        "psicologos/metodos-pago/<int:pk>/editar/",
-        views.PsicologoMetodoPagoUpdateView.as_view(),
-        name="psicologo_metodo_pago_update",
-    ),
-    path(
-        "psicologos/metodos-pago/<int:pk>/eliminar/",
-        views.PsicologoMetodoPagoDeleteView.as_view(),
-        name="psicologo_metodo_pago_delete",
-    ),
-    path(
         "psicologos/ramas/",
         views.PsicologoRamaListView.as_view(),
         name="psicologo_rama_list",

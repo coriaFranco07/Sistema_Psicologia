@@ -1,5 +1,4 @@
 from datetime import date
-from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import (
@@ -26,7 +25,6 @@ from apps.parametro.models import (
     
 )
 from apps.parametro.models.idioma import Idioma
-from apps.parametro.models.metodo_pago import MetodoPago
 
 
 MAX_SIZE_MB = 5
@@ -217,7 +215,6 @@ class Psicologo(UsuarioBase):
 
     def __init__(self, *args, **kwargs):
         self._pending_id_rama = kwargs.pop("id_rama", None)
-        self._pending_valor_sesion = kwargs.pop("valor_sesion", None)
         super().__init__(*args, **kwargs)
 
     @staticmethod
@@ -262,39 +259,21 @@ class Psicologo(UsuarioBase):
     def id_rama(self, value):
         self._pending_id_rama = value
 
-    @property
-    def valor_sesion(self):
-        rama_principal = self.rama_principal_rel
-        return rama_principal.valor_sesion if rama_principal else Decimal("0.00")
-
-    @valor_sesion.setter
-    def valor_sesion(self, value):
-        self._pending_valor_sesion = value
-
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
-        if self._pending_id_rama is None and self._pending_valor_sesion is None:
+        if self._pending_id_rama is None:
             return
 
         rama_relacion = self.ramas.order_by("id_psico_rama").first()
 
         rama = self._pending_id_rama
-        if rama is None and rama_relacion is not None:
-            rama = rama_relacion.id_rama
 
         if rama is None:
-            self._pending_valor_sesion = None
             return
 
         if isinstance(rama, int):
             rama = Rama.objects.get(pk=rama)
-
-        valor_sesion = self._pending_valor_sesion
-        if valor_sesion in (None, ""):
-            valor_sesion = (
-                rama_relacion.valor_sesion if rama_relacion is not None else Decimal("0.00")
-            )
 
         estado = (
             rama_relacion.id_estado
@@ -304,27 +283,23 @@ class Psicologo(UsuarioBase):
 
         if rama_relacion is None and estado is None:
             self._pending_id_rama = None
-            self._pending_valor_sesion = None
             return
 
         if rama_relacion is None:
             PsicologoRama.objects.create(
                 id_psicologo=self,
                 id_rama=rama,
-                valor_sesion=valor_sesion,
                 id_estado=estado,
             )
         else:
             rama_relacion.id_rama = rama
-            rama_relacion.valor_sesion = valor_sesion
             rama_relacion.id_estado = estado
-            rama_relacion.save(update_fields=["id_rama", "valor_sesion", "id_estado"])
+            rama_relacion.save(update_fields=["id_rama", "id_estado"])
 
         if hasattr(self, "ramas_activas"):
             delattr(self, "ramas_activas")
 
         self._pending_id_rama = None
-        self._pending_valor_sesion = None
 
 
 class PsicologoRama(models.Model):
@@ -340,13 +315,6 @@ class PsicologoRama(models.Model):
         on_delete=models.RESTRICT,
         related_name="psicologo_ramas",
         verbose_name="Rama",
-    )
-    valor_sesion = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0,
-        validators=[MinValueValidator(0)],
-        verbose_name="Valor de sesion",
     )
     id_estado = models.ForeignKey(
         Estado,
@@ -511,10 +479,6 @@ class PsicologoPendiente(EstadoSolicitudMixin, models.Model):
     @id_rama.setter
     def id_rama(self, value):
         self.set_ramas_pendientes([value] if value else [])
-
-    @property
-    def valor_sesion(self):
-        return Decimal("0.00")
 
     @property
     def ramas_descripcion(self):
@@ -927,32 +891,6 @@ def sync_psicologo_paciente_activo(*, psicologo, paciente, fecha_inicio=None):
 
     return relacion
 
-
-class PsicologoMetodoPago(models.Model):
-    
-    id_psicologo = models.ForeignKey(
-        Psicologo,
-        on_delete=models.CASCADE,
-        related_name="metodos_pago",
-        verbose_name="Psicologo",
-    )
-    
-    id_metodo_pago = models.ForeignKey(MetodoPago, on_delete=models.RESTRICT, verbose_name="Método de pago")
-
-    id_estado = models.ForeignKey(
-        Estado,
-        on_delete=models.RESTRICT,
-        related_name="psicologo_metodo_pago",
-        verbose_name="Estado",
-    )
-
-    class Meta:
-        verbose_name = "Método de pago del psicólogo"
-        verbose_name_plural = "Métodos de pago de los psicólogos"
-
-    def __str__(self):
-        return f"{self.id_psicologo.nombres} - {self.id_metodo_pago.dsc_met_pago}"
-    
 
 class PsicologoOficina(models.Model):
     id_psicologo = models.ForeignKey(

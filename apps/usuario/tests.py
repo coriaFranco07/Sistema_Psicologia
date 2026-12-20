@@ -14,7 +14,6 @@ from apps.parametro.models import (
     GradoEstudio,
     Idioma,
     Localidad,
-    MetodoPago,
     Ocupacion,
     Pais,
     Provincia,
@@ -30,7 +29,6 @@ from .models import (
     PacientePendiente,
     Psicologo,
     PsicologoIdioma,
-    PsicologoMetodoPago,
     PsicologoOficina,
     PsicologoPaciente,
     PsicologoPacientePendiente,
@@ -98,11 +96,15 @@ class UsuarioFormWizardTests(TestCase):
         self.assertContains(response, "Siguiente")
         self.assertContains(response, "La foto es opcional: podes dejarla vacia.")
 
-    def test_paciente_create_uses_multistep_layout_with_admin_panel(self):
+    def test_paciente_create_uses_public_multistep_layout_without_admin_panel(self):
         response = self.client.get(reverse("usuario:paciente_create"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "paciente/paciente_form.html")
-        self.assertContains(response, "Panel de administracion")
+        self.assertNotContains(response, "Panel de administracion")
+        self.assertContains(response, "wizard-main-public")
+        self.assertContains(response, "margin-left:0!important")
+        self.assertNotContains(response, 'class="admin-topbar', html=False)
+        self.assertNotContains(response, '<aside id="admin-sidebar"', html=False)
         self.assertNotContains(response, 'name="id_estado"', html=False)
         self.assertNotContains(response, 'name="id_ciclo_vida"', html=False)
         self.assertContains(response, "Paso 1 de")
@@ -169,10 +171,6 @@ class UsuarioAuthProtectionTests(TestCase):
             ("usuario:psicologo_oficina_create", {}),
             ("usuario:psicologo_oficina_update", {"pk": 1}),
             ("usuario:psicologo_oficina_delete", {"pk": 1}),
-            ("usuario:psicologo_metodo_pago_list", {}),
-            ("usuario:psicologo_metodo_pago_create", {}),
-            ("usuario:psicologo_metodo_pago_update", {"pk": 1}),
-            ("usuario:psicologo_metodo_pago_delete", {"pk": 1}),
             ("usuario:psicologo_rama_list", {}),
             ("usuario:psicologo_rama_create", {}),
             ("usuario:psicologo_rama_update", {"pk": 1}),
@@ -739,7 +737,6 @@ class PacientePsychologistSectionsTests(TestCase):
         PsicologoRama.objects.create(
             id_psicologo=self.psicologo_activo,
             id_rama=self.rama_secundaria,
-            valor_sesion=0,
             id_estado=self.estado_activo,
         )
 
@@ -770,7 +767,7 @@ class PacientePsychologistSectionsTests(TestCase):
         self.assertContains(response, self.idioma_es.dsc_idioma)
         self.assertContains(response, self.idioma_en.dsc_idioma)
         self.assertNotContains(response, self.psicologo_inactivo.nombres)
-        self.assertNotContains(response, "modern-table")
+        self.assertNotContains(response, 'class="modern-table"', html=False)
 
     def test_encontrar_psicologo_filters_by_query(self):
         response = self.client.get(
@@ -1265,16 +1262,15 @@ class PsicologoCreateViewTests(TestCase):
         self.assertFalse(PsicologoPendiente.objects.filter(dni=31111222).exists())
         self.assertIn("titulo", response.context["form"].errors)
 
-    def test_create_form_uses_rama_checkboxes_and_hides_valor_sesion(self):
+    def test_create_form_uses_rama_checkboxes(self):
         response = self.client.get(reverse("usuario:psicologo_create"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'type="checkbox"', html=False)
         self.assertContains(response, self.rama.dsc_rama)
         self.assertContains(response, self.rama_secundaria.dsc_rama)
-        self.assertNotContains(response, 'name="valor_sesion"', html=False)
 
-    def test_update_form_uses_rama_checkboxes_and_hides_valor_sesion(self):
+    def test_update_form_uses_rama_checkboxes(self):
         psicologo = self.create_psicologo_aprobado()
 
         response = self.client.get(reverse("usuario:psicologo_update", args=[psicologo.pk]))
@@ -1283,7 +1279,6 @@ class PsicologoCreateViewTests(TestCase):
         self.assertContains(response, 'type="checkbox"', html=False)
         self.assertContains(response, self.rama.dsc_rama)
         self.assertContains(response, self.rama_secundaria.dsc_rama)
-        self.assertNotContains(response, 'name="valor_sesion"', html=False)
 
     def test_update_psicologo_creates_new_active_rama_when_selected(self):
         psicologo = self.create_psicologo_aprobado()
@@ -1569,7 +1564,7 @@ class PsicologoOficinaListViewTests(TestCase):
         self.assertContains(response, "volvera a activar")
 
 
-class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
+class PsicologoIdiomaListViewTests(TestCase):
     def setUp(self):
         self.estado_activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
         self.estado_inactivo = Estado.objects.create(dsc_estado="INACTIVO", flg_activo=True)
@@ -1577,7 +1572,6 @@ class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
         self.estado_aprobado = Estado.objects.create(dsc_estado="APROBADO", flg_activo=True)
         self.estado_rechazado = Estado.objects.create(dsc_estado="RECHAZADO", flg_activo=True)
         self.rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
-        self.metodo_pago = MetodoPago.objects.create(dsc_met_pago="TRANSFERENCIA", flg_activo=True)
         self.idioma = Idioma.objects.create(dsc_idioma="INGLES", flg_activo=True)
 
         self.psicologo = Psicologo.objects.create(
@@ -1603,39 +1597,11 @@ class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
         self.usuario_staff.is_staff = True
         self.usuario_staff.save()
 
-        self.metodo_pago_registro = PsicologoMetodoPago.objects.create(
-            id_psicologo=self.psicologo,
-            id_metodo_pago=self.metodo_pago,
-            id_estado=self.estado_activo,
-        )
         self.idioma_registro = PsicologoIdioma.objects.create(
             id_psicologo=self.psicologo,
             id_idioma=self.idioma,
             id_estado=self.estado_activo,
         )
-
-    def test_staff_sees_psicologo_column_in_payment_list(self):
-        self.client.force_login(self.usuario_staff)
-
-        response = self.client.get(reverse("usuario:psicologo_metodo_pago_list"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context["mostrar_columna_psicologo"])
-        self.assertContains(response, 'class="pay-person"', html=False)
-        self.assertContains(response, "DNI 31111222")
-        self.assertContains(response, "TRANSFERENCIA")
-
-    def test_psicologo_does_not_see_psicologo_column_in_payment_list(self):
-        self.client.force_login(self.usuario_psicologo)
-
-        response = self.client.get(reverse("usuario:psicologo_metodo_pago_list"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.context["mostrar_columna_psicologo"])
-        self.assertNotContains(response, 'class="pay-person"', html=False)
-        self.assertNotContains(response, "DNI 31111222")
-        self.assertNotContains(response, "Laura Psicologa")
-        self.assertContains(response, "TRANSFERENCIA")
 
     def test_staff_sees_psicologo_column_in_language_list(self):
         self.client.force_login(self.usuario_staff)
@@ -1659,32 +1625,6 @@ class PsicologoMetodoPagoIdiomaListViewTests(TestCase):
         self.assertNotContains(response, "DNI 31111222")
         self.assertNotContains(response, "Laura Psicologa")
         self.assertContains(response, "INGLES")
-
-    def test_payment_delete_reactivates_inactive_record(self):
-        self.metodo_pago_registro.id_estado = self.estado_inactivo
-        self.metodo_pago_registro.save(update_fields=["id_estado"])
-        self.client.force_login(self.usuario_staff)
-
-        response = self.client.post(
-            reverse("usuario:psicologo_metodo_pago_delete", args=[self.metodo_pago_registro.pk])
-        )
-
-        self.assertRedirects(response, reverse("usuario:psicologo_metodo_pago_list"))
-        self.metodo_pago_registro.refresh_from_db()
-        self.assertEqual(self.metodo_pago_registro.id_estado, self.estado_activo)
-
-    def test_payment_confirm_delete_uses_activation_copy_for_inactive_record(self):
-        self.metodo_pago_registro.id_estado = self.estado_inactivo
-        self.metodo_pago_registro.save(update_fields=["id_estado"])
-        self.client.force_login(self.usuario_staff)
-
-        response = self.client.get(
-            reverse("usuario:psicologo_metodo_pago_delete", args=[self.metodo_pago_registro.pk])
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Activar metodo de pago")
-        self.assertContains(response, "volvera a activar")
 
     def test_language_delete_reactivates_inactive_record(self):
         self.idioma_registro.id_estado = self.estado_inactivo
@@ -2283,8 +2223,6 @@ class PsicologoRamaListViewTests(TestCase):
         self.usuario_staff.save()
 
         self.psicologo_rama = self.psicologo.ramas.get(id_rama=self.rama)
-        self.psicologo_rama.valor_sesion = "26000.00"
-        self.psicologo_rama.save(update_fields=["valor_sesion"])
 
     def test_staff_sees_psicologo_column_in_rama_list(self):
         self.client.force_login(self.usuario_staff)
@@ -2361,7 +2299,6 @@ class UsuarioListPaginationTests(TestCase):
             dsc_ciclo_vida="ADULTEZ INICIAL",
             flg_activo=True,
         )
-        self.metodo_pago = MetodoPago.objects.create(dsc_met_pago="TRANSFERENCIA", flg_activo=True)
         self.idioma = Idioma.objects.create(dsc_idioma="INGLES", flg_activo=True)
 
         self.psicologo_base = Psicologo.objects.create(
@@ -2510,18 +2447,6 @@ class UsuarioListPaginationTests(TestCase):
                 id_estado=self.estado_activo,
             )
 
-    def create_metodos_pago(self, total):
-        for index in range(total):
-            metodo = MetodoPago.objects.create(
-                dsc_met_pago=f"METODO {index:02d}",
-                flg_activo=True,
-            )
-            PsicologoMetodoPago.objects.create(
-                id_psicologo=self.psicologo_base,
-                id_metodo_pago=metodo,
-                id_estado=self.estado_activo,
-            )
-
     def create_ramas_profesionales(self, total):
         for index in range(total):
             rama = Rama.objects.create(
@@ -2531,7 +2456,6 @@ class UsuarioListPaginationTests(TestCase):
             PsicologoRama.objects.create(
                 id_psicologo=self.psicologo_base,
                 id_rama=rama,
-                valor_sesion=25000 + index,
                 id_estado=self.estado_activo,
             )
 
@@ -2560,12 +2484,10 @@ class UsuarioListPaginationTests(TestCase):
 
     def test_psicologo_related_lists_paginate_by_ten(self):
         self.create_oficinas(12)
-        self.create_metodos_pago(12)
         self.create_ramas_profesionales(12)
         self.create_idiomas(12)
 
         self.assert_paginated(reverse("usuario:psicologo_oficina_list"), "oficinas")
-        self.assert_paginated(reverse("usuario:psicologo_metodo_pago_list"), "metodos_pago")
         self.assert_paginated(reverse("usuario:psicologo_rama_list"), "ramas", second_page_count=3)
         self.assert_paginated(reverse("usuario:psicologo_idioma_list"), "idiomas")
 
@@ -2575,7 +2497,6 @@ class UsuarioListPaginationTests(TestCase):
         self.create_solicitudes(12)
         self.create_pacientes_pendientes(12)
         self.create_oficinas(12)
-        self.create_metodos_pago(12)
         self.create_ramas_profesionales(12)
         self.create_idiomas(12)
 
@@ -2584,7 +2505,6 @@ class UsuarioListPaginationTests(TestCase):
         self.assert_page_size_options(reverse("usuario:psicologo_pendiente_list"), "solicitudes", 12)
         self.assert_page_size_options(reverse("usuario:paciente_pendiente_list"), "solicitudes", 12)
         self.assert_page_size_options(reverse("usuario:psicologo_oficina_list"), "oficinas", 12)
-        self.assert_page_size_options(reverse("usuario:psicologo_metodo_pago_list"), "metodos_pago", 12)
         self.assert_page_size_options(reverse("usuario:psicologo_rama_list"), "ramas", 25)
         self.assert_page_size_options(reverse("usuario:psicologo_idioma_list"), "idiomas", 12)
 
@@ -2594,7 +2514,6 @@ class UsuarioListPaginationTests(TestCase):
         self.create_solicitudes(2)
         self.create_pacientes_pendientes(2)
         self.create_oficinas(2)
-        self.create_metodos_pago(2)
         self.create_ramas_profesionales(2)
         self.create_idiomas(2)
 
@@ -2603,6 +2522,5 @@ class UsuarioListPaginationTests(TestCase):
         self.assert_export_responses(reverse("usuario:psicologo_pendiente_list"), "Solicitud 00")
         self.assert_export_responses(reverse("usuario:paciente_pendiente_list"), "Paciente pendiente 00")
         self.assert_export_responses(reverse("usuario:psicologo_oficina_list"), "Consultorio 00")
-        self.assert_export_responses(reverse("usuario:psicologo_metodo_pago_list"), "METODO 00")
         self.assert_export_responses(reverse("usuario:psicologo_rama_list"), "RAMA 00")
         self.assert_export_responses(reverse("usuario:psicologo_idioma_list"), "IDIOMA 00")

@@ -22,7 +22,6 @@ from apps.parametro.models import (
     Zona,
 )
 from apps.parametro.models.idioma import Idioma
-from apps.parametro.models.metodo_pago import MetodoPago
 
 from .models import (
     MAX_SIZE_MB,
@@ -30,7 +29,6 @@ from .models import (
     PacientePendiente,
     Psicologo,
     PsicologoIdioma,
-    PsicologoMetodoPago,
     PsicologoOficina,
     PsicologoPaciente,
     PsicologoPacientePendiente,
@@ -307,7 +305,6 @@ class PsicologoForm(UsuarioBaseForm):
                 PsicologoRama.objects.create(
                     id_psicologo=psicologo,
                     id_rama_id=rama_id,
-                    valor_sesion=0,
                     id_estado=estado_activo,
                 )
                 continue
@@ -623,23 +620,20 @@ class PsicologoPacientePendienteForm(forms.ModelForm):
                 paciente=paciente,
                 exclude_pk=self.instance.pk or None,
             )
-            solicitud_pendiente = queryset.filter(
-                id_estado__dsc_estado__iexact=PsicologoPacientePendiente.ESTADO_PENDIENTE,
-                id_estado__flg_activo=True,
-            ).exists()
+            solicitud_bloqueante = queryset.exists()
             vinculo_activo = PsicologoPaciente.objects.filter(
                 id_psicologo=psicologo,
                 id_paciente=paciente,
                 id_estado__dsc_estado__iexact="ACTIVO",
                 id_estado__flg_activo=True,
             ).exists()
-            should_block = solicitud_pendiente or (
+            should_block = (
                 estado_codigo in PsicologoPacientePendiente.ESTADOS_BLOQUEANTES
-                and vinculo_activo
+                and (solicitud_bloqueante or vinculo_activo)
             )
             if should_block:
                 raise ValidationError(
-                    "Ya existe una solicitud pendiente o un vinculo activo registrado entre este psicologo y este paciente."
+                    "Ya existe una solicitud pendiente o aprobada registrada entre este psicologo y este paciente."
                 )
 
         return cleaned_data
@@ -727,75 +721,13 @@ class PsicologoOficinaForm(forms.ModelForm):
         return oficina
 
 
-class PsicologoMetodoPagoForm(forms.ModelForm):
-    class Meta:
-        model = PsicologoMetodoPago
-        fields = ["id_psicologo", "id_metodo_pago", "id_estado"]
-        widgets = {"id_psicologo": forms.Select(attrs={"class": "app-select"}), "id_metodo_pago": forms.Select(attrs={"class": "app-select"}), "id_estado": forms.Select(attrs={"class": "app-select"})}
-
-    def __init__(self, *args, user=None, psicologo=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.user = user
-        self.psicologo = psicologo
-        self.is_psicologo_user = bool(self.psicologo and not (self.user and (self.user.is_staff or self.user.is_superuser)))
-        self.fields["id_psicologo"].queryset = Psicologo.objects.order_by("nombres", "dni")
-        self.fields["id_metodo_pago"].queryset = MetodoPago.objects.filter(flg_activo=True).order_by("dsc_met_pago")
-        self.fields["id_estado"].queryset = Estado.objects.filter(flg_activo=True).order_by("dsc_estado")
-
-        if self.instance and self.instance.pk and self.instance.id_psicologo_id:
-            self.fields["id_psicologo"].queryset = Psicologo.objects.filter(pk=self.instance.id_psicologo_id)
-            self.fields["id_psicologo"].initial = self.instance.id_psicologo
-            self.fields["id_psicologo"].disabled = True
-        elif self.is_psicologo_user:
-            self.fields["id_psicologo"].queryset = Psicologo.objects.filter(pk=self.psicologo.pk)
-            self.fields["id_psicologo"].initial = self.psicologo
-            self.fields["id_psicologo"].disabled = True
-            self.fields["id_estado"].required = False
-            self.fields["id_estado"].widget = forms.HiddenInput()
-            self.fields["id_estado"].initial = get_estado_activo()
-
-    def clean(self):
-        cleaned_data = super().clean()
-        psicologo = self.instance.id_psicologo if self.instance and self.instance.pk and self.fields["id_psicologo"].disabled else (self.psicologo if self.fields["id_psicologo"].disabled else cleaned_data.get("id_psicologo"))
-        metodo_pago = cleaned_data.get("id_metodo_pago")
-        if psicologo and metodo_pago:
-            queryset = PsicologoMetodoPago.objects.filter(id_psicologo=psicologo, id_metodo_pago=metodo_pago)
-            if self.instance.pk:
-                queryset = queryset.exclude(pk=self.instance.pk)
-            if queryset.exists():
-                raise ValidationError("Este metodo de pago ya esta cargado para el psicologo.")
-        return cleaned_data
-
-    def save(self, commit=True):
-        metodo_pago = super().save(commit=False)
-        if self.fields["id_psicologo"].disabled:
-            if self.instance and self.instance.pk:
-                metodo_pago.id_psicologo = self.instance.id_psicologo
-            elif self.psicologo:
-                metodo_pago.id_psicologo = self.psicologo
-        if self.is_psicologo_user:
-            metodo_pago.id_estado = get_estado_activo()
-        if commit:
-            metodo_pago.save()
-            self.save_m2m()
-        return metodo_pago
-
-
 class PsicologoRamaForm(forms.ModelForm):
     class Meta:
         model = PsicologoRama
-        fields = ["id_psicologo", "id_rama", "valor_sesion", "id_estado"]
+        fields = ["id_psicologo", "id_rama", "id_estado"]
         widgets = {
             "id_psicologo": forms.Select(attrs={"class": "app-select"}),
             "id_rama": forms.Select(attrs={"class": "app-select"}),
-            "valor_sesion": forms.NumberInput(
-                attrs={
-                    "class": "app-input",
-                    "placeholder": "Valor por sesion",
-                    "step": "0.01",
-                    "min": "0",
-                }
-            ),
             "id_estado": forms.Select(attrs={"class": "app-select"}),
         }
 
@@ -810,9 +742,6 @@ class PsicologoRamaForm(forms.ModelForm):
         self.fields["id_psicologo"].queryset = Psicologo.objects.order_by("nombres", "dni")
         self.fields["id_rama"].queryset = Rama.objects.filter(flg_activo=True).order_by("dsc_rama")
         self.fields["id_estado"].queryset = Estado.objects.filter(flg_activo=True).order_by("dsc_estado")
-        self.fields["valor_sesion"].required = False
-        self.fields["valor_sesion"].initial = self.fields["valor_sesion"].initial or 0
-        self.fields["valor_sesion"].help_text = "Puedes dejarlo en 0 si todavia no quieres definir un valor."
 
         if self.instance and self.instance.pk and self.instance.id_psicologo_id:
             self.fields["id_psicologo"].queryset = Psicologo.objects.filter(
