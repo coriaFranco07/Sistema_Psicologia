@@ -28,6 +28,7 @@ from .estado import Estado
 from .grado_estudio import GradoEstudio
 from .idioma import Idioma
 from .localidad import Localidad
+from .obra_social import ObraSocial
 from .ocupacion import Ocupacion
 from .pais import Pais
 from .provincia import PaisProvincia, Provincia, ProvinciaLocalidad
@@ -43,6 +44,7 @@ __all__ = [
     "Estado",
     "GradoEstudio",
     "Idioma",
+    "ObraSocial",
     "Localidad",
     "Ocupacion",
     "Pais",

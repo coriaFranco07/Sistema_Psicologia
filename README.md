@@ -22,6 +22,7 @@ DJANGO_SECRET_KEY=cualquier-valor-largo-para-desarrollo
 ```bash
 python manage.py migrate
 python manage.py seed_estados        # crea ACTIVO / INACTIVO / PENDIENTE / APROBADO / RECHAZADO
+python manage.py seed_obras_sociales  # lista inicial de obras sociales y prepagas (editable desde el catalogo)
 python manage.py createsuperuser     # el admin es is_staff / is_superuser
 uvicorn principal.asgi:application --reload   # ASGI: necesario para el chat (/ws/chat/...)
 ```

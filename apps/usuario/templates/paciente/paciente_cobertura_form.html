@@ -1,0 +1,37 @@
+{% extends "usuario/base.html" %}
+{% block title %}Cómo pago mis sesiones{% endblock %}
+{% block back_button %}{% endblock %}
+
+{% block extra_styles %}
+.cx-page{max-width:640px;margin:0 auto}
+.cx-card{padding:26px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
+.cx-head{margin-bottom:12px}.cx-intro{margin:0 0 18px;color:#475569;line-height:1.55}
+.cx-field{display:grid;gap:6px;margin-bottom:16px}.cx-field label{font-weight:800}.cx-field small{color:#64748b}
+.cx-field ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.cx-field li label{font-weight:600}
+.cx-error{color:#be123c;font-weight:700;margin:0}
+.cx-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.cx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
+.cx-btn.light{background:#f1f5f9;color:#334155}
+{% endblock %}
+
+{% block content %}
+<div class="cx-page">
+  <div class="cx-head"><h1>Cómo pago mis sesiones</h1></div>
+  <form method="post" class="cx-card">
+    {% csrf_token %}
+    <p class="cx-intro">Esto le sirve a tu psicólogo/a para saber cómo se maneja tu cobertura. Son datos de salud: solo los ve tu psicólogo/a vinculado y la administración.</p>
+    {% for field in form %}
+      <div class="cx-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<p class="cx-error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="cx-actions">
+      <a class="cx-btn light" href="{% url 'usuario:paciente_detail' paciente.pk %}">Cancelar</a>
+      <button type="submit" class="cx-btn">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -149,6 +149,10 @@
           <span>{% if psicologo.oficinas_activas %}Sesiones virtuales y presenciales{% else %}Sesiones virtuales{% endif %}</span>
         </div>
         <div class="psy-side-note">
+          <strong>Obras sociales</strong>
+          <span>{% for obra in psicologo.coberturas.all %}{{ obra.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}Atiende de forma particular{% endfor %}{% if psicologo.acepta_reintegro %}. Da comprobante para reintegro.{% endif %}</span>
+        </div>
+        <div class="psy-side-note">
           <strong>Idiomas</strong>
           <span>{{ idiomas_activos_texto }}</span>
         </div>

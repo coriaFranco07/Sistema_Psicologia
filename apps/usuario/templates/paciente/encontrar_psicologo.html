@@ -831,9 +831,22 @@
       </select>
     </div>
 
+    <div class="fp-field">
+      <label class="fp-field-label" for="fp-obra-social">Obra social o prepaga</label>
+      <select id="fp-obra-social" class="fp-select" name="obra_social">
+        <option value="">Cualquiera</option>
+        {% for obra in obras_sociales %}
+          <option value="{{ obra.pk }}" {% if obra_social_seleccionada == obra.pk|stringformat:'s' %}selected{% endif %}>{{ obra.dsc_obra_social }}</option>
+        {% endfor %}
+      </select>
+      <label class="fp-field-label" style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:600">
+        <input type="checkbox" name="reintegro" value="1" {% if reintegro_seleccionado %}checked{% endif %}> Da comprobante para reintegro
+      </label>
+    </div>
+
     <div class="fp-toolbar-actions">
       <button class="fp-btn" type="submit">Buscar perfiles</button>
-      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada %}
+      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada or obra_social_seleccionada or reintegro_seleccionado %}
         <a class="fp-btn ghost" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Limpiar</a>
       {% endif %}
     </div>

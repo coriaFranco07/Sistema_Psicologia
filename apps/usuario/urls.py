@@ -231,6 +231,11 @@ urlpatterns = [
         name="psicologo_sobre_mi_update",
     ),
     path(
+        "pacientes/<int:pk>/cobertura/",
+        views.PacienteCoberturaUpdateView.as_view(),
+        name="paciente_cobertura_update",
+    ),
+    path(
         "pacientes/<int:pk>/sobre-mi/",
         views.PacienteSobreMiUpdateView.as_view(),
         name="paciente_sobre_mi_update",

@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.parametro.models import (
     Estado,
+    ObraSocial,
     GradoEstudio,
     Localidad,
     Ocupacion,
@@ -931,11 +932,11 @@ class PacienteSobreMiForm(forms.ModelForm):
 
 
 class PsicologoAtencionForm(forms.ModelForm):
-    """Precio base de la sesion y horario de respuesta del chat."""
+    """Precio base, horario de respuesta del chat y coberturas que acepta."""
 
     class Meta:
         model = Psicologo
-        fields = ["valor_sesion_base", "horario_respuesta"]
+        fields = ["valor_sesion_base", "horario_respuesta", "coberturas", "acepta_reintegro"]
         widgets = {
             "valor_sesion_base": forms.NumberInput(
                 attrs={"class": "app-input", "min": "0", "step": "100", "placeholder": "Ej: 30000"}
@@ -943,4 +944,48 @@ class PsicologoAtencionForm(forms.ModelForm):
             "horario_respuesta": forms.TextInput(
                 attrs={"class": "app-input", "placeholder": "Ej: Lunes a viernes de 9 a 18 h"}
             ),
+            "coberturas": forms.CheckboxSelectMultiple,
         }
+        help_texts = {
+            "coberturas": "Marca las obras sociales o prepagas en las que estas en cartilla. Si no trabajas con ninguna, dejalo vacio.",
+            "acepta_reintegro": "Tus pacientes podran pedirte el comprobante de cada sesion para gestionar el reintegro.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["coberturas"].queryset = ObraSocial.objects.filter(flg_activo=True)
+        self.fields["coberturas"].required = False
+
+
+class PacienteCoberturaForm(forms.ModelForm):
+    """Como paga sus sesiones el paciente y, si corresponde, su obra social."""
+
+    class Meta:
+        model = Paciente
+        fields = ["modalidad_pago", "id_obra_social", "nro_afiliado", "plan_cobertura", "coseguro"]
+        widgets = {
+            "modalidad_pago": forms.RadioSelect,
+            "id_obra_social": forms.Select(attrs={"class": "app-input"}),
+            "nro_afiliado": forms.TextInput(attrs={"class": "app-input", "autocomplete": "off"}),
+            "plan_cobertura": forms.TextInput(attrs={"class": "app-input", "placeholder": "Ej: 310"}),
+            "coseguro": forms.NumberInput(attrs={"class": "app-input", "min": "0", "step": "100"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["id_obra_social"].queryset = ObraSocial.objects.filter(flg_activo=True)
+        self.fields["id_obra_social"].required = False
+        self.fields["id_obra_social"].empty_label = "Seleccionar"
+
+    def clean(self):
+        cleaned = super().clean()
+        modalidad = cleaned.get("modalidad_pago")
+        if modalidad == Paciente.MODALIDAD_PARTICULAR:
+            cleaned["id_obra_social"] = None
+            cleaned["nro_afiliado"] = ""
+            cleaned["plan_cobertura"] = ""
+            cleaned["coseguro"] = None
+        elif modalidad in (Paciente.MODALIDAD_REINTEGRO, Paciente.MODALIDAD_OBRA_SOCIAL):
+            if not cleaned.get("id_obra_social"):
+                self.add_error("id_obra_social", "Elegi tu obra social o prepaga.")
+        return cleaned
