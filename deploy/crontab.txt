@@ -1,0 +1,7 @@
+# crontab -e  (usuario menteclara)
+# Libera reservas sin pagar y manda los recordatorios de turnos.
+*/10 * * * * cd /srv/menteclara/app && /srv/menteclara/venv/bin/python manage.py procesar_agenda >> /srv/menteclara/logs/agenda.log 2>&1
+# Backup diario de la base (guarda 14 dias).
+30 3 * * * pg_dump menteclara | gzip > /srv/menteclara/backups/db_$(date +\%Y\%m\%d).sql.gz && find /srv/menteclara/backups -name 'db_*.sql.gz' -mtime +14 -delete
+# Backup semanal de las fotos y titulos.
+0 4 * * 0 tar czf /srv/menteclara/backups/media_$(date +\%Y\%m\%d).tar.gz -C /srv/menteclara media && find /srv/menteclara/backups -name 'media_*.tar.gz' -mtime +30 -delete

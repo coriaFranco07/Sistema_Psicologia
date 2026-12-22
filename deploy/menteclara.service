@@ -1,0 +1,19 @@
+# /etc/systemd/system/menteclara.service
+# systemctl daemon-reload && systemctl enable --now menteclara
+[Unit]
+Description=MenteClara (Django ASGI con uvicorn)
+After=network.target postgresql.service
+
+[Service]
+User=menteclara
+Group=www-data
+WorkingDirectory=/srv/menteclara/app
+EnvironmentFile=/srv/menteclara/app/.env
+# Un solo worker: el chat usa un channel layer en memoria. Para mas workers
+# hace falta Redis (channels-redis) antes de subir este numero.
+ExecStart=/srv/menteclara/venv/bin/uvicorn principal.asgi:application --host 127.0.0.1 --port 8001 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
