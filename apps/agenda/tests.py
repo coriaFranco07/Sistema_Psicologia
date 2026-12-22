@@ -432,6 +432,16 @@ class PantallasDeAgendaTests(AgendaBaseTestCase):
         for ruta in ("agenda:horarios", "agenda:cobros", "agenda:reglas", "agenda:resumen_obras_sociales"):
             self.assertContains(response, reverse(ruta))
 
+    def test_agenda_no_tiene_submenu_y_sus_secciones_son_calendario_reglas_y_resumen(self):
+        self.client.force_login(self.user_psicologo)
+        html = self.client.get(reverse("agenda:agenda")).content.decode()
+        self.assertNotIn('class="admin-nav-group"', html)
+        subnav = html.split('class="ag-subnav"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn(reverse("agenda:reglas"), subnav)
+        self.assertIn(reverse("agenda:resumen_obras_sociales"), subnav)
+        self.assertNotIn(reverse("agenda:horarios"), subnav)
+        self.assertNotIn(reverse("agenda:cobros"), subnav)
+
     def test_paciente_no_entra_a_las_pantallas_del_psicologo(self):
         self.client.force_login(self.user_paciente)
         for ruta in ("agenda:horarios", "agenda:cobros", "agenda:reglas"):

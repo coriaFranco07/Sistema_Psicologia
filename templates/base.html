@@ -1528,24 +1528,10 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
                 </a>
-                <div class="admin-nav-group" data-admin-nav-group style="overflow:visible;flex-shrink:0">
-                    <button type="button" class="admin-nav-trigger" data-admin-section-toggle aria-expanded="false">
-                        <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Agenda</span></span>
-                        <span class="admin-nav-caret" aria-hidden="true"></span>
-                    </button>
-                    <div class="admin-nav-items">
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:agenda' %}">
-                            <span class="admin-nav-copy"><span class="admin-nav-label">Calendario</span></span>
-                        </a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:reglas' %}">
-                            <span class="admin-nav-copy"><span class="admin-nav-label">Reglas de la agenda</span></span>
-                        </a>
-                        <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:resumen_obras_sociales' %}">
-                            <span class="admin-nav-copy"><span class="admin-nav-label">Resumen de obras sociales</span></span>
-                        </a>
-                    </div>
-                </div>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:agenda' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Agenda</span></span>
+                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:horarios' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Horarios</span></span>
