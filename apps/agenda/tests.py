@@ -424,13 +424,18 @@ class PantallasDeAgendaTests(AgendaBaseTestCase):
         self.client.force_login(self.user_psicologo)
         self.assertRedirects(self.client.get(reverse("agenda:disponibilidad")), reverse("agenda:horarios"), fetch_redirect_response=False)
 
-    def test_menu_lateral_del_psicologo_tiene_los_modulos(self):
+    def test_menu_lateral_del_psicologo_es_plano_y_la_agenda_trae_sus_botones(self):
         self.client.force_login(self.user_psicologo)
         response = self.client.get(reverse("agenda:agenda"))
-        for nombre in ("Calendario", "Horarios", "Cobros", "Reglas de la agenda", "Resumen de obras sociales"):
+        # Menu lateral: Agenda, Horarios y Cobros sueltos, sin desplegable ni barra de pestañas.
+        for nombre in ("Agenda", "Horarios", "Cobros"):
             self.assertContains(response, nombre)
+        self.assertNotContains(response, "ag-subnav")
+        # Reglas y Resumen son botones dentro de la pantalla Agenda.
         for ruta in ("agenda:horarios", "agenda:cobros", "agenda:reglas", "agenda:resumen_obras_sociales"):
             self.assertContains(response, reverse(ruta))
+        self.assertContains(response, "Reglas de la agenda")
+        self.assertContains(response, "Resumen de obras sociales")
 
     def test_paciente_no_entra_a_las_pantallas_del_psicologo(self):
         self.client.force_login(self.user_paciente)
