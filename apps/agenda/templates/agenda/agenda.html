@@ -11,11 +11,13 @@
     </div>
     <div class="ag-actions">
       <a class="ag-btn" href="{% url 'agenda:turno_nuevo' %}">+ Agendar turno</a>
+      <a class="ag-btn light" href="{% url 'agenda:reglas' %}">Reglas de la agenda</a>
+      <a class="ag-btn light" href="{% url 'agenda:resumen_obras_sociales' %}">Resumen obras sociales</a>
     </div>
   </div>
 
   {% if not tiene_franjas %}
-    <div class="ag-alert info">Todavía no cargaste tus horarios de atención. Cargalos en <a href="{% url 'agenda:disponibilidad' %}">Horarios</a> para que tus pacientes puedan reservar solos.</div>
+    <div class="ag-alert info">Todavía no cargaste tus horarios de atención. Cargalos en el menú, en "Horarios", para que tus pacientes puedan reservar solos.</div>
   {% endif %}
 
   {% if a_devolver %}
