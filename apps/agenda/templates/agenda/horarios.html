@@ -1,0 +1,52 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Horarios{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  {% include "agenda/_subnav.html" with seccion="horarios" %}
+  <div class="ag-head">
+    <div>
+      <h1>Horarios</h1>
+      <p>Cargá en qué días y horarios atendés. El sistema los corta en turnos de {{ config.duracion_minutos }} minutos y tus pacientes reservan solos.</p>
+    </div>
+  </div>
+
+  <div class="ag-card">
+    <h2>Tus horarios de atención</h2>
+    {% if franjas %}
+      <table class="ag-table">
+        <thead><tr><th>Día</th><th>Horario</th><th>Modalidad</th><th></th></tr></thead>
+        <tbody>
+          {% for franja in franjas %}
+            <tr>
+              <td>{{ franja.get_dia_semana_display }}</td>
+              <td>{{ franja.hora_inicio|time:"H:i" }} a {{ franja.hora_fin|time:"H:i" }}</td>
+              <td>{{ franja.get_modalidad_display }}</td>
+              <td><form class="ag-inline" method="post" action="{% url 'agenda:franja_eliminar' franja.pk %}" onsubmit="return confirm('¿Eliminar este horario?');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Eliminar</button></form></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ag-empty">Todavía no cargaste horarios.</div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <h2>Agregar horario</h2>
+    {% for error in franja_form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+    <div class="ag-grid">
+      {% for field in franja_form %}
+        <div class="ag-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <button class="ag-btn" type="submit">+ Agregar horario</button>
+  </form>
+</div>
+{% endblock %}

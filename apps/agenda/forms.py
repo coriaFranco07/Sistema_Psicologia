@@ -10,7 +10,7 @@ from .models import MODALIDAD_CHOICES, ConfiguracionAgenda, FranjaHoraria, Turno
 
 
 class ValorSesionForm(forms.ModelForm):
-    """Precio de la sesion, editable desde Mis horarios y cobro."""
+    """Precio de la sesion, editable desde Cobros."""
 
     class Meta:
         model = Psicologo
@@ -22,7 +22,9 @@ class ValorSesionForm(forms.ModelForm):
         }
 
 
-class ConfiguracionAgendaForm(forms.ModelForm):
+class ReglasAgendaForm(forms.ModelForm):
+    """Duracion de la sesion, anticipacion, cancelacion y recordatorios."""
+
     class Meta:
         model = ConfiguracionAgenda
         fields = [
@@ -31,21 +33,23 @@ class ConfiguracionAgendaForm(forms.ModelForm):
             "dias_a_futuro",
             "cancelacion_horas",
             "recordatorio_horas",
-            "modo_cobro",
-            "porcentaje_sena",
         ]
         widgets = {
             name: forms.NumberInput(attrs={"class": "app-input", "min": "0"})
-            for name in (
-                "duracion_minutos",
-                "anticipacion_horas",
-                "dias_a_futuro",
-                "cancelacion_horas",
-                "recordatorio_horas",
-                "porcentaje_sena",
-            )
+            for name in fields
         }
-        widgets["modo_cobro"] = forms.Select(attrs={"class": "app-select"})
+
+
+class CobroForm(forms.ModelForm):
+    """Si se cobra online al reservar (sena o total) y que porcentaje."""
+
+    class Meta:
+        model = ConfiguracionAgenda
+        fields = ["modo_cobro", "porcentaje_sena"]
+        widgets = {
+            "modo_cobro": forms.Select(attrs={"class": "app-select"}),
+            "porcentaje_sena": forms.NumberInput(attrs={"class": "app-input", "min": "1", "max": "100"}),
+        }
 
     def clean(self):
         cleaned = super().clean()
@@ -54,7 +58,7 @@ class ConfiguracionAgendaForm(forms.ModelForm):
             if not self.instance.mp_conectado:
                 self.add_error("modo_cobro", "Para cobrar online primero conectá tu cuenta de Mercado Pago.")
             elif not self.instance.psicologo.valor_sesion_base:
-                self.add_error("modo_cobro", "Cargá el precio de tu sesión (en tu perfil, Precio y horario) para poder cobrar online.")
+                self.add_error("modo_cobro", "Cargá el valor de tu sesión (más arriba, en esta misma pantalla) para poder cobrar online.")
         return cleaned
 
 

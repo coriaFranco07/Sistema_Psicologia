@@ -347,9 +347,8 @@ class MercadoPagoTests(AgendaBaseTestCase):
     def test_no_se_puede_cobrar_online_sin_conectar_mercado_pago(self):
         self.client.force_login(self.user_psicologo)
         response = self.client.post(
-            reverse("agenda:disponibilidad"),
-            {"accion": "config", "duracion_minutos": 50, "anticipacion_horas": 12, "dias_a_futuro": 30,
-             "cancelacion_horas": 24, "recordatorio_horas": 24, "modo_cobro": "SENA", "porcentaje_sena": 50},
+            reverse("agenda:cobros"),
+            {"accion": "cobro", "modo_cobro": "SENA", "porcentaje_sena": 50},
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "primero conectá tu cuenta de Mercado Pago")
@@ -362,7 +361,7 @@ class MercadoPagoTests(AgendaBaseTestCase):
         state = self.client.session["mp_oauth_state"]
 
         bad = self.client.get(reverse("agenda:mp_callback"), {"code": "abc", "state": "otro"})
-        self.assertRedirects(bad, reverse("agenda:disponibilidad"), fetch_redirect_response=False)
+        self.assertRedirects(bad, reverse("agenda:cobros"), fetch_redirect_response=False)
         self.assertFalse(ConfiguracionAgenda.para(self.psicologo).mp_conectado)
 
         self.client.post(reverse("agenda:mp_conectar"))
@@ -396,9 +395,44 @@ class ValorSesionDesdeDisponibilidadTests(TestCase):
         )
         user = get_user_model().objects.create_user("31000001", "valor@example.com", "ClaveSegura123")
         self.client.force_login(user)
-        url = reverse("agenda:disponibilidad")
+        url = reverse("agenda:cobros")
         self.assertContains(self.client.get(url), "Valor de tu sesión")
         response = self.client.post(url, {"accion": "valor", "valor_sesion_base": "28000"})
         self.assertRedirects(response, url, fetch_redirect_response=False)
         psicologo.refresh_from_db()
         self.assertEqual(psicologo.valor_sesion_base, 28000)
+
+
+class PantallasDeAgendaTests(AgendaBaseTestCase):
+    def test_reglas_de_la_agenda_se_guardan(self):
+        self.client.force_login(self.user_psicologo)
+        url = reverse("agenda:reglas")
+        response = self.client.post(url, {"duracion_minutos": 45, "anticipacion_horas": 6, "dias_a_futuro": 60,
+                                          "cancelacion_horas": 12, "recordatorio_horas": 48})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        config = ConfiguracionAgenda.para(self.psicologo)
+        self.assertEqual((config.duracion_minutos, config.dias_a_futuro, config.recordatorio_horas), (45, 60, 48))
+
+    def test_horarios_agrega_una_franja(self):
+        self.client.force_login(self.user_psicologo)
+        url = reverse("agenda:horarios")
+        response = self.client.post(url, {"dia_semana": 2, "hora_inicio": "15:00", "hora_fin": "18:00", "modalidad": "VIRTUAL"})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        self.assertTrue(FranjaHoraria.objects.filter(psicologo=self.psicologo, dia_semana=2).exists())
+
+    def test_direccion_vieja_lleva_a_horarios(self):
+        self.client.force_login(self.user_psicologo)
+        self.assertRedirects(self.client.get(reverse("agenda:disponibilidad")), reverse("agenda:horarios"), fetch_redirect_response=False)
+
+    def test_menu_lateral_del_psicologo_tiene_los_modulos(self):
+        self.client.force_login(self.user_psicologo)
+        response = self.client.get(reverse("agenda:agenda"))
+        for nombre in ("Calendario", "Horarios", "Cobros", "Reglas de la agenda", "Resumen de obras sociales"):
+            self.assertContains(response, nombre)
+        for ruta in ("agenda:horarios", "agenda:cobros", "agenda:reglas", "agenda:resumen_obras_sociales"):
+            self.assertContains(response, reverse(ruta))
+
+    def test_paciente_no_entra_a_las_pantallas_del_psicologo(self):
+        self.client.force_login(self.user_paciente)
+        for ruta in ("agenda:horarios", "agenda:cobros", "agenda:reglas"):
+            self.assertEqual(self.client.get(reverse(ruta)).status_code, 403)

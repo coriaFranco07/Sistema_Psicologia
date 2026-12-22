@@ -4,6 +4,7 @@
 
 {% block content %}
 <div class="ag-page">
+  {% include "agenda/_subnav.html" with seccion="resumen" %}
   <div class="ag-head">
     <div>
       <h1>Resumen de obras sociales · {{ mes|date:"F Y" }}</h1>
