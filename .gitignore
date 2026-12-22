@@ -4,3 +4,7 @@ __pycache__/
 db.sqlite3
 .env
 media/
+
+# Documentación y contexto local de Claude
+CLAUDE/
+CLAUDE.md
