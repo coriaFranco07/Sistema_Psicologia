@@ -4,9 +4,22 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from apps.usuario.models import PsicologoPaciente
+from apps.usuario.models import Psicologo, PsicologoPaciente
 
 from .models import MODALIDAD_CHOICES, ConfiguracionAgenda, FranjaHoraria, Turno
+
+
+class ValorSesionForm(forms.ModelForm):
+    """Precio de la sesion, editable desde Mis horarios y cobro."""
+
+    class Meta:
+        model = Psicologo
+        fields = ["valor_sesion_base"]
+        widgets = {
+            "valor_sesion_base": forms.NumberInput(
+                attrs={"class": "app-input", "min": "0", "step": "100", "placeholder": "Ej: 30000"}
+            )
+        }
 
 
 class ConfiguracionAgendaForm(forms.ModelForm):

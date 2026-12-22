@@ -380,3 +380,25 @@ class MercadoPagoTests(AgendaBaseTestCase):
         self.assertNotEqual(cifrado, "secreto")
         self.assertEqual(crypto.decrypt(cifrado), "secreto")
         self.assertEqual(crypto.decrypt("basura"), "")
+
+
+class ValorSesionDesdeDisponibilidadTests(TestCase):
+    def test_psicologo_carga_el_valor_desde_mis_horarios_y_cobro(self):
+        from datetime import date as _date
+
+        from apps.parametro.models import Estado, Rama
+
+        activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
+        psicologo = Psicologo.objects.create(
+            nombres="Valor Test", email="valor@example.com", dni=31000001, cuil=20310000019,
+            fch_nacimiento=_date(1988, 1, 1), id_estado=activo, id_rama=rama, titulo="x.pdf",
+        )
+        user = get_user_model().objects.create_user("31000001", "valor@example.com", "ClaveSegura123")
+        self.client.force_login(user)
+        url = reverse("agenda:disponibilidad")
+        self.assertContains(self.client.get(url), "Valor de tu sesión")
+        response = self.client.post(url, {"accion": "valor", "valor_sesion_base": "28000"})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        psicologo.refresh_from_db()
+        self.assertEqual(psicologo.valor_sesion_base, 28000)

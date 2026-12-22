@@ -23,7 +23,13 @@ from apps.usuario.views import PacienteRequiredMixin
 
 from . import mercadopago as mp
 from . import services
-from .forms import ConfiguracionAgendaForm, FranjaHorariaForm, PagoExternoForm, TurnoPsicologoForm
+from .forms import (
+    ConfiguracionAgendaForm,
+    FranjaHorariaForm,
+    PagoExternoForm,
+    TurnoPsicologoForm,
+    ValorSesionForm,
+)
 from .models import ConfiguracionAgenda, FranjaHoraria, Turno
 
 logger = logging.getLogger(__name__)
@@ -95,7 +101,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
 class DisponibilidadView(PsicologoActivoRequiredMixin, View):
     template_name = "agenda/disponibilidad.html"
 
-    def _render(self, request, config_form, franja_form):
+    def _render(self, request, config_form, franja_form, valor_form=None):
         psicologo = self.get_psicologo()
         return render(
             request,
@@ -107,6 +113,7 @@ class DisponibilidadView(PsicologoActivoRequiredMixin, View):
                 "franja_form": franja_form,
                 "franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True),
                 "mp_configurado": mp.esta_configurado(),
+                "valor_form": valor_form or ValorSesionForm(instance=psicologo),
             },
         )
 
@@ -120,6 +127,13 @@ class DisponibilidadView(PsicologoActivoRequiredMixin, View):
         config = ConfiguracionAgenda.para(psicologo)
         config_form = ConfiguracionAgendaForm(instance=config)
         franja_form = FranjaHorariaForm(psicologo=psicologo)
+        if request.POST.get("accion") == "valor":
+            valor_form = ValorSesionForm(request.POST, instance=psicologo)
+            if valor_form.is_valid():
+                valor_form.save()
+                messages.success(request, "Valor de la sesión guardado.")
+                return redirect("agenda:disponibilidad")
+            return self._render(request, config_form, franja_form, valor_form)
         if request.POST.get("accion") == "franja":
             franja_form = FranjaHorariaForm(request.POST, psicologo=psicologo)
             if franja_form.is_valid():

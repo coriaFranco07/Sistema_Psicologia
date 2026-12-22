@@ -12,6 +12,19 @@
     <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver a mi agenda</a>
   </div>
 
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="valor">
+    <h2>Valor de tu sesión</h2>
+    <p style="color:#475569;margin-top:0">Es lo que se muestra en tu perfil y lo que se cobra a los pacientes particulares. Si un paciente va por obra social, se usa el coseguro que cargues en su cobertura.</p>
+    <div class="ag-field">
+      <label for="{{ valor_form.valor_sesion_base.id_for_label }}">{{ valor_form.valor_sesion_base.label }} ($)</label>
+      {{ valor_form.valor_sesion_base }}
+      {% for error in valor_form.valor_sesion_base.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+    </div>
+    <button class="ag-btn" type="submit">Guardar valor</button>
+  </form>
+
   <div class="ag-card">
     <h2>Horarios de atención</h2>
     {% if franjas %}
@@ -76,7 +89,7 @@
         </div>
       {% endfor %}
     </div>
-    {% if not psicologo.valor_sesion_base %}<p class="ag-alert">Todavía no cargaste el precio de tu sesión: hacelo en tu perfil, en "Precio y horario".</p>{% endif %}
+    {% if not psicologo.valor_sesion_base %}<p class="ag-alert">Todavía no cargaste el valor de tu sesión: cargalo arriba, en "Valor de tu sesión".</p>{% endif %}
     <button class="ag-btn" type="submit">Guardar reglas</button>
   </form>
 </div>
