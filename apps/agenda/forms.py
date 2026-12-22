@@ -47,6 +47,18 @@ class ConfiguracionAgendaForm(forms.ModelForm):
         }
         widgets["modo_cobro"] = forms.Select(attrs={"class": "app-select"})
 
+    CAMPOS_COBRO = ("modo_cobro", "porcentaje_sena")
+
+    def __init__(self, *args, seccion=None, **kwargs):
+        """seccion='cobros' deja solo los campos de cobro; 'reglas', el resto; None, todos."""
+        super().__init__(*args, **kwargs)
+        if seccion == "cobros":
+            for name in [n for n in self.fields if n not in self.CAMPOS_COBRO]:
+                del self.fields[name]
+        elif seccion == "reglas":
+            for name in self.CAMPOS_COBRO:
+                self.fields.pop(name, None)
+
     def clean(self):
         cleaned = super().clean()
         modo = cleaned.get("modo_cobro")
@@ -54,7 +66,7 @@ class ConfiguracionAgendaForm(forms.ModelForm):
             if not self.instance.mp_conectado:
                 self.add_error("modo_cobro", "Para cobrar online primero conectá tu cuenta de Mercado Pago.")
             elif not self.instance.psicologo.valor_sesion_base:
-                self.add_error("modo_cobro", "Cargá el precio de tu sesión (en tu perfil, Precio y horario) para poder cobrar online.")
+                self.add_error("modo_cobro", "Cargá el valor de tu sesión (arriba, en Cobros) para poder cobrar online.")
         return cleaned
 
 

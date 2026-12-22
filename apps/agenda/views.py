@@ -98,16 +98,28 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
         return context
 
 
-class DisponibilidadView(PsicologoActivoRequiredMixin, View):
-    template_name = "agenda/disponibilidad.html"
+SECCIONES_AGENDA = {
+    "horarios": "agenda:disponibilidad",
+    "cobros": "agenda:cobros",
+    "reglas": "agenda:reglas",
+}
+SECCION_POR_ACCION = {"franja": "horarios", "valor": "cobros", "cobro": "cobros", "config": "reglas"}
 
-    def _render(self, request, config_form, franja_form, valor_form=None):
+
+class DisponibilidadView(PsicologoActivoRequiredMixin, View):
+    """Horarios, Cobros y Reglas de la agenda: tres pantallas del menu sobre la misma logica."""
+
+    template_name = "agenda/disponibilidad.html"
+    seccion = "horarios"
+
+    def _render(self, request, config_form, franja_form, valor_form=None, seccion=None):
         psicologo = self.get_psicologo()
         return render(
             request,
             self.template_name,
             {
                 "psicologo": psicologo,
+                "seccion": seccion or self.seccion,
                 "config": config_form.instance,
                 "config_form": config_form,
                 "franja_form": franja_form,
@@ -120,33 +132,54 @@ class DisponibilidadView(PsicologoActivoRequiredMixin, View):
     def get(self, request):
         psicologo = self.get_psicologo()
         config = ConfiguracionAgenda.para(psicologo)
-        return self._render(request, ConfiguracionAgendaForm(instance=config), FranjaHorariaForm(psicologo=psicologo))
+        return self._render(
+            request,
+            ConfiguracionAgendaForm(instance=config, seccion=self.seccion),
+            FranjaHorariaForm(psicologo=psicologo),
+        )
 
     def post(self, request):
         psicologo = self.get_psicologo()
         config = ConfiguracionAgenda.para(psicologo)
-        config_form = ConfiguracionAgendaForm(instance=config)
+        config_form = ConfiguracionAgendaForm(instance=config, seccion=self.seccion)
         franja_form = FranjaHorariaForm(psicologo=psicologo)
-        if request.POST.get("accion") == "valor":
+        valor_form = None
+        accion = request.POST.get("accion")
+        seccion = SECCION_POR_ACCION.get(accion, "reglas")
+        if accion == "valor":
             valor_form = ValorSesionForm(request.POST, instance=psicologo)
             if valor_form.is_valid():
                 valor_form.save()
                 messages.success(request, "Valor de la sesión guardado.")
-                return redirect("agenda:disponibilidad")
-            return self._render(request, config_form, franja_form, valor_form)
-        if request.POST.get("accion") == "franja":
+                return redirect(SECCIONES_AGENDA[seccion])
+        elif accion == "franja":
             franja_form = FranjaHorariaForm(request.POST, psicologo=psicologo)
             if franja_form.is_valid():
                 franja_form.save()
                 messages.success(request, "Horario agregado.")
-                return redirect("agenda:disponibilidad")
+                return redirect(SECCIONES_AGENDA[seccion])
         else:
-            config_form = ConfiguracionAgendaForm(request.POST, instance=config)
+            # "cobro" y "config" guardan la configuracion; cada pantalla trae solo sus campos.
+            if accion == "cobro":
+                subset = "cobros"
+            elif "modo_cobro" in request.POST:
+                subset = None
+            else:
+                subset = "reglas"
+            config_form = ConfiguracionAgendaForm(request.POST, instance=config, seccion=subset)
             if config_form.is_valid():
                 config_form.save()
                 messages.success(request, "Configuración guardada.")
-                return redirect("agenda:disponibilidad")
-        return self._render(request, config_form, franja_form)
+                return redirect(SECCIONES_AGENDA[seccion])
+        return self._render(request, config_form, franja_form, valor_form, seccion)
+
+
+class CobrosView(DisponibilidadView):
+    seccion = "cobros"
+
+
+class ReglasAgendaView(DisponibilidadView):
+    seccion = "reglas"
 
 
 class FranjaEliminarView(PsicologoActivoRequiredMixin, View):
@@ -358,7 +391,7 @@ class MercadoPagoConectarView(PsicologoActivoRequiredMixin, View):
     def post(self, request):
         if not mp.esta_configurado():
             messages.error(request, "Mercado Pago todavía no está habilitado en el sistema.")
-            return redirect("agenda:disponibilidad")
+            return redirect("agenda:cobros")
         state = secrets.token_urlsafe(24)
         request.session["mp_oauth_state"] = state
         return redirect(mp.url_autorizacion(state=state, redirect_uri=_mp_redirect_uri()))
@@ -370,7 +403,7 @@ class MercadoPagoCallbackView(PsicologoActivoRequiredMixin, View):
         code = request.GET.get("code", "")
         if not code or not state_esperado or request.GET.get("state") != state_esperado:
             messages.error(request, "No se pudo conectar Mercado Pago. Probá de nuevo.")
-            return redirect("agenda:disponibilidad")
+            return redirect("agenda:cobros")
         try:
             data = mp.canjear_codigo(code=code, redirect_uri=_mp_redirect_uri())
             config = ConfiguracionAgenda.para(self.get_psicologo())
@@ -383,9 +416,9 @@ class MercadoPagoCallbackView(PsicologoActivoRequiredMixin, View):
             config.save()
         except (mp.MercadoPagoError, KeyError):
             messages.error(request, "Mercado Pago no confirmó la conexión. Probá de nuevo en unos minutos.")
-            return redirect("agenda:disponibilidad")
+            return redirect("agenda:cobros")
         messages.success(request, "¡Listo! Tu Mercado Pago quedó conectado. Ahora podés elegir cobrar una seña.")
-        return redirect("agenda:disponibilidad")
+        return redirect("agenda:cobros")
 
 
 class MercadoPagoDesconectarView(PsicologoActivoRequiredMixin, View):
@@ -394,7 +427,7 @@ class MercadoPagoDesconectarView(PsicologoActivoRequiredMixin, View):
         config.desconectar_mp()
         config.save()
         messages.success(request, "Desconectaste Mercado Pago. Los turnos nuevos ya no se cobran online.")
-        return redirect("agenda:disponibilidad")
+        return redirect("agenda:cobros")
 
 
 # =========================================================================

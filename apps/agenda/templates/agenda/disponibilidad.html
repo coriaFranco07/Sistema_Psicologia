@@ -1,17 +1,26 @@
 {% extends "usuario/base_simple.html" %}
-{% block title %}Mis horarios y cobro{% endblock %}
+{% block title %}{% if seccion == "cobros" %}Cobros{% elif seccion == "reglas" %}Reglas de la agenda{% else %}Horarios{% endif %}{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
 
 {% block content %}
 <div class="ag-page">
   <div class="ag-head">
     <div>
-      <h1>Mis horarios y cobro</h1>
-      <p>Cargá en qué días y horarios atendés. El sistema los corta en turnos según la duración de tu sesión y tus pacientes reservan solos.</p>
+      {% if seccion == "cobros" %}
+        <h1>Cobros</h1>
+        <p>El valor de tu sesión y cómo querés cobrar: en el consultorio o online con Mercado Pago, directo a tu cuenta.</p>
+      {% elif seccion == "reglas" %}
+        <h1>Reglas de la agenda</h1>
+        <p>Duración de la sesión, anticipación mínima para reservar, hasta cuándo se puede cancelar y cuándo se manda el recordatorio.</p>
+      {% else %}
+        <h1>Horarios</h1>
+        <p>Cargá en qué días y horarios atendés. El sistema los corta en turnos según la duración de tu sesión y tus pacientes reservan solos.</p>
+      {% endif %}
     </div>
     <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver a mi agenda</a>
   </div>
 
+  {% if seccion == "cobros" %}
   <form method="post" class="ag-card">
     {% csrf_token %}
     <input type="hidden" name="accion" value="valor">
@@ -25,6 +34,53 @@
     <button class="ag-btn" type="submit">Guardar valor</button>
   </form>
 
+  <div class="ag-card">
+    <h2>Mercado Pago</h2>
+    {% if config.mp_conectado %}
+      <p>Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>
+      <form method="post" action="{% url 'agenda:mp_desconectar' %}" onsubmit="return confirm('¿Desconectar Mercado Pago? Se deja de cobrar online.');">{% csrf_token %}<button class="ag-btn light" type="submit">Desconectar</button></form>
+    {% elif mp_configurado %}
+      <p>Conectá tu cuenta para cobrar una seña o la sesión al reservar. La plata va directo a tu cuenta; nosotros no la tocamos.</p>
+      <form method="post" action="{% url 'agenda:mp_conectar' %}">{% csrf_token %}<button class="ag-btn" type="submit">Conectar Mercado Pago</button></form>
+    {% else %}
+      <div class="ag-alert info">El cobro con Mercado Pago todavía no está habilitado en el sistema. Mientras tanto podés registrar a mano los pagos en tu agenda.</div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="cobro">
+    <h2>Cómo cobrás</h2>
+    <div class="ag-grid">
+      {% for field in config_form %}
+        <div class="ag-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <button class="ag-btn" type="submit">Guardar cobro</button>
+  </form>
+  {% elif seccion == "reglas" %}
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="config">
+    <h2>Reglas de la agenda</h2>
+    <div class="ag-grid">
+      {% for field in config_form %}
+        <div class="ag-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <button class="ag-btn" type="submit">Guardar reglas</button>
+  </form>
+  {% else %}
   <div class="ag-card">
     <h2>Horarios de atención</h2>
     {% if franjas %}
@@ -62,35 +118,6 @@
     </form>
   </div>
 
-  <div class="ag-card">
-    <h2>Mercado Pago</h2>
-    {% if config.mp_conectado %}
-      <p>Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>
-      <form method="post" action="{% url 'agenda:mp_desconectar' %}" onsubmit="return confirm('¿Desconectar Mercado Pago? Se deja de cobrar online.');">{% csrf_token %}<button class="ag-btn light" type="submit">Desconectar</button></form>
-    {% elif mp_configurado %}
-      <p>Conectá tu cuenta para cobrar una seña o la sesión al reservar. La plata va directo a tu cuenta; nosotros no la tocamos.</p>
-      <form method="post" action="{% url 'agenda:mp_conectar' %}">{% csrf_token %}<button class="ag-btn" type="submit">Conectar Mercado Pago</button></form>
-    {% else %}
-      <div class="ag-alert info">El cobro con Mercado Pago todavía no está habilitado en el sistema. Mientras tanto podés registrar a mano los pagos en tu agenda.</div>
-    {% endif %}
-  </div>
-
-  <form method="post" class="ag-card">
-    {% csrf_token %}
-    <input type="hidden" name="accion" value="config">
-    <h2>Reglas de la agenda</h2>
-    <div class="ag-grid">
-      {% for field in config_form %}
-        <div class="ag-field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
-        </div>
-      {% endfor %}
-    </div>
-    {% if not psicologo.valor_sesion_base %}<p class="ag-alert">Todavía no cargaste el valor de tu sesión: cargalo arriba, en "Valor de tu sesión".</p>{% endif %}
-    <button class="ag-btn" type="submit">Guardar reglas</button>
-  </form>
+  {% endif %}
 </div>
 {% endblock %}

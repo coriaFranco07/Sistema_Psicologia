@@ -8,6 +8,8 @@ urlpatterns = [
     # Psicologo
     path("", views.AgendaView.as_view(), name="agenda"),
     path("disponibilidad/", views.DisponibilidadView.as_view(), name="disponibilidad"),
+    path("cobros/", views.CobrosView.as_view(), name="cobros"),
+    path("reglas/", views.ReglasAgendaView.as_view(), name="reglas"),
     path("disponibilidad/<int:pk>/eliminar/", views.FranjaEliminarView.as_view(), name="franja_eliminar"),
     path("turnos/nuevo/", views.TurnoNuevoPsicologoView.as_view(), name="turno_nuevo"),
     path("turnos/<int:pk>/cancelar/", views.TurnoCancelarPsicologoView.as_view(), name="turno_cancelar"),

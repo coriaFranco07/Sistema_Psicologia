@@ -362,7 +362,7 @@ class MercadoPagoTests(AgendaBaseTestCase):
         state = self.client.session["mp_oauth_state"]
 
         bad = self.client.get(reverse("agenda:mp_callback"), {"code": "abc", "state": "otro"})
-        self.assertRedirects(bad, reverse("agenda:disponibilidad"), fetch_redirect_response=False)
+        self.assertRedirects(bad, reverse("agenda:cobros"), fetch_redirect_response=False)
         self.assertFalse(ConfiguracionAgenda.para(self.psicologo).mp_conectado)
 
         self.client.post(reverse("agenda:mp_conectar"))
@@ -383,7 +383,7 @@ class MercadoPagoTests(AgendaBaseTestCase):
 
 
 class ValorSesionDesdeDisponibilidadTests(TestCase):
-    def test_psicologo_carga_el_valor_desde_mis_horarios_y_cobro(self):
+    def test_psicologo_carga_el_valor_desde_cobros(self):
         from datetime import date as _date
 
         from apps.parametro.models import Estado, Rama
@@ -396,9 +396,39 @@ class ValorSesionDesdeDisponibilidadTests(TestCase):
         )
         user = get_user_model().objects.create_user("31000001", "valor@example.com", "ClaveSegura123")
         self.client.force_login(user)
-        url = reverse("agenda:disponibilidad")
+        url = reverse("agenda:cobros")
         self.assertContains(self.client.get(url), "Valor de tu sesión")
         response = self.client.post(url, {"accion": "valor", "valor_sesion_base": "28000"})
         self.assertRedirects(response, url, fetch_redirect_response=False)
         psicologo.refresh_from_db()
         self.assertEqual(psicologo.valor_sesion_base, 28000)
+
+
+class SeccionesDeAgendaTests(TestCase):
+    def test_horarios_cobros_y_reglas_son_pantallas_separadas(self):
+        from apps.parametro.models import Estado, Rama
+
+        activo = Estado.objects.create(dsc_estado="ACTIVO", flg_activo=True)
+        rama = Rama.objects.create(dsc_rama="CLINICA", flg_activo=True)
+        Psicologo.objects.create(
+            nombres="Sec Test", email="sec@example.com", dni=32000001, cuil=20320000019,
+            fch_nacimiento=date(1988, 1, 1), id_estado=activo, id_rama=rama, titulo="x.pdf",
+        )
+        user = get_user_model().objects.create_user("32000001", "sec@example.com", "ClaveSegura123")
+        self.client.force_login(user)
+        horarios = self.client.get(reverse("agenda:disponibilidad"))
+        self.assertContains(horarios, "Agregar horario")
+        self.assertNotContains(horarios, "Valor de tu sesión")
+        cobros = self.client.get(reverse("agenda:cobros"))
+        self.assertContains(cobros, "Valor de tu sesión")
+        self.assertContains(cobros, "Mercado Pago")
+        self.assertNotContains(cobros, "Agregar horario")
+        reglas = self.client.get(reverse("agenda:reglas"))
+        self.assertContains(reglas, "Guardar reglas")
+        self.assertNotContains(reglas, "Cobro al reservar")
+        # guardar solo reglas no pisa el cobro
+        response = self.client.post(reverse("agenda:reglas"), {
+            "accion": "config", "duracion_minutos": 45, "anticipacion_horas": 12,
+            "dias_a_futuro": 30, "cancelacion_horas": 24, "recordatorio_horas": 24,
+        })
+        self.assertRedirects(response, reverse("agenda:reglas"), fetch_redirect_response=False)
