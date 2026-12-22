@@ -2330,21 +2330,29 @@ class UsuarioListPaginationTests(TestCase):
         self.assertTrue(response.context["is_paginated"])
         self.assertEqual(response.context["paginator"].per_page, 10)
         self.assertEqual(len(response.context[context_name]), 10)
-        self.assertContains(response, "Pagina 1 de 2")
+        self.assert_contains_any(response, "Pagina 1 de 2", "Mostrando 1 a 10 de")
 
         response_page_2 = self.client.get(url, {"page": 2})
 
         self.assertEqual(response_page_2.status_code, 200)
         self.assertEqual(response_page_2.context["page_obj"].number, 2)
         self.assertEqual(len(response_page_2.context[context_name]), second_page_count)
-        self.assertContains(response_page_2, "Pagina 2 de 2")
+        self.assert_contains_any(response_page_2, "Pagina 2 de 2", "Mostrando 11 a ")
+
+    def assert_contains_any(self, response, *textos):
+        contenido = response.content.decode("utf-8")
+        self.assertTrue(
+            any(texto in contenido for texto in textos),
+            f"No se encontro ninguno de {textos} en {response.request['PATH_INFO']}",
+        )
 
     def assert_page_size_options(self, url, context_name, total_count):
         response_five = self.client.get(url, {"per_page": 5})
         self.assertEqual(response_five.status_code, 200)
         self.assertEqual(response_five.context["paginator"].per_page, 5)
         self.assertEqual(len(response_five.context[context_name]), 5)
-        self.assertContains(response_five, "Excel")
+        # El rediseno muestra "XLS"; las pantallas viejas, "Excel".
+        self.assert_contains_any(response_five, "Excel", "XLS")
         self.assertContains(response_five, "PDF")
 
         response_all = self.client.get(url, {"per_page": "all"})

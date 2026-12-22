@@ -95,6 +95,7 @@ INSTALLED_APPS = [
     "apps.usuario.apps.UsuarioConfig",
     "apps.datos_personales.apps.DatosPersonalesConfig",
     "apps.chat.apps.ChatConfig",
+    "apps.agenda.apps.AgendaConfig",
 ]
 
 MIDDLEWARE = [
@@ -186,7 +187,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(env("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
+# En produccion con nginx: "/protected-media/" (location internal; ver deploy/nginx.conf).
+MEDIA_X_ACCEL_PREFIX = env("MEDIA_X_ACCEL_PREFIX", "")
+STATIC_ROOT = Path(env("DJANGO_STATIC_ROOT", str(STATIC_ROOT)))
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -205,6 +209,14 @@ LOGOUT_REDIRECT_URL = "login"
 
 # URL publica del sitio (para enlaces en emails fuera de un request, ej. avisos del chat).
 SITE_URL = env("SITE_URL", "").rstrip("/")
+
+# Mercado Pago: cada psicologo conecta su cuenta por OAuth (ver apps/agenda/mercadopago.py).
+MP_CLIENT_ID = env("MP_CLIENT_ID", "")
+MP_CLIENT_SECRET = env("MP_CLIENT_SECRET", "")
+MP_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", "")
+MP_AUTH_URL = env("MP_AUTH_URL", "https://auth.mercadopago.com.ar/authorization")
+# Clave Fernet para cifrar los tokens de Mercado Pago (si falta, se deriva de SECRET_KEY).
+AGENDA_ENCRYPTION_KEY = env("AGENDA_ENCRYPTION_KEY", "")
 
 CORREO_OFICIAL = env("CORREO_OFICIAL", "no-reply@menteclara.local")
 PASSWORD_CORREO = env("PASSWORD_CORREO", "")
@@ -239,3 +251,23 @@ EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true").lower() in {"1", "true", "yes", "on
 EMAIL_USE_SSL = env("EMAIL_USE_SSL", "false").lower() in {"1", "true", "yes", "on"}
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", CORREO_OFICIAL)
 SERVER_EMAIL = CORREO_OFICIAL
+
+
+# --- Logs ------------------------------------------------------------------
+# A la consola (journalctl / logs de la plataforma). Los errores 500 tambien se
+# mandan por mail a ADMINS si DJANGO_ADMINS esta definido ("Nombre:mail,...").
+ADMINS = [tuple(item.split(":", 1)) for item in env_list("DJANGO_ADMINS") if ":" in item]
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"simple": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "mail_admins": {"class": "django.utils.log.AdminEmailHandler", "level": "ERROR", "filters": ["require_debug_false"]},
+    },
+    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {
+        "django.request": {"handlers": ["console", "mail_admins"], "level": "ERROR", "propagate": False},
+    },
+}

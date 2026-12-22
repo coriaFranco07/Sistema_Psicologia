@@ -1,12 +1,22 @@
 from django.urls import path
 
-from . import invitaciones, views
+from . import coberturas, invitaciones, views
 
 
 app_name = "usuario"
 
 
 urlpatterns = [
+    path(
+        "psicologos/<int:pk>/coberturas/",
+        coberturas.PsicologoCoberturaUpdateView.as_view(),
+        name="psicologo_cobertura_update",
+    ),
+    path(
+        "psicologos/pacientes/<int:pk>/cobertura/",
+        coberturas.VinculoCoberturaUpdateView.as_view(),
+        name="vinculo_cobertura_update",
+    ),
     path(
         "invitaciones/",
         invitaciones.PsicologoInvitacionesView.as_view(),
@@ -229,11 +239,6 @@ urlpatterns = [
         "psicologos/<int:pk>/sobre-mi/",
         views.PsicologoSobreMiUpdateView.as_view(),
         name="psicologo_sobre_mi_update",
-    ),
-    path(
-        "pacientes/<int:pk>/cobertura/",
-        views.PacienteCoberturaUpdateView.as_view(),
-        name="paciente_cobertura_update",
     ),
     path(
         "pacientes/<int:pk>/sobre-mi/",

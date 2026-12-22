@@ -832,21 +832,20 @@
     </div>
 
     <div class="fp-field">
-      <label class="fp-field-label" for="fp-obra-social">Obra social o prepaga</label>
-      <select id="fp-obra-social" class="fp-select" name="obra_social">
+      <label class="fp-field-label" for="fp-cobertura">Obra social</label>
+      <select id="fp-cobertura" class="fp-select" name="cobertura">
         <option value="">Cualquiera</option>
+        <option value="particular" {% if cobertura_seleccionada == "particular" %}selected{% endif %}>Particular</option>
+        <option value="reintegro" {% if cobertura_seleccionada == "reintegro" %}selected{% endif %}>Particular con reintegro</option>
         {% for obra in obras_sociales %}
-          <option value="{{ obra.pk }}" {% if obra_social_seleccionada == obra.pk|stringformat:'s' %}selected{% endif %}>{{ obra.dsc_obra_social }}</option>
+          <option value="{{ obra.pk }}" {% if cobertura_seleccionada == obra.pk|stringformat:'s' %}selected{% endif %}>{{ obra.dsc_obra_social }}</option>
         {% endfor %}
       </select>
-      <label class="fp-field-label" style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:600">
-        <input type="checkbox" name="reintegro" value="1" {% if reintegro_seleccionado %}checked{% endif %}> Da comprobante para reintegro
-      </label>
     </div>
 
     <div class="fp-toolbar-actions">
       <button class="fp-btn" type="submit">Buscar perfiles</button>
-      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada or obra_social_seleccionada or reintegro_seleccionado %}
+      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada or cobertura_seleccionada %}
         <a class="fp-btn ghost" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Limpiar</a>
       {% endif %}
     </div>
@@ -975,6 +974,9 @@
                       Sesiones virtuales
                     {% endif %}
                   </span>
+                  {% if psicologo.acepta_reintegro %}<span class="fp-tag">Factura para reintegro</span>{% endif %}
+                  {% for obra in psicologo.obras_sociales.all|slice:":3" %}<span class="fp-tag">{{ obra.dsc_obra_social }}</span>{% endfor %}
+                  {% if psicologo.obras_sociales.all|length > 3 %}<span class="fp-tag">+{{ psicologo.obras_sociales.all|length|add:"-3" }} coberturas</span>{% endif %}
                   <span class="fp-tag">Perfil activo</span>
                 </div>
 

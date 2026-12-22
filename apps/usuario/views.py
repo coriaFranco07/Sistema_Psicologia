@@ -34,7 +34,6 @@ from .forms import (
     ObservacionRechazoForm,
     PacienteForm,
     PacientePendienteForm,
-    PacienteCoberturaForm,
     PsicologoAtencionForm,
     PacienteSobreMiForm,
     PsicologoForm,
@@ -811,7 +810,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
                 "datos_personales__id_localidad",
                 "datos_personales__id_zona",
             )
-            .prefetch_related(*prefetches)
+            .prefetch_related(*prefetches, "obras_sociales")
             .annotate(
                 dni_text=Cast("dni", output_field=CharField()),
             )
@@ -827,6 +826,14 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         rama = self.request.GET.get("rama", "").strip()
         modalidad = self.request.GET.get("modalidad", "").strip()
         provincia = self.request.GET.get("provincia", "").strip()
+        cobertura = self.request.GET.get("cobertura", "").strip()
+
+        if cobertura.isdigit():
+            queryset = queryset.filter(obras_sociales__id_obra_social=int(cobertura))
+        elif cobertura == "reintegro":
+            queryset = queryset.filter(acepta_reintegro=True)
+        elif cobertura == "particular":
+            queryset = queryset.filter(atiende_particular=True)
 
         if rama.isdigit():
             queryset = queryset.filter(
@@ -840,12 +847,6 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
                 oficinas__id_estado__dsc_estado__iexact="ACTIVO",
                 oficinas__id_estado__flg_activo=True,
             )
-
-        obra_social = self.request.GET.get("obra_social", "").strip()
-        if obra_social.isdigit():
-            queryset = queryset.filter(coberturas__id_obra_social=int(obra_social))
-        if self.request.GET.get("reintegro") == "1":
-            queryset = queryset.filter(acepta_reintegro=True)
 
         if provincia.isdigit():
             provincia_id = int(provincia)
@@ -889,8 +890,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         context["rama_seleccionada"] = self.request.GET.get("rama", "").strip()
         context["modalidad_seleccionada"] = self.request.GET.get("modalidad", "").strip()
         context["provincia_seleccionada"] = self.request.GET.get("provincia", "").strip()
-        context["obra_social_seleccionada"] = self.request.GET.get("obra_social", "").strip()
-        context["reintegro_seleccionado"] = self.request.GET.get("reintegro") == "1"
+        context["cobertura_seleccionada"] = self.request.GET.get("cobertura", "").strip()
         context["obras_sociales"] = ObraSocial.objects.filter(flg_activo=True).order_by("dsc_obra_social")
         context["ramas"] = Rama.objects.filter(flg_activo=True).order_by("dsc_rama")
         context["provincias"] = Provincia.objects.filter(flg_activo=True).order_by("dsc_provincia")
@@ -2478,22 +2478,6 @@ class PsicologoAtencionUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Datos de atención actualizados correctamente.")
-        return super().form_valid(form)
-
-
-class PacienteCoberturaUpdateView(PacientePerfilOwnerOrStaffMixin, UpdateView):
-    """Modalidad de pago y obra social del paciente."""
-
-    model = Paciente
-    form_class = PacienteCoberturaForm
-    template_name = "paciente/paciente_cobertura_form.html"
-    context_object_name = "paciente"
-
-    def get_success_url(self):
-        return reverse_lazy("usuario:paciente_detail", kwargs={"pk": self.object.pk})
-
-    def form_valid(self, form):
-        messages.success(self.request, "Cobertura actualizada correctamente.")
         return super().form_valid(form)
 
 

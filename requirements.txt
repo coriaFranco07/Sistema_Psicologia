@@ -7,3 +7,6 @@ uvicorn[standard]>=0.30
 
 # Solo si usas PostgreSQL (DATABASE_URL=postgres://...).
 psycopg[binary]>=3.2
+
+# Cifrado de los tokens de Mercado Pago de cada psicologo.
+cryptography>=42

@@ -1,0 +1,28 @@
+from django.urls import path
+
+from . import views
+
+app_name = "agenda"
+
+urlpatterns = [
+    # Psicologo
+    path("", views.AgendaView.as_view(), name="agenda"),
+    path("disponibilidad/", views.DisponibilidadView.as_view(), name="disponibilidad"),
+    path("disponibilidad/<int:pk>/eliminar/", views.FranjaEliminarView.as_view(), name="franja_eliminar"),
+    path("turnos/nuevo/", views.TurnoNuevoPsicologoView.as_view(), name="turno_nuevo"),
+    path("turnos/<int:pk>/cancelar/", views.TurnoCancelarPsicologoView.as_view(), name="turno_cancelar"),
+    path("turnos/<int:pk>/asistencia/", views.TurnoAsistenciaView.as_view(), name="turno_asistencia"),
+    path("turnos/<int:pk>/pago-externo/", views.TurnoPagoExternoView.as_view(), name="turno_pago_externo"),
+    path("obras-sociales/", views.ResumenObrasSocialesView.as_view(), name="resumen_obras_sociales"),
+    path("constancia/<int:vinculo_pk>/", views.ConstanciaSesionesView.as_view(), name="constancia"),
+    path("mercadopago/conectar/", views.MercadoPagoConectarView.as_view(), name="mp_conectar"),
+    path("mercadopago/callback/", views.MercadoPagoCallbackView.as_view(), name="mp_callback"),
+    path("mercadopago/desconectar/", views.MercadoPagoDesconectarView.as_view(), name="mp_desconectar"),
+    path("mercadopago/webhook/", views.MercadoPagoWebhookView.as_view(), name="mp_webhook"),
+    # Paciente
+    path("mis-turnos/", views.MisTurnosView.as_view(), name="mis_turnos"),
+    path("reservar/<int:psicologo_pk>/", views.ReservarTurnoView.as_view(), name="reservar"),
+    path("mis-turnos/<int:pk>/pagar/", views.TurnoPagarView.as_view(), name="turno_pagar"),
+    path("mis-turnos/<int:pk>/cancelar/", views.TurnoCancelarPacienteView.as_view(), name="turno_cancelar_paciente"),
+    path("pago/retorno/", views.PagoRetornoView.as_view(), name="pago_retorno"),
+]

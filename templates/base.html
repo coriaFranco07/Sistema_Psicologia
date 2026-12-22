@@ -1528,6 +1528,10 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
                 </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:agenda' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Agenda</span></span>
+                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mis pacientes</span></span>
@@ -1582,6 +1586,10 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mis psicologos</span></span>
                     {% if total_notificaciones_paciente %}<span class="admin-nav-badge">{{ total_notificaciones_paciente }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:mis_turnos' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mis turnos</span></span>
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'chat:conversation_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>

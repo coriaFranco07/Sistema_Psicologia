@@ -4,7 +4,7 @@ from . import CatalogoBaseModel
 
 
 class ObraSocial(CatalogoBaseModel):
-    """Obra social o prepaga con la que un psicologo puede trabajar."""
+    """Obras sociales y prepagas (coberturas) que puede aceptar un psicologo."""
 
     id_obra_social = models.AutoField(primary_key=True, db_column="id_obra_social")
     dsc_obra_social = models.CharField(max_length=150, db_column="dsc_obra_social", unique=True)

@@ -4,8 +4,9 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
 from django.views.generic import TemplateView
-from django.urls import include, path
+from django.urls import include, path, re_path
 
+from .media import media_protegida
 from .views import PanelAdminView, PanelPacienteView, PanelPsicologoView, StyledLoginView
 
 
@@ -48,9 +49,12 @@ urlpatterns = [
     path("panel-paciente/", PanelPacienteView.as_view(), name="panel_paciente"),
     path("admin/", admin.site.urls),
     path("chat/", include(("apps.chat.urls", "chat"), namespace="chat")),
+    path("agenda/", include(("apps.agenda.urls", "agenda"), namespace="agenda")),
     path("", include(("apps.usuario.urls", "usuario"), namespace="usuario")),
 ]
 
+# Fotos y titulos: siempre pasan por el control de acceso (tambien en produccion).
+urlpatterns += [re_path(r"^media/(?P<path>.+)$", media_protegida, name="media_protegida")]
+
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

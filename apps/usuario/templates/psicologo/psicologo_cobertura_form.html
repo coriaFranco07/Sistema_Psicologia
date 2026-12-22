@@ -1,0 +1,54 @@
+{% extends "usuario/base.html" %}
+{% block title %}Obras sociales y formas de pago{% endblock %}
+
+{% block extra_styles %}
+.at-page{max-width:760px;margin:0 auto}
+.at-card{padding:26px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
+.at-card h1{margin:0 0 6px}.at-card p{margin:0 0 18px;color:#475569;line-height:1.55}
+.at-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:10px}
+.at-check input{margin-top:4px;width:18px;height:18px}
+.at-check small{display:block;color:#64748b}
+.at-section{font-weight:800;margin:22px 0 10px}
+.at-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.at-os label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;cursor:pointer}
+.at-os input{width:17px;height:17px}
+.at-error{color:#be123c;font-weight:700;margin:0 0 12px}
+.at-note{font-size:.92rem;color:#64748b;margin-top:14px}
+.at-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.at-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
+.at-btn.light{background:#f1f5f9;color:#334155}
+{% endblock %}
+
+{% block content %}
+<div class="at-page">
+  <form method="post" class="at-card">
+    {% csrf_token %}
+    <h1>Obras sociales y formas de pago</h1>
+    <p>Esto lo ven los pacientes en tu perfil y en el buscador, y pueden filtrar por su obra social.</p>
+    {% for error in form.non_field_errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+
+    <label class="at-check">
+      {{ form.atiende_particular }}
+      <span><strong>{{ form.atiende_particular.label }}</strong><small>El paciente te paga la sesión directamente.</small></span>
+    </label>
+    <label class="at-check">
+      {{ form.acepta_reintegro }}
+      <span><strong>{{ form.acepta_reintegro.label }}</strong><small>{{ form.acepta_reintegro.help_text }}</small></span>
+    </label>
+
+    <div class="at-section">{{ form.obras_sociales.label }}</div>
+    <div class="at-os">
+      {% for checkbox in form.obras_sociales %}
+        <label>{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+      {% endfor %}
+    </div>
+    {% for error in form.obras_sociales.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+    <p class="at-note">¿Falta tu obra social? Pedile al administrador que la agregue.</p>
+
+    <div class="at-actions">
+      <a class="at-btn light" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Cancelar</a>
+      <button type="submit" class="at-btn">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

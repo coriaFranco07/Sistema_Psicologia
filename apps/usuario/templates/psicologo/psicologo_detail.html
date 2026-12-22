@@ -77,6 +77,7 @@
         <div class="psy-admin-actions">
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">Sobre mí</a>
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio y horario</a>
+          <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
           {% if psicologo.titulo %}
             <a class="psy-admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
           {% endif %}
@@ -141,7 +142,7 @@
       {% if psicologo.valor_sesion_base != None %}
         <span class="psy-price">${{ psicologo.valor_sesion_base|floatformat:0 }}</span>
       {% endif %}
-      <span class="psy-duration">Duración: 50 minutos</span>
+      <span class="psy-duration">Duración: {{ psicologo.config_agenda.duracion_minutos|default:50 }} minutos</span>
 
       <div class="psy-side-notes">
         <div class="psy-side-note">
@@ -149,12 +150,15 @@
           <span>{% if psicologo.oficinas_activas %}Sesiones virtuales y presenciales{% else %}Sesiones virtuales{% endif %}</span>
         </div>
         <div class="psy-side-note">
-          <strong>Obras sociales</strong>
-          <span>{% for obra in psicologo.coberturas.all %}{{ obra.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}Atiende de forma particular{% endfor %}{% if psicologo.acepta_reintegro %}. Da comprobante para reintegro.{% endif %}</span>
-        </div>
-        <div class="psy-side-note">
           <strong>Idiomas</strong>
           <span>{{ idiomas_activos_texto }}</span>
+        </div>
+        <div class="psy-side-note">
+          <strong>Cobertura</strong>
+          <span>
+            {% if psicologo.atiende_particular %}Particular{% endif %}{% if psicologo.acepta_reintegro %}{% if psicologo.atiende_particular %} · {% endif %}Factura para reintegro{% endif %}
+            {% with obras=psicologo.obras_sociales.all %}{% if obras %}{% if psicologo.atiende_particular or psicologo.acepta_reintegro %} · {% endif %}{{ obras|join:", " }}{% endif %}{% endwith %}
+          </span>
         </div>
       </div>
 
@@ -162,6 +166,7 @@
         <span class="psy-cta is-pending">Solicitud enviada</span>
       {% elif estado_relacion_actual == "APROBADO" %}
         <span class="psy-cta is-approved">Ya es mi psicólogo</span>
+        <a class="psy-cta" style="margin-top:10px" href="{% url 'agenda:reservar' psicologo.pk %}">Reservar turno →</a>
       {% else %}
         <form method="post" action="{% url 'usuario:paciente_solicitar_psicologo' psicologo.pk %}" class="psy-cta-form" onsubmit="return confirm('Estas seguro de mandar la solicitud al psicologo?');">
           {% csrf_token %}

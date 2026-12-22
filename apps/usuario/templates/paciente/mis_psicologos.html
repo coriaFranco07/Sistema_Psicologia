@@ -144,6 +144,7 @@
           <div class="patient-psy-actions">
             <a class="patient-link secondary" href="{% url 'usuario:psicologo_detail' relacion.id_psicologo.pk %}">Ver perfil</a>
             <a class="patient-link primary" href="{% url 'chat:conversation_list' %}">Ir al chat</a>
+            <a class="patient-link primary" href="{% url 'agenda:reservar' relacion.id_psicologo.pk %}">Reservar turno</a>
           </div>
         </article>
       {% endfor %}

@@ -39,12 +39,12 @@ from .tipo_civil import TipoCivil
 from .zona import Zona, ZonaLocalidad
 
 __all__ = [
+    "ObraSocial",
     "CatalogoBaseModel",
     "CicloVida",
     "Estado",
     "GradoEstudio",
     "Idioma",
-    "ObraSocial",
     "Localidad",
     "Ocupacion",
     "Pais",

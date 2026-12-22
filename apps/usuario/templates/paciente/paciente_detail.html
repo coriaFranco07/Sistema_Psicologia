@@ -394,7 +394,6 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 <span class="patient-chip"><i class="fa-regular fa-id-card" aria-hidden="true"></i>DNI {{ paciente.dni }}</span>
                 <span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} anos</span>
                 <span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>
-                <span class="patient-chip"><i class="fa-regular fa-credit-card" aria-hidden="true"></i>{{ paciente.get_modalidad_pago_display }}{% if paciente.id_obra_social %}: {{ paciente.id_obra_social }}{% if paciente.nro_afiliado %} · Afiliado {{ paciente.nro_afiliado }}{% endif %}{% endif %}</span>
             </div>
         </div>
         {% if mostrar_acciones_edicion %}
@@ -402,10 +401,6 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 <a class="patient-action" href="{% url 'usuario:paciente_sobre_mi_update' paciente.pk %}">
                     <i class="fa-regular fa-user" aria-hidden="true"></i>
                     <span>Editar Sobre mi</span>
-                </a>
-                <a class="patient-action" href="{% url 'usuario:paciente_cobertura_update' paciente.pk %}">
-                    <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
-                    <span>Cobertura y pago</span>
                 </a>
                 <a class="patient-action primary" href="{% url 'usuario:paciente_update' paciente.pk %}">
                     <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>

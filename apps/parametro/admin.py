@@ -5,6 +5,7 @@ from .models import (
     GradoEstudio,
     Idioma,
     Localidad,
+    ObraSocial,
     Ocupacion,
     Pais,
     PaisProvincia,
@@ -187,3 +188,10 @@ class CicloVidaAdmin(BaseParametroAdmin):
     search_fields = ("dsc_ciclo_vida",)
     list_editable = ("dsc_ciclo_vida", "flg_activo")
     ordering = ("dsc_ciclo_vida", "id_ciclo_vida")
+
+
+@admin.register(ObraSocial)
+class ObraSocialAdmin(BaseParametroAdmin):
+    list_display = ("id_obra_social", "dsc_obra_social", "flg_activo")
+    search_fields = ("dsc_obra_social",)
+    ordering = ("dsc_obra_social", "id_obra_social")

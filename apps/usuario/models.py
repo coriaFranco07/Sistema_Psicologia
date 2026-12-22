@@ -17,6 +17,7 @@ from apps.parametro.models import (
     Estado,
     GradoEstudio,
     Localidad,
+    ObraSocial,
     Ocupacion,
     Pais,
     Provincia,
@@ -215,7 +216,7 @@ class Psicologo(UsuarioBase):
         blank=True,
         validators=[MinValueValidator(Decimal("0"))],
         verbose_name="Valor de la sesion",
-        help_text="Precio de tu sesion individual. Si lo dejas vacio no se muestra precio.",
+        help_text="Precio de tu sesion individual. Si lo dejas vacio no se muestra precio en tu perfil.",
     )
     horario_respuesta = models.CharField(
         max_length=120,
@@ -224,15 +225,20 @@ class Psicologo(UsuarioBase):
         verbose_name="Horario de respuesta del chat",
         help_text="Ej: Lunes a viernes de 9 a 18 h. Lo ven tus pacientes en el chat.",
     )
-    coberturas = models.ManyToManyField(
-        "parametro.ObraSocial",
-        blank=True,
-        related_name="psicologos",
-        verbose_name="Obras sociales y prepagas que acepta",
+    atiende_particular = models.BooleanField(
+        default=True,
+        verbose_name="Atiendo de forma particular",
     )
     acepta_reintegro = models.BooleanField(
         default=False,
-        verbose_name="Entrega factura o comprobante para reintegro",
+        verbose_name="Doy factura o recibo para reintegro",
+        help_text="El paciente paga la sesion y despues pide el reintegro a su prepaga.",
+    )
+    obras_sociales = models.ManyToManyField(
+        ObraSocial,
+        blank=True,
+        related_name="psicologos",
+        verbose_name="Obras sociales y prepagas que acepto",
     )
 
     class Meta(UsuarioBase.Meta):
@@ -589,38 +595,6 @@ class Paciente(UsuarioBase):
         verbose_name="Grado de estudio",
     )
 
-    MODALIDAD_PARTICULAR = "PARTICULAR"
-    MODALIDAD_REINTEGRO = "REINTEGRO"
-    MODALIDAD_OBRA_SOCIAL = "OBRA_SOCIAL"
-    MODALIDADES_PAGO = (
-        (MODALIDAD_PARTICULAR, "Particular (pago la sesion completa)"),
-        (MODALIDAD_REINTEGRO, "Particular con reintegro de mi obra social o prepaga"),
-        (MODALIDAD_OBRA_SOCIAL, "Con mi obra social (el profesional esta en la cartilla)"),
-    )
-    modalidad_pago = models.CharField(
-        max_length=20,
-        choices=MODALIDADES_PAGO,
-        default=MODALIDAD_PARTICULAR,
-        verbose_name="Como pagas las sesiones",
-    )
-    id_obra_social = models.ForeignKey(
-        "parametro.ObraSocial",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="pacientes",
-        verbose_name="Obra social o prepaga",
-    )
-    nro_afiliado = models.CharField(max_length=40, blank=True, verbose_name="Numero de afiliado")
-    plan_cobertura = models.CharField(max_length=80, blank=True, verbose_name="Plan")
-    coseguro = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        null=True,
-        blank=True,
-        verbose_name="Coseguro por sesion",
-    )
-
     class Meta(UsuarioBase.Meta):
         verbose_name = "Paciente"
         verbose_name_plural = "Pacientes"
@@ -837,6 +811,56 @@ class PsicologoPaciente(models.Model):
         related_name="psicologo_pacientes",
         verbose_name="Estado",
     )
+
+    MODALIDAD_PARTICULAR = "PARTICULAR"
+    MODALIDAD_REINTEGRO = "REINTEGRO"
+    MODALIDAD_OBRA_SOCIAL = "OBRA_SOCIAL"
+    MODALIDAD_PAGO_CHOICES = (
+        (MODALIDAD_PARTICULAR, "Particular"),
+        (MODALIDAD_REINTEGRO, "Particular con reintegro"),
+        (MODALIDAD_OBRA_SOCIAL, "Obra social / prepaga"),
+    )
+    modalidad_pago = models.CharField(
+        max_length=12,
+        choices=MODALIDAD_PAGO_CHOICES,
+        default=MODALIDAD_PARTICULAR,
+        verbose_name="Modalidad de pago",
+    )
+    obra_social = models.ForeignKey(
+        ObraSocial,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="vinculos",
+        verbose_name="Obra social / prepaga",
+    )
+    nro_afiliado = models.CharField(max_length=40, blank=True, default="", verbose_name="Numero de afiliado")
+    plan_cobertura = models.CharField(max_length=60, blank=True, default="", verbose_name="Plan")
+    coseguro = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="Coseguro por sesion",
+        help_text="Lo que paga el paciente en cada sesion, si corresponde.",
+    )
+    sesiones_autorizadas = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Sesiones autorizadas",
+        help_text="Cantidad de sesiones que autorizo la obra social para el periodo.",
+    )
+    sesiones_desde = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="Autorizadas desde",
+        help_text="Desde que fecha se cuentan las sesiones autorizadas.",
+    )
+
+    @property
+    def es_obra_social(self):
+        return self.modalidad_pago == self.MODALIDAD_OBRA_SOCIAL
 
     class Meta:
         ordering = ("-fecha_inicio", "id_psicologo_paciente")

@@ -1,0 +1,81 @@
+{% extends "usuario/base.html" %}
+{% block title %}Cobertura de {{ relacion.id_paciente.nombres }}{% endblock %}
+
+{% block extra_styles %}
+.at-page{max-width:680px;margin:0 auto}
+.at-card{padding:26px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
+.at-card h1{margin:0 0 6px}.at-card p{margin:0 0 18px;color:#475569;line-height:1.55}
+.at-field{display:grid;gap:6px;margin-bottom:16px}.at-field label{font-weight:800}.at-field small{color:#64748b}
+.at-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.at-error{color:#be123c;font-weight:700;margin:0}
+.at-counter{padding:14px 16px;border-radius:14px;background:#f5f3ff;color:#4a2d6b;font-weight:700;margin-bottom:18px}
+.at-counter.warn{background:#fff7ed;color:#9a3412}
+.at-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.at-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
+.at-btn.light{background:#f1f5f9;color:#334155}
+@media (max-width:640px){.at-grid{grid-template-columns:1fr}}
+{% endblock %}
+
+{% block content %}
+<div class="at-page">
+  <form method="post" class="at-card" id="cobertura-form">
+    {% csrf_token %}
+    <h1>Cobertura de {{ relacion.id_paciente.nombres }}</h1>
+    <p>Cómo paga este paciente sus sesiones. Si es de obra social, el sistema te avisa cuando se le están por terminar las sesiones autorizadas.</p>
+
+    {% if relacion.es_obra_social and relacion.sesiones_autorizadas %}
+      <div class="at-counter {% if sesiones_usadas >= relacion.sesiones_autorizadas|add:-2 %}warn{% endif %}">
+        Sesiones realizadas: {{ sesiones_usadas }} de {{ relacion.sesiones_autorizadas }} autorizadas{% if relacion.sesiones_desde %} (desde el {{ relacion.sesiones_desde|date:"d/m/Y" }}){% endif %}.
+      </div>
+    {% endif %}
+
+    {% for error in form.non_field_errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+
+    <div class="at-field">
+      <label for="{{ form.modalidad_pago.id_for_label }}">{{ form.modalidad_pago.label }}</label>
+      {{ form.modalidad_pago }}
+    </div>
+
+    <div data-solo-obra-social>
+      <div class="at-field">
+        <label for="{{ form.obra_social.id_for_label }}">{{ form.obra_social.label }}</label>
+        {{ form.obra_social }}
+        {% if obras_sociales_psicologo %}<small>Trabajás con: {{ obras_sociales_psicologo|join:", " }}.</small>{% endif %}
+        {% for error in form.obra_social.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="at-grid">
+        {% for field in form %}{% if field.name in "nro_afiliado plan_cobertura sesiones_autorizadas sesiones_desde" %}
+          <div class="at-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+            {% for error in field.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+
+    <div class="at-field">
+      <label for="{{ form.coseguro.id_for_label }}">{{ form.coseguro.label }}</label>
+      {{ form.coseguro }}
+      <small>{{ form.coseguro.help_text }}</small>
+      {% for error in form.coseguro.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
+    </div>
+
+    <div class="at-actions">
+      <a class="at-btn light" href="{% url 'usuario:psicologo_paciente_list' %}">Cancelar</a>
+      <button type="submit" class="at-btn">Guardar</button>
+    </div>
+  </form>
+</div>
+<script>
+  (function () {
+    var form = document.getElementById("cobertura-form");
+    var select = form.querySelector("[name=modalidad_pago]");
+    var bloque = form.querySelector("[data-solo-obra-social]");
+    function sync() { bloque.style.display = select.value === "OBRA_SOCIAL" ? "" : "none"; }
+    select.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+{% endblock %}

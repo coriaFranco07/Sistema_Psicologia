@@ -1,0 +1,72 @@
+{% extends "usuario/base.html" %}
+{% block title %}Mis turnos{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Mis turnos</h1>
+      <p>Tus próximas sesiones. Te mandamos un recordatorio por mail antes de cada una.</p>
+    </div>
+    <div class="ag-actions">
+      {% for vinculo in vinculos %}
+        <a class="ag-btn" href="{% url 'agenda:reservar' vinculo.id_psicologo.pk %}">Reservar con {{ vinculo.id_psicologo.nombres }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if not vinculos %}
+    <div class="ag-alert info">Para reservar turnos primero tenés que estar vinculado con un psicólogo. Buscalo en <a href="{% url 'usuario:paciente_encontrar_psicologo' %}">Encontrar psicólogo</a> o pedile a tu psicólogo que te invite.</div>
+  {% endif %}
+
+  <div class="ag-card">
+    <h2>Próximos</h2>
+    <div class="ag-list">
+      {% for turno in proximos %}
+        <div class="ag-item">
+          <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
+          <span style="flex:1;min-width:180px">
+            <strong>{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
+            <small>{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · Sesión ${{ turno.monto_sesion|floatformat:0 }}{% endif %}</small>
+          </span>
+          <span>
+            {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>
+            {% else %}<span class="ag-badge ok">Confirmado</span>{% endif %}
+            {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagaste ${{ turno.monto_online|floatformat:0 }}</span>{% endif %}
+          </span>
+          <span class="ag-actions">
+            {% if turno.pago_pendiente_vigente %}
+              <form class="ag-inline" method="post" action="{% url 'agenda:turno_pagar' turno.pk %}">{% csrf_token %}<button class="ag-btn small" type="submit">Pagar con Mercado Pago</button></form>
+            {% endif %}
+            {% if turno.cancelable %}
+              <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar_paciente' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar</button></form>
+            {% else %}
+              <small style="color:#64748b">Para cancelar, escribile por el chat</small>
+            {% endif %}
+          </span>
+        </div>
+      {% empty %}
+        <div class="ag-empty">No tenés turnos próximos.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if pasados %}
+    <div class="ag-card">
+      <h2>Historial</h2>
+      <table class="ag-table">
+        <thead><tr><th>Fecha</th><th>Psicólogo</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for turno in pasados %}
+            <tr><td>{{ turno.inicio|date:"d/m/Y H:i" }}</td><td>{{ turno.psicologo.nombres }}</td><td>{{ turno.get_estado_display }}{% if turno.motivo_cancelacion %} <small style="color:#64748b">({{ turno.motivo_cancelacion }})</small>{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% for vinculo in vinculos %}
+        <p style="margin:14px 0 0"><a href="{% url 'agenda:constancia' vinculo.pk %}">Constancia de sesiones con {{ vinculo.id_psicologo.nombres }} (para reintegro)</a></p>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
