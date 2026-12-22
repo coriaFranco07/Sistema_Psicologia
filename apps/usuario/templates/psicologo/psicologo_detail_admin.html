@@ -62,6 +62,8 @@
 .profile-header.has-page-back > .page-back-wrap{grid-column:1/-1!important;grid-row:1!important;margin:0!important;justify-self:start!important}
 .profile-header.has-page-back > div{grid-column:1!important;grid-row:2!important}
 .profile-header.has-page-back > .profile-edit-btn{grid-column:2!important;grid-row:2!important;justify-self:end!important}
+.profile-header-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.profile-header>.profile-header-actions,.profile-header.has-page-back>div.profile-header-actions{grid-area:3/1/auto/-1!important;justify-self:start!important;width:auto}
+
 .profile-header.has-page-back h1,.profile-header.has-page-back p{display:block!important}
 @media(max-width:1180px){.profile-layout{grid-template-columns:1fr}.profile-side{display:grid;grid-template-columns:220px 1fr;align-items:start}.profile-photo{max-width:220px}.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:span 1}}
 @media(max-width:760px){.profile-header,.profile-title-row{grid-template-columns:1fr;display:grid}.profile-edit-btn{width:100%}.profile-side{display:grid;grid-template-columns:1fr}.profile-photo{max-width:none}.profile-grid,.profile-fields,.profile-split{grid-template-columns:1fr}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:1/-1}.profile-doc-actions{justify-content:flex-start}}
@@ -73,12 +75,22 @@
     <div>
       <h1>Ficha completa</h1>
       <p>Tu informacion profesional visible para los pacientes.</p>
-      <span class="profile-sr-only">PsicÃ³logo {{ psicologo.nombres }}</span>
+      <span class="profile-sr-only">Psicólogo {{ psicologo.nombres }}</span>
     </div>
-    <a class="profile-edit-btn" href="{% url 'usuario:psicologo_update' psicologo.pk %}">
-      <i class="fa-solid fa-pen" aria-hidden="true"></i>
-      <span>Editar ficha</span>
-    </a>
+    <div class="profile-header-actions">
+      <a class="profile-edit-btn" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">
+        <i class="fa-solid fa-dollar-sign" aria-hidden="true"></i>
+        <span>Precio y horario</span>
+      </a>
+      <a class="profile-edit-btn" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">
+        <i class="fa-solid fa-hospital" aria-hidden="true"></i>
+        <span>Obras sociales</span>
+      </a>
+      <a class="profile-edit-btn" href="{% url 'usuario:psicologo_update' psicologo.pk %}">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+        <span>Editar ficha</span>
+      </a>
+    </div>
   </header>
 
   <div class="profile-layout">
@@ -223,6 +235,29 @@
           </span>
         </div>
       </section>
+
+      <section class="profile-info-card">
+        <div class="profile-card-head">
+          <h2 class="profile-card-title">
+            <span class="profile-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
+            <span>7. Precio y cobertura</span>
+          </h2>
+          <a class="profile-mini-edit" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}" aria-label="Editar precio y horario">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          </a>
+        </div>
+        <div class="profile-about-text">
+          <strong>Valor de la sesión:</strong>
+          {% if psicologo.valor_sesion_base %}${{ psicologo.valor_sesion_base|floatformat:"0g" }}{% else %}sin cargar (no se muestra precio en tu perfil){% endif %}
+          <br><strong>Horario de respuesta:</strong>
+          {% if psicologo.horario_respuesta %}{{ psicologo.horario_respuesta }}{% else %}sin cargar{% endif %}
+          <br><strong>Atención:</strong>
+          {% if psicologo.atiende_particular %}Particular{% endif %}{% if psicologo.atiende_particular and psicologo.acepta_reintegro %} · {% endif %}{% if psicologo.acepta_reintegro %}Factura para reintegro{% endif %}
+          <br><strong>Obras sociales:</strong>
+          {% for os in psicologo.obras_sociales.all %}{{ os.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}
+          (<a href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">cambiar</a>)
+        </div>
+      </section>
     </div>
   </div>
 </section>
@@ -241,6 +276,8 @@
       {% if psicologo.titulo %}
         <a class="admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
       {% endif %}
+      <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio y horario</a>
+      <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
       <a class="admin-btn primary" href="{% url 'usuario:psicologo_update' psicologo.pk %}">Editar ficha</a>
     </div>
   </div>
