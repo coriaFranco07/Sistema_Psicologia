@@ -1,0 +1,9 @@
+{% extends "usuario/base.html" %}
+{# Para pantallas con su propio encabezado (agenda, coberturas, invitaciones, formularios).
+   El script de templates/base.html reubica titulos y el boton Volver solo cuando existe
+   .page-back-wrap; aca se usa un boton propio para que ese script no toque el layout. #}
+{% block back_button %}
+    <div class="page-back-own" style="max-width:1100px;margin:0 auto 14px;padding:0 2px">
+        <a class="page-back-btn" href="javascript:history.back()"><span>&larr; Volver</span></a>
+    </div>
+{% endblock %}
