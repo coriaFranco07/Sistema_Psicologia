@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
-from apps.parametro.models import Estado, Provincia, Rama
+from apps.parametro.models import Estado, ObraSocial, Provincia, Rama
 from apps.core.notifications import (
     send_patient_request_email,
     send_profile_approved_email,
@@ -810,7 +810,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
                 "datos_personales__id_localidad",
                 "datos_personales__id_zona",
             )
-            .prefetch_related(*prefetches)
+            .prefetch_related(*prefetches, "obras_sociales")
             .annotate(
                 dni_text=Cast("dni", output_field=CharField()),
             )
@@ -826,6 +826,14 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         rama = self.request.GET.get("rama", "").strip()
         modalidad = self.request.GET.get("modalidad", "").strip()
         provincia = self.request.GET.get("provincia", "").strip()
+        cobertura = self.request.GET.get("cobertura", "").strip()
+
+        if cobertura.isdigit():
+            queryset = queryset.filter(obras_sociales__id_obra_social=int(cobertura))
+        elif cobertura == "reintegro":
+            queryset = queryset.filter(acepta_reintegro=True)
+        elif cobertura == "particular":
+            queryset = queryset.filter(atiende_particular=True)
 
         if rama.isdigit():
             queryset = queryset.filter(
@@ -882,6 +890,8 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         context["rama_seleccionada"] = self.request.GET.get("rama", "").strip()
         context["modalidad_seleccionada"] = self.request.GET.get("modalidad", "").strip()
         context["provincia_seleccionada"] = self.request.GET.get("provincia", "").strip()
+        context["cobertura_seleccionada"] = self.request.GET.get("cobertura", "").strip()
+        context["obras_sociales"] = ObraSocial.objects.filter(flg_activo=True).order_by("dsc_obra_social")
         context["ramas"] = Rama.objects.filter(flg_activo=True).order_by("dsc_rama")
         context["provincias"] = Provincia.objects.filter(flg_activo=True).order_by("dsc_provincia")
         context["total_resultados"] = self.object_list.count()

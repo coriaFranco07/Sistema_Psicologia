@@ -1,0 +1,43 @@
+{% extends "usuario/base.html" %}
+{% block title %}Reservar turno con {{ psicologo.nombres }}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Reservar turno con {{ psicologo.nombres }}</h1>
+      <p>
+        Sesión de {{ config.duracion_minutos }} minutos{% if precio %} · ${{ precio|floatformat:0 }}{% if vinculo.es_obra_social %} de coseguro{% endif %}{% endif %}.
+        {% if monto_online %}Para confirmar el turno se paga {% if config.modo_cobro == "SENA" %}una seña de{% else %}la sesión,{% endif %} ${{ monto_online|floatformat:0 }} por Mercado Pago.{% endif %}
+      </p>
+    </div>
+    <a class="ag-btn light" href="{% url 'agenda:mis_turnos' %}">Mis turnos</a>
+  </div>
+
+  {% if sesiones_restantes is not None %}
+    <div class="ag-alert {% if sesiones_restantes > 2 %}info{% endif %}">Te quedan {{ sesiones_restantes }} sesiones autorizadas por tu obra social.</div>
+  {% endif %}
+
+  <div class="ag-card">
+    {% for fecha, slots in dias %}
+      <p class="ag-day">{{ fecha|date:"l d \d\e F" }}</p>
+      <div class="ag-slots" style="margin-bottom:16px">
+        {% for inicio, modalidad in slots %}
+          <form class="ag-inline" method="post" onsubmit="return confirm('¿Reservar el {{ inicio|date:"l d/m" }} a las {{ inicio|date:"H:i" }}?');">
+            {% csrf_token %}
+            <input type="hidden" name="inicio" value="{{ inicio.isoformat }}">
+            <button class="ag-slot" type="submit">{{ inicio|date:"H:i" }} <small>{% if modalidad == "PRESENCIAL" %}presencial{% else %}virtual{% endif %}</small></button>
+          </form>
+        {% endfor %}
+      </div>
+    {% empty %}
+      <div class="ag-empty">No hay horarios libres esta semana. Probá la semana siguiente o escribile a tu psicólogo por el chat.</div>
+    {% endfor %}
+    <div class="ag-actions" style="justify-content:space-between;margin-top:8px">
+      {% if semana > 0 %}<a class="ag-btn light" href="?semana={{ semana|add:-1 }}">← Semana anterior</a>{% else %}<span></span>{% endif %}
+      {% if hay_mas %}<a class="ag-btn light" href="?semana={{ semana|add:1 }}">Semana siguiente →</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

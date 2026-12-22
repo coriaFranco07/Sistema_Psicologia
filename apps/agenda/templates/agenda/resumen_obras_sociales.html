@@ -1,0 +1,43 @@
+{% extends "usuario/base.html" %}
+{% block title %}Resumen de obras sociales{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Resumen de obras sociales · {{ mes|date:"F Y" }}</h1>
+      <p>Sesiones marcadas como realizadas con pacientes de obra social, agrupadas para que armes tu presentación mensual. Solo cuentan los turnos que marcaste como "Vino".</p>
+    </div>
+    <div class="ag-actions">
+      <a class="ag-btn light" href="?mes={{ mes_anterior|date:'Y-m' }}">← {{ mes_anterior|date:"F" }}</a>
+      <a class="ag-btn light" href="?mes={{ mes_siguiente|date:'Y-m' }}">{{ mes_siguiente|date:"F" }} →</a>
+      <a class="ag-btn" href="?mes={{ mes|date:'Y-m' }}&export=csv">Descargar Excel (CSV)</a>
+    </div>
+  </div>
+
+  {% for obra, pacientes in grupos.items %}
+    <div class="ag-card">
+      <h2>{{ obra }}</h2>
+      <table class="ag-table">
+        <thead><tr><th>Paciente</th><th>DNI</th><th>Afiliado</th><th>Plan</th><th>Sesiones</th><th>Fechas</th></tr></thead>
+        <tbody>
+          {% for fila in pacientes.values %}
+            <tr>
+              <td>{{ fila.vinculo.id_paciente.nombres }}</td>
+              <td>{{ fila.vinculo.id_paciente.dni }}</td>
+              <td>{{ fila.vinculo.nro_afiliado|default:"—" }}</td>
+              <td>{{ fila.vinculo.plan_cobertura|default:"—" }}</td>
+              <td>{{ fila.fechas|length }}</td>
+              <td>{% for fecha in fila.fechas %}{{ fecha|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% empty %}
+    <div class="ag-card"><div class="ag-empty">No hay sesiones de obra social realizadas en este mes.</div></div>
+  {% endfor %}
+  {% if total_sesiones %}<p style="color:#475569">Total del mes: {{ total_sesiones }} sesiones.</p>{% endif %}
+</div>
+{% endblock %}

@@ -195,7 +195,10 @@
               <div class="patient-link-card-actions">
                 <div class="patient-link-card-actions-row">
                   <a class="patient-link-action primary" href="{% url 'usuario:paciente_detail' relacion.id_paciente.pk %}">Ver perfil</a>
-                  <button class="patient-link-action disabled" type="button">Agendar sesion</button>
+                  {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' and not mostrar_columna_psicologo %}
+                    <a class="patient-link-action" href="{% url 'agenda:turno_nuevo' %}?vinculo={{ relacion.pk }}">Agendar sesion</a>
+                    <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</a>
+                  {% endif %}
                   {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
                     <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('Estas seguro de cancelar vinculo?');">
                       {% csrf_token %}
@@ -363,10 +366,16 @@
                   <i class="fa-regular fa-eye" aria-hidden="true"></i>
                   <span>Ver perfil</span>
                 </a>
-                <button class="patient-link-action disabled" type="button">
-                  <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                  <span>Agendar sesion</span>
-                </button>
+                {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' and not mostrar_columna_psicologo %}
+                  <a class="patient-link-action" href="{% url 'agenda:turno_nuevo' %}?vinculo={{ relacion.pk }}">
+                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                    <span>Agendar sesion</span>
+                  </a>
+                  <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">
+                    <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+                    <span>Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</span>
+                  </a>
+                {% endif %}
                 {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
                   <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('Estas seguro de cancelar vinculo?');">
                     {% csrf_token %}

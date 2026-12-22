@@ -95,6 +95,7 @@ INSTALLED_APPS = [
     "apps.usuario.apps.UsuarioConfig",
     "apps.datos_personales.apps.DatosPersonalesConfig",
     "apps.chat.apps.ChatConfig",
+    "apps.agenda.apps.AgendaConfig",
 ]
 
 MIDDLEWARE = [
@@ -205,6 +206,14 @@ LOGOUT_REDIRECT_URL = "login"
 
 # URL publica del sitio (para enlaces en emails fuera de un request, ej. avisos del chat).
 SITE_URL = env("SITE_URL", "").rstrip("/")
+
+# Mercado Pago: cada psicologo conecta su cuenta por OAuth (ver apps/agenda/mercadopago.py).
+MP_CLIENT_ID = env("MP_CLIENT_ID", "")
+MP_CLIENT_SECRET = env("MP_CLIENT_SECRET", "")
+MP_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", "")
+MP_AUTH_URL = env("MP_AUTH_URL", "https://auth.mercadopago.com.ar/authorization")
+# Clave Fernet para cifrar los tokens de Mercado Pago (si falta, se deriva de SECRET_KEY).
+AGENDA_ENCRYPTION_KEY = env("AGENDA_ENCRYPTION_KEY", "")
 
 CORREO_OFICIAL = env("CORREO_OFICIAL", "no-reply@menteclara.local")
 PASSWORD_CORREO = env("PASSWORD_CORREO", "")

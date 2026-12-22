@@ -48,6 +48,7 @@ urlpatterns = [
     path("panel-paciente/", PanelPacienteView.as_view(), name="panel_paciente"),
     path("admin/", admin.site.urls),
     path("chat/", include(("apps.chat.urls", "chat"), namespace="chat")),
+    path("agenda/", include(("apps.agenda.urls", "agenda"), namespace="agenda")),
     path("", include(("apps.usuario.urls", "usuario"), namespace="usuario")),
 ]
 

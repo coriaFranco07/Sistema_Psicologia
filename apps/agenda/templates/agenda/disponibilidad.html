@@ -1,0 +1,83 @@
+{% extends "usuario/base.html" %}
+{% block title %}Mis horarios y cobro{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Mis horarios y cobro</h1>
+      <p>Cargá en qué días y horarios atendés. El sistema los corta en turnos según la duración de tu sesión y tus pacientes reservan solos.</p>
+    </div>
+    <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver a mi agenda</a>
+  </div>
+
+  <div class="ag-card">
+    <h2>Horarios de atención</h2>
+    {% if franjas %}
+      <table class="ag-table">
+        <thead><tr><th>Día</th><th>Horario</th><th>Modalidad</th><th></th></tr></thead>
+        <tbody>
+          {% for franja in franjas %}
+            <tr>
+              <td>{{ franja.get_dia_semana_display }}</td>
+              <td>{{ franja.hora_inicio|time:"H:i" }} a {{ franja.hora_fin|time:"H:i" }}</td>
+              <td>{{ franja.get_modalidad_display }}</td>
+              <td><form class="ag-inline" method="post" action="{% url 'agenda:franja_eliminar' franja.pk %}" onsubmit="return confirm('¿Eliminar este horario?');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Eliminar</button></form></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ag-empty">Todavía no cargaste horarios.</div>
+    {% endif %}
+
+    <form method="post" style="margin-top:16px">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="franja">
+      {% for error in franja_form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+      <div class="ag-grid">
+        {% for field in franja_form %}
+          <div class="ag-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <button class="ag-btn" type="submit">+ Agregar horario</button>
+    </form>
+  </div>
+
+  <div class="ag-card">
+    <h2>Mercado Pago</h2>
+    {% if config.mp_conectado %}
+      <p>Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>
+      <form method="post" action="{% url 'agenda:mp_desconectar' %}" onsubmit="return confirm('¿Desconectar Mercado Pago? Se deja de cobrar online.');">{% csrf_token %}<button class="ag-btn light" type="submit">Desconectar</button></form>
+    {% elif mp_configurado %}
+      <p>Conectá tu cuenta para cobrar una seña o la sesión al reservar. La plata va directo a tu cuenta; nosotros no la tocamos.</p>
+      <form method="post" action="{% url 'agenda:mp_conectar' %}">{% csrf_token %}<button class="ag-btn" type="submit">Conectar Mercado Pago</button></form>
+    {% else %}
+      <div class="ag-alert info">El cobro con Mercado Pago todavía no está habilitado en el sistema. Mientras tanto podés registrar a mano los pagos en tu agenda.</div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="config">
+    <h2>Reglas de la agenda</h2>
+    <div class="ag-grid">
+      {% for field in config_form %}
+        <div class="ag-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if not psicologo.valor_sesion_base %}<p class="ag-alert">Todavía no cargaste el precio de tu sesión: hacelo en tu perfil, en "Precio y horario".</p>{% endif %}
+    <button class="ag-btn" type="submit">Guardar reglas</button>
+  </form>
+</div>
+{% endblock %}

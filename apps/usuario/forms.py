@@ -13,6 +13,7 @@ from apps.parametro.models import (
     Estado,
     GradoEstudio,
     Localidad,
+    ObraSocial,
     Ocupacion,
     Pais,
     Provincia,
@@ -944,3 +945,72 @@ class PsicologoAtencionForm(forms.ModelForm):
                 attrs={"class": "app-input", "placeholder": "Ej: Lunes a viernes de 9 a 18 h"}
             ),
         }
+
+
+class PsicologoCoberturaForm(forms.ModelForm):
+    """Como cobra el psicologo: particular, reintegro y obras sociales que acepta."""
+
+    class Meta:
+        model = Psicologo
+        fields = ["atiende_particular", "acepta_reintegro", "obras_sociales"]
+        widgets = {"obras_sociales": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["obras_sociales"].queryset = ObraSocial.objects.filter(flg_activo=True).order_by(
+            "dsc_obra_social"
+        )
+        self.fields["obras_sociales"].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        if not (
+            cleaned.get("atiende_particular")
+            or cleaned.get("acepta_reintegro")
+            or cleaned.get("obras_sociales")
+        ):
+            raise ValidationError("Elegí al menos una forma de atención: particular, reintegro u obra social.")
+        return cleaned
+
+
+class VinculoCoberturaForm(forms.ModelForm):
+    """Modalidad de pago y cobertura de un paciente puntual."""
+
+    class Meta:
+        model = PsicologoPaciente
+        fields = [
+            "modalidad_pago",
+            "obra_social",
+            "nro_afiliado",
+            "plan_cobertura",
+            "coseguro",
+            "sesiones_autorizadas",
+            "sesiones_desde",
+        ]
+        widgets = {
+            "modalidad_pago": forms.Select(attrs={"class": "app-select"}),
+            "obra_social": forms.Select(attrs={"class": "app-select"}),
+            "nro_afiliado": forms.TextInput(attrs={"class": "app-input"}),
+            "plan_cobertura": forms.TextInput(attrs={"class": "app-input", "placeholder": "Ej: 310"}),
+            "coseguro": forms.NumberInput(attrs={"class": "app-input", "min": "0", "step": "100"}),
+            "sesiones_autorizadas": forms.NumberInput(attrs={"class": "app-input", "min": "0"}),
+            "sesiones_desde": forms.DateInput(attrs={"class": "app-input", "type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["obra_social"].queryset = ObraSocial.objects.filter(flg_activo=True).order_by(
+            "dsc_obra_social"
+        )
+        self.fields["obra_social"].empty_label = "Elegí una obra social"
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("modalidad_pago") == PsicologoPaciente.MODALIDAD_OBRA_SOCIAL:
+            if not cleaned.get("obra_social"):
+                self.add_error("obra_social", "Indicá la obra social del paciente.")
+        else:
+            # Los datos de cobertura solo aplican a pacientes de obra social.
+            for campo in ("obra_social", "nro_afiliado", "plan_cobertura", "sesiones_autorizadas", "sesiones_desde"):
+                cleaned[campo] = None if campo in ("obra_social", "sesiones_autorizadas", "sesiones_desde") else ""
+        return cleaned

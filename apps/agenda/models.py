@@ -1,0 +1,282 @@
+"""Agenda: horarios de atencion, turnos y cobro de sena.
+
+Reglas principales
+- El psicologo publica franjas semanales (ej: lunes de 9 a 13). El sistema
+  las corta en turnos segun la duracion de su sesion.
+- Solo un paciente con vinculo ACTIVO con ese psicologo puede reservar.
+- Si el psicologo cobra online (sena o total) y conecto su Mercado Pago, el
+  turno queda "pendiente de pago" unos minutos; si no se paga, se libera.
+- La plata va directo a la cuenta de Mercado Pago del psicologo: el sistema
+  nunca la toca.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+from apps.usuario.models import Paciente, Psicologo
+
+from .crypto import decrypt, encrypt
+
+
+MODALIDAD_VIRTUAL = "VIRTUAL"
+MODALIDAD_PRESENCIAL = "PRESENCIAL"
+MODALIDAD_CHOICES = (
+    (MODALIDAD_VIRTUAL, "Virtual"),
+    (MODALIDAD_PRESENCIAL, "Presencial"),
+)
+
+DIAS_SEMANA = (
+    (0, "Lunes"),
+    (1, "Martes"),
+    (2, "Miércoles"),
+    (3, "Jueves"),
+    (4, "Viernes"),
+    (5, "Sábado"),
+    (6, "Domingo"),
+)
+
+
+class ConfiguracionAgenda(models.Model):
+    COBRO_NINGUNO = "NINGUNO"
+    COBRO_SENA = "SENA"
+    COBRO_TOTAL = "TOTAL"
+    COBRO_CHOICES = (
+        (COBRO_NINGUNO, "No cobrar online (el paciente paga en la sesión)"),
+        (COBRO_SENA, "Cobrar una seña al reservar"),
+        (COBRO_TOTAL, "Cobrar la sesión completa al reservar"),
+    )
+
+    psicologo = models.OneToOneField(Psicologo, on_delete=models.CASCADE, related_name="config_agenda")
+    duracion_minutos = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(15), MaxValueValidator(180)],
+        verbose_name="Duración de la sesión (minutos)",
+    )
+    anticipacion_horas = models.PositiveSmallIntegerField(
+        default=12,
+        validators=[MaxValueValidator(24 * 14)],
+        verbose_name="Anticipación mínima para reservar (horas)",
+        help_text="Ej: 12 = no se puede reservar un turno que empieza en menos de 12 horas.",
+    )
+    dias_a_futuro = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(180)],
+        verbose_name="Hasta cuántos días adelante se puede reservar",
+    )
+    cancelacion_horas = models.PositiveSmallIntegerField(
+        default=24,
+        validators=[MaxValueValidator(24 * 14)],
+        verbose_name="El paciente puede cancelar hasta (horas antes)",
+    )
+    recordatorio_horas = models.PositiveSmallIntegerField(
+        default=24,
+        validators=[MinValueValidator(1), MaxValueValidator(72)],
+        verbose_name="Enviar recordatorio (horas antes)",
+    )
+    modo_cobro = models.CharField(
+        max_length=8, choices=COBRO_CHOICES, default=COBRO_NINGUNO, verbose_name="Cobro al reservar"
+    )
+    porcentaje_sena = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+        verbose_name="Porcentaje de la seña",
+    )
+
+    # Mercado Pago (OAuth): la cuenta es del psicologo. Los tokens se guardan cifrados.
+    mp_user_id = models.CharField(max_length=40, blank=True, default="")
+    mp_access_token_cifrado = models.TextField(blank=True, default="")
+    mp_refresh_token_cifrado = models.TextField(blank=True, default="")
+    mp_token_expira = models.DateTimeField(null=True, blank=True)
+    mp_conectado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "configuración de agenda"
+        verbose_name_plural = "configuraciones de agenda"
+
+    def __str__(self):
+        return f"Agenda de {self.psicologo.nombres}"
+
+    @classmethod
+    def para(cls, psicologo):
+        config, _ = cls.objects.get_or_create(psicologo=psicologo)
+        return config
+
+    # --- Mercado Pago ---
+    @property
+    def mp_access_token(self):
+        return decrypt(self.mp_access_token_cifrado)
+
+    @property
+    def mp_refresh_token(self):
+        return decrypt(self.mp_refresh_token_cifrado)
+
+    def guardar_tokens_mp(self, *, access_token, refresh_token, user_id, expires_in):
+        self.mp_access_token_cifrado = encrypt(access_token)
+        self.mp_refresh_token_cifrado = encrypt(refresh_token or "")
+        self.mp_user_id = str(user_id or "")
+        self.mp_token_expira = timezone.now() + timedelta(seconds=int(expires_in or 0)) if expires_in else None
+        self.mp_conectado_en = timezone.now()
+
+    def desconectar_mp(self):
+        self.mp_user_id = ""
+        self.mp_access_token_cifrado = ""
+        self.mp_refresh_token_cifrado = ""
+        self.mp_token_expira = None
+        self.mp_conectado_en = None
+        if self.modo_cobro != self.COBRO_NINGUNO:
+            self.modo_cobro = self.COBRO_NINGUNO
+
+    @property
+    def mp_conectado(self):
+        return bool(self.mp_access_token_cifrado)
+
+    @property
+    def cobra_online(self):
+        return self.modo_cobro != self.COBRO_NINGUNO and self.mp_conectado
+
+    def monto_a_cobrar(self, precio):
+        """Monto que paga el paciente online al reservar (None = no se cobra online)."""
+        if not self.cobra_online or not precio:
+            return None
+        precio = Decimal(precio)
+        if self.modo_cobro == self.COBRO_TOTAL:
+            return precio.quantize(Decimal("0.01"))
+        return (precio * Decimal(self.porcentaje_sena) / Decimal(100)).quantize(Decimal("0.01"))
+
+
+class FranjaHoraria(models.Model):
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="franjas_horarias")
+    dia_semana = models.PositiveSmallIntegerField(choices=DIAS_SEMANA, verbose_name="Día")
+    hora_inicio = models.TimeField(verbose_name="Desde")
+    hora_fin = models.TimeField(verbose_name="Hasta")
+    modalidad = models.CharField(
+        max_length=10, choices=MODALIDAD_CHOICES, default=MODALIDAD_VIRTUAL, verbose_name="Modalidad"
+    )
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("dia_semana", "hora_inicio")
+        verbose_name = "franja horaria"
+        verbose_name_plural = "franjas horarias"
+
+    def __str__(self):
+        return f"{self.get_dia_semana_display()} {self.hora_inicio:%H:%M}-{self.hora_fin:%H:%M}"
+
+    def clean(self):
+        super().clean()
+        if self.hora_inicio and self.hora_fin and self.hora_fin <= self.hora_inicio:
+            raise ValidationError({"hora_fin": "La hora de fin tiene que ser posterior a la de inicio."})
+
+
+class Turno(models.Model):
+    ESTADO_PENDIENTE_PAGO = "PENDIENTE_PAGO"
+    ESTADO_CONFIRMADO = "CONFIRMADO"
+    ESTADO_CANCELADO = "CANCELADO"
+    ESTADO_REALIZADO = "REALIZADO"
+    ESTADO_AUSENTE = "AUSENTE"
+    ESTADO_CHOICES = (
+        (ESTADO_PENDIENTE_PAGO, "Pendiente de pago"),
+        (ESTADO_CONFIRMADO, "Confirmado"),
+        (ESTADO_CANCELADO, "Cancelado"),
+        (ESTADO_REALIZADO, "Realizado"),
+        (ESTADO_AUSENTE, "Ausente"),
+    )
+    ESTADOS_ACTIVOS = (ESTADO_PENDIENTE_PAGO, ESTADO_CONFIRMADO)
+
+    PAGO_NO_APLICA = "NO_APLICA"
+    PAGO_PENDIENTE = "PENDIENTE"
+    PAGO_ONLINE = "PAGADO_ONLINE"
+    PAGO_EXTERNO = "PAGADO_EXTERNO"
+    PAGO_CHOICES = (
+        (PAGO_NO_APLICA, "Sin registrar"),
+        (PAGO_PENDIENTE, "Pago online pendiente"),
+        (PAGO_ONLINE, "Pagado por Mercado Pago"),
+        (PAGO_EXTERNO, "Pagado por fuera del sistema"),
+    )
+
+    MEDIO_CHOICES = (
+        ("EFECTIVO", "Efectivo"),
+        ("TRANSFERENCIA", "Transferencia"),
+        ("OBRA_SOCIAL", "Obra social"),
+        ("OTRO", "Otro"),
+    )
+
+    POR_PACIENTE = "PACIENTE"
+    POR_PSICOLOGO = "PSICOLOGO"
+    POR_SISTEMA = "SISTEMA"
+    ACTOR_CHOICES = ((POR_PACIENTE, "Paciente"), (POR_PSICOLOGO, "Psicólogo"), (POR_SISTEMA, "Sistema"))
+
+    MINUTOS_PARA_PAGAR = 30
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="turnos")
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="turnos")
+    inicio = models.DateTimeField()
+    fin = models.DateTimeField()
+    modalidad = models.CharField(max_length=10, choices=MODALIDAD_CHOICES, default=MODALIDAD_VIRTUAL)
+    estado = models.CharField(max_length=15, choices=ESTADO_CHOICES, default=ESTADO_CONFIRMADO)
+
+    monto_sesion = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    monto_online = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, help_text="Seña o total cobrado por Mercado Pago."
+    )
+    pago_estado = models.CharField(max_length=15, choices=PAGO_CHOICES, default=PAGO_NO_APLICA)
+    medio_pago_externo = models.CharField(max_length=15, choices=MEDIO_CHOICES, blank=True, default="")
+    vence_pago_en = models.DateTimeField(null=True, blank=True)
+    mp_preference_id = models.CharField(max_length=80, blank=True, default="")
+    mp_init_point = models.URLField(max_length=500, blank=True, default="")
+    mp_payment_id = models.CharField(max_length=40, blank=True, default="")
+
+    reservado_por = models.CharField(max_length=10, choices=ACTOR_CHOICES, default=POR_PACIENTE)
+    cancelado_por = models.CharField(max_length=10, choices=ACTOR_CHOICES, blank=True, default="")
+    motivo_cancelacion = models.CharField(max_length=200, blank=True, default="")
+    recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("inicio",)
+        verbose_name = "turno"
+        verbose_name_plural = "turnos"
+        constraints = [
+            # Un mismo horario no puede tener dos turnos vigentes del mismo psicologo.
+            models.UniqueConstraint(
+                fields=("psicologo", "inicio"),
+                condition=~Q(estado="CANCELADO"),
+                name="uniq_turno_vigente_por_horario",
+            )
+        ]
+        indexes = [models.Index(fields=("estado", "inicio"))]
+
+    def __str__(self):
+        return f"{self.paciente.nombres} con {self.psicologo.nombres} - {timezone.localtime(self.inicio):%d/%m %H:%M}"
+
+    @property
+    def es_activo(self):
+        return self.estado in self.ESTADOS_ACTIVOS
+
+    @property
+    def es_futuro(self):
+        return self.inicio > timezone.now()
+
+    def puede_cancelar_paciente(self, ahora=None):
+        ahora = ahora or timezone.now()
+        if not self.es_activo or self.inicio <= ahora:
+            return False
+        if self.estado == self.ESTADO_PENDIENTE_PAGO:
+            return True
+        config = ConfiguracionAgenda.para(self.psicologo)
+        return self.inicio - ahora >= timedelta(hours=config.cancelacion_horas)
+
+    @property
+    def pago_pendiente_vigente(self):
+        return (
+            self.estado == self.ESTADO_PENDIENTE_PAGO
+            and self.vence_pago_en is not None
+            and self.vence_pago_en > timezone.now()
+        )
