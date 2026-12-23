@@ -1,9 +1,19 @@
+from datetime import timedelta
+
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.generic import TemplateView
 
-from apps.usuario.models import Psicologo, PsicologoPaciente, PsicologoPacientePendiente
+from apps.agenda.models import Turno
+from apps.usuario.models import (
+    Paciente,
+    Psicologo,
+    PsicologoOficina,
+    PsicologoPaciente,
+    PsicologoPacientePendiente,
+)
 
 from .forms import LoginForm
 from .auth_utils import get_panel_role_for_user
@@ -18,6 +28,14 @@ def get_logged_psicologo_for_user(user):
         return None
 
     return Psicologo.objects.filter(dni=int(username)).first()
+
+
+def get_proximos_turnos(**filtros):
+    return (
+        Turno.objects.select_related("psicologo", "paciente")
+        .filter(estado__in=Turno.ESTADOS_ACTIVOS, fin__gte=timezone.now(), **filtros)
+        .order_by("inicio")
+    )
 
 
 class StyledLoginView(LoginView):
@@ -73,6 +91,9 @@ class PanelPsicologoView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         psicologo = get_logged_psicologo_for_user(self.request.user)
         solicitudes_pendientes = PsicologoPacientePendiente.objects.none()
         pacientes_activos = PsicologoPaciente.objects.none()
+        proximos_turnos = Turno.objects.none()
+        turnos_semana = Turno.objects.none()
+        consultorios = PsicologoOficina.objects.none()
 
         if psicologo is not None:
             solicitudes_pendientes = (
@@ -95,11 +116,27 @@ class PanelPsicologoView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
                 )
                 .order_by("-fecha_inicio", "id_paciente__nombres")
             )
+            proximos_turnos = get_proximos_turnos(psicologo=psicologo)
+            hoy = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+            lunes = hoy - timedelta(days=hoy.weekday())
+            turnos_semana = Turno.objects.filter(
+                psicologo=psicologo,
+                inicio__gte=lunes,
+                inicio__lt=lunes + timedelta(days=7),
+            ).exclude(estado=Turno.ESTADO_CANCELADO)
+            consultorios = PsicologoOficina.objects.filter(
+                id_psicologo=psicologo,
+                id_estado__dsc_estado__iexact="ACTIVO",
+                id_estado__flg_activo=True,
+            )
 
         context["total_pacientes_pendientes"] = solicitudes_pendientes.count()
         context["total_pacientes_activos"] = pacientes_activos.count()
         context["pacientes_pendientes_recientes"] = list(solicitudes_pendientes[:3])
         context["notificaciones_pendientes"] = list(solicitudes_pendientes[:5])
+        context["proximos_turnos"] = list(proximos_turnos[:4])
+        context["total_turnos_semana"] = turnos_semana.count()
+        context["total_consultorios"] = consultorios.count()
         return context
 
 
@@ -108,3 +145,27 @@ class PanelPacienteView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
 
     def test_func(self):
         return get_panel_role_for_user(self.request.user) == "paciente"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        username = str(self.request.user.username).strip()
+        paciente = Paciente.objects.filter(dni=int(username)).first() if username.isdigit() else None
+        proximos_turnos = Turno.objects.none()
+        psicologos_vinculados = PsicologoPaciente.objects.none()
+
+        if paciente is not None:
+            proximos_turnos = get_proximos_turnos(paciente=paciente)
+            psicologos_vinculados = PsicologoPaciente.objects.filter(
+                id_paciente=paciente,
+                id_estado__dsc_estado__iexact="ACTIVO",
+                id_estado__flg_activo=True,
+            )
+
+        context["total_profesionales"] = Psicologo.objects.filter(
+            id_estado__dsc_estado__iexact="ACTIVO",
+            id_estado__flg_activo=True,
+        ).count()
+        context["total_psicologos_vinculados"] = psicologos_vinculados.count()
+        context["total_proximos_turnos"] = proximos_turnos.count()
+        context["proximos_turnos"] = list(proximos_turnos[:4])
+        return context

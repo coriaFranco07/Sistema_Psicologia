@@ -15,8 +15,8 @@
     {% csrf_token %}
     <input type="hidden" name="accion" value="valor">
     <h2>Valor de tu sesión</h2>
-    <p style="color:#475569;margin-top:0">Es lo que se muestra en tu perfil y lo que se cobra a los pacientes particulares. Si un paciente va por obra social, se usa el coseguro que cargues en su cobertura.</p>
-    <div class="ag-field">
+    <p class="ag-lead">Es lo que se muestra en tu perfil y lo que se cobra a los pacientes particulares. Si un paciente va por obra social, se usa el coseguro que cargues en su cobertura.</p>
+    <div class="ag-field" style="max-width:320px">
       <label for="{{ valor_form.valor_sesion_base.id_for_label }}">{{ valor_form.valor_sesion_base.label }} ($)</label>
       {{ valor_form.valor_sesion_base }}
       {% for error in valor_form.valor_sesion_base.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
@@ -27,10 +27,10 @@
   <div class="ag-card">
     <h2>Mercado Pago</h2>
     {% if config.mp_conectado %}
-      <p>Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>
+      <p class="ag-lead">Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>
       <form method="post" action="{% url 'agenda:mp_desconectar' %}" onsubmit="return confirm('¿Desconectar Mercado Pago? Se deja de cobrar online.');">{% csrf_token %}<button class="ag-btn light" type="submit">Desconectar</button></form>
     {% elif mp_configurado %}
-      <p>Conectá tu cuenta para cobrar una seña o la sesión al reservar. La plata va directo a tu cuenta; nosotros no la tocamos.</p>
+      <p class="ag-lead">Conectá tu cuenta para cobrar una seña o la sesión al reservar. La plata va directo a tu cuenta; nosotros no la tocamos.</p>
       <form method="post" action="{% url 'agenda:mp_conectar' %}">{% csrf_token %}<button class="ag-btn" type="submit">Conectar Mercado Pago</button></form>
     {% else %}
       <div class="ag-alert info">El cobro con Mercado Pago todavía no está habilitado en el sistema. Mientras tanto podés registrar a mano los pagos desde el calendario.</div>
@@ -41,7 +41,7 @@
     {% csrf_token %}
     <input type="hidden" name="accion" value="cobro">
     <h2>Cobro al reservar</h2>
-    <div class="ag-grid">
+    <div class="ag-grid two">
       {% for field in cobro_form %}
         <div class="ag-field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>

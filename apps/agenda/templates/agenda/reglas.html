@@ -2,6 +2,8 @@
 {% block title %}Reglas de la agenda{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
 
+{% block back_url %}{% url 'agenda:agenda' %}{% endblock %}
+
 {% block content %}
 <div class="ag-page">
   <div class="ag-head">
@@ -9,12 +11,11 @@
       <h1>Reglas de la agenda</h1>
       <p>Cuánto dura tu sesión, con cuánta anticipación te pueden reservar o cancelar y cuándo se manda el recordatorio.</p>
     </div>
-    <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver a mi agenda</a>
   </div>
 
   <form method="post" class="ag-card">
     {% csrf_token %}
-    <div class="ag-grid">
+    <div class="ag-grid two">
       {% for field in form %}
         <div class="ag-field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>

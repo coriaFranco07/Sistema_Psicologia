@@ -1115,6 +1115,11 @@ class PsicologoCreateView(PsicologoFormView):
     success_url = reverse_lazy("usuario:psicologo_solicitud_enviada")
     success_action = "creado"
 
+    def get_context(self, form, datos_form, psicologo):
+        context = super().get_context(form, datos_form, psicologo)
+        context["public_registration"] = not self.request.user.is_staff
+        return context
+
     def get(self, request, *args, **kwargs):
         form = PsicologoPendienteForm()
         datos_form = DatosPersonalesSolicitudForm()

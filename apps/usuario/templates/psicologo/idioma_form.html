@@ -6,9 +6,11 @@
 {% include "includes/mc_form_theme.html" %}
 {% endblock %}
 
+{% block back_url %}{% url 'usuario:psicologo_idioma_list' %}{% endblock %}
+
 {% block content %}
 <div class="idioma-form-page">
-  <section class="idioma-form-hero"><div><span class="idioma-kicker">Idiomas</span><h1>{% if form.instance.pk %}Editar idioma{% else %}Nuevo idioma{% endif %}</h1><p>Configurá los idiomas que el profesional puede utilizar durante la atención.</p></div><a class="idioma-back" href="{% url 'usuario:psicologo_idioma_list' %}">Volver</a></section>
+  <section class="idioma-form-hero"><div><span class="idioma-kicker">Idiomas</span><h1>{% if form.instance.pk %}Editar idioma{% else %}Nuevo idioma{% endif %}</h1><p>Configurá los idiomas que el profesional puede utilizar durante la atención.</p></div></section>
   <div class="idioma-form-shell">
     <form method="post" class="idioma-form-card">{% csrf_token %}<div class="idioma-form-grid">{% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<div class="idioma-field"><label>{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="idioma-error">{{ error }}</p>{% endfor %}</div>{% endif %}{% endfor %}</div><div class="idioma-form-actions"><a class="idioma-btn light" href="{% url 'usuario:psicologo_idioma_list' %}">Cancelar</a><button class="idioma-btn primary" type="submit">Guardar idioma</button></div></form>
   </div>

@@ -6,16 +6,15 @@
 {% block extra_styles %}
 .psy-profile-main{--bg:#fcfaf7;--panel:#ffffff;--panel-soft:#fbf8ff;--ink:#26184a;--ink-soft:#61597c;--ink-muted:#8a84a0;--line:rgba(74,52,124,.12);--brand:#6d3df0;--brand-deep:#4f24c7;--brand-soft:#efe8ff;--brand-soft-2:#f6f1ff;--shadow:0 22px 54px rgba(51,30,93,.08);width:100%;max-width:1440px;margin:0 auto;padding:34px 34px 64px;background:radial-gradient(circle at top left,rgba(182,148,255,.16),transparent 24%),radial-gradient(circle at top right,rgba(208,191,255,.2),transparent 22%),linear-gradient(180deg,#fffdfb 0%,var(--bg) 100%)}
 .psy-profile{display:grid;gap:30px;color:var(--ink)}
-.psy-hero{display:grid;grid-template-columns:minmax(390px,460px) minmax(0,1fr);overflow:hidden;border:1px solid var(--line);border-radius:32px;background:linear-gradient(135deg,#fff,#fbf8ff);box-shadow:var(--shadow)}
-.psy-photo{width:100%;height:100%;min-height:420px;object-fit:cover;object-position:center top;background:var(--brand-soft-2)}
-.psy-hero-content{padding:74px 76px;display:flex;flex-direction:column;justify-content:center}
-.psy-title{margin:0;color:var(--ink);font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-size:clamp(2.7rem,4.4vw,4.35rem);line-height:.92;letter-spacing:-.055em}
+.psy-hero{display:grid;grid-template-columns:300px minmax(0,1fr);overflow:hidden;border:1px solid var(--line);border-radius:32px;background:linear-gradient(135deg,#fff,#fbf8ff);box-shadow:var(--shadow)}
+.psy-photo{width:100%;height:100%;min-height:300px;max-height:360px;object-fit:cover;object-position:center top;background:var(--brand-soft-2)}
+.psy-hero-content{padding:40px 48px;display:flex;flex-direction:column;justify-content:center}
+.psy-title{margin:0;color:var(--ink);font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-size:clamp(2.2rem,3.6vw,3.3rem);line-height:1.02;letter-spacing:-.03em}
 .psy-role{display:block;margin-top:16px;color:var(--brand);font-size:1.16rem;font-weight:900}
 .psy-subtitle{margin:10px 0 0;max-width:760px;color:var(--ink-soft);font-size:1.04rem;font-weight:750;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
-.psy-meta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:30px;color:var(--ink-soft);font-size:.9rem;font-weight:750}
+.psy-meta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:20px;color:var(--ink-soft);font-size:.9rem;font-weight:750}
 .psy-meta-item{display:inline-flex;align-items:center;gap:8px}
-.psy-rating{color:var(--brand-deep);font-weight:950}
-.psy-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,.65fr);gap:22px;align-items:start}
+.psy-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.6fr);gap:22px;align-items:start}
 .psy-card{border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}
 .psy-about{padding:42px 46px}
 .psy-card-title{margin:0 0 24px;color:var(--brand-deep);font-size:1.28rem;font-weight:950;letter-spacing:-.01em}
@@ -30,6 +29,7 @@
 .psy-session-icon{width:68px;height:68px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);display:grid;place-items:center;margin-bottom:18px}
 .psy-session-icon svg{width:30px;height:30px}
 .psy-session-label{display:block;color:var(--ink);font-size:.96rem;font-weight:950}
+.psy-price{display:block;margin-top:6px;color:var(--brand-deep);font-size:1.7rem;font-weight:900;line-height:1.1}
 .psy-duration{display:block;margin-top:9px;color:var(--ink-muted);font-size:.9rem;font-weight:750}
 .psy-side-notes{display:grid;gap:12px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
 .psy-side-note{display:grid;gap:4px}
@@ -48,7 +48,7 @@
 .psy-admin-btn,.admin-btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border-radius:14px;text-decoration:none;font-weight:900;border:1px solid var(--line);color:var(--ink-soft);background:#fff}
 .psy-admin-btn.primary,.admin-btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand-deep));border-color:transparent;color:#fff}
 @media(max-width:1080px){.psy-profile-main{padding:24px 18px 48px}.psy-hero,.psy-grid,.psy-facts{grid-template-columns:1fr}.psy-side{position:static}.psy-photo{min-height:360px}.psy-hero-content{padding:42px 34px}.psy-branches{grid-template-columns:1fr}}
-@media(max-width:560px){.psy-profile-main{padding:14px 8px 34px}.psy-profile{gap:18px}.psy-hero{border-radius:24px}.psy-photo{min-height:240px;max-height:300px}.psy-hero-content{padding:22px 18px 20px}.psy-title{font-size:2.02rem;line-height:.98}.psy-role{margin-top:10px;font-size:.94rem}.psy-subtitle{font-size:.92rem;line-height:1.45}.psy-meta{display:grid;gap:8px;margin-top:18px;font-size:.82rem}.psy-about,.psy-side{padding:18px;border-radius:22px}.psy-card-title{margin-bottom:18px;font-size:1.08rem}.psy-card-title::after{width:48px;margin-top:8px}.psy-about p{margin-bottom:16px;font-size:.92rem;line-height:1.72}.psy-facts{gap:10px;margin-bottom:20px}.psy-fact{padding:14px 14px 13px;border-radius:16px}.psy-fact-label{font-size:.68rem}.psy-fact-value{font-size:.9rem;line-height:1.5}.psy-session-icon{width:56px;height:56px;margin-bottom:14px}.psy-session-icon svg{width:24px;height:24px}.psy-session-label{font-size:.88rem}.psy-duration{font-size:.82rem}.psy-side-notes{gap:10px;margin-top:18px;padding-top:18px}.psy-side-note strong{font-size:.74rem}.psy-side-note span{font-size:.88rem}.psy-cta{min-height:50px;margin-top:24px;border-radius:15px;font-size:.88rem;padding:0 14px}.psy-response{margin-top:12px;font-size:.72rem;text-align:center;line-height:1.4}.psy-branch{align-items:flex-start;flex-direction:column;padding:12px 13px;border-radius:15px}.psy-branch-name{font-size:.82rem}.psy-admin-actions{gap:8px}.psy-admin-btn,.admin-btn{width:100%;min-height:40px;padding:0 12px;font-size:.82rem}}
+@media(max-width:560px){.psy-profile-main{padding:14px 8px 34px}.psy-profile{gap:18px}.psy-hero{border-radius:24px}.psy-photo{min-height:240px;max-height:300px}.psy-hero-content{padding:22px 18px 20px}.psy-title{font-size:1.9rem;line-height:1.05}.psy-role{margin-top:10px;font-size:.94rem}.psy-subtitle{font-size:.92rem;line-height:1.45}.psy-meta{display:grid;gap:8px;margin-top:18px;font-size:.82rem}.psy-about,.psy-side{padding:18px;border-radius:22px}.psy-card-title{margin-bottom:18px;font-size:1.08rem}.psy-card-title::after{width:48px;margin-top:8px}.psy-about p{margin-bottom:16px;font-size:.92rem;line-height:1.72}.psy-facts{gap:10px;margin-bottom:20px}.psy-fact{padding:14px 14px 13px;border-radius:16px}.psy-fact-label{font-size:.68rem}.psy-fact-value{font-size:.9rem;line-height:1.5}.psy-session-icon{width:56px;height:56px;margin-bottom:14px}.psy-session-icon svg{width:24px;height:24px}.psy-session-label{font-size:.88rem}.psy-duration{font-size:.82rem}.psy-side-notes{gap:10px;margin-top:18px;padding-top:18px}.psy-side-note strong{font-size:.74rem}.psy-side-note span{font-size:.88rem}.psy-cta{min-height:50px;margin-top:24px;border-radius:15px;font-size:.88rem;padding:0 14px}.psy-response{margin-top:12px;font-size:.72rem;text-align:center;line-height:1.4}.psy-branch{align-items:flex-start;flex-direction:column;padding:12px 13px;border-radius:15px}.psy-branch-name{font-size:.82rem}.psy-admin-actions{gap:8px}.psy-admin-btn,.admin-btn{width:100%;min-height:40px;padding:0 12px;font-size:.82rem}}
 {% endblock %}
 
 {% block content %}
@@ -70,8 +70,6 @@
             Perfil verificado
           {% endif %}
         </span>
-        <span class="psy-rating">★ 4.8</span>
-        <span>(96 opiniones)</span>
       </div>
       {% if panel_role != "paciente" %}
         <div class="psy-admin-actions">
@@ -93,7 +91,7 @@
       {% if psicologo.sobre_mi %}
         <p>{{ psicologo.sobre_mi|linebreaksbr }}</p>
       {% else %}
-        <p>Cargando...</p>
+        <p>Todavía no cargó una presentación.</p>
       {% endif %}
 
       <div class="psy-facts">
@@ -140,7 +138,7 @@
       </div>
       <span class="psy-session-label">Sesión individual</span>
       {% if psicologo.valor_sesion_base != None %}
-        <span class="psy-price">${{ psicologo.valor_sesion_base|floatformat:0 }}</span>
+        <span class="psy-price">${{ psicologo.valor_sesion_base|floatformat:"0g" }}</span>
       {% endif %}
       <span class="psy-duration">Duración: {{ psicologo.config_agenda.duracion_minutos|default:50 }} minutos</span>
 
@@ -174,7 +172,7 @@
           <button class="psy-cta" type="submit">Quiero que sea mi psicólogo →</button>
         </form>
       {% endif %}
-      <p class="psy-response">Respuesta en menos de 24 hs</p>
+      {% if psicologo.horario_respuesta %}<p class="psy-response">Responde: {{ psicologo.horario_respuesta }}</p>{% endif %}
     </aside>
   </div>
 </section>

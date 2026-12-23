@@ -124,6 +124,13 @@ class UsuarioFormWizardTests(TestCase):
         self.assertContains(response, 'name="titulo"', html=False)
         self.assertContains(response, "Adjunta el titulo profesional en formato PDF")
 
+    def test_psicologo_create_uses_public_layout_for_visitors(self):
+        self.client.logout()
+        response = self.client.get(reverse("usuario:psicologo_create"))
+        self.assertContains(response, "wizard-main-public")
+        self.assertNotContains(response, 'class="admin-topbar', html=False)
+        self.assertNotContains(response, '<aside id="admin-sidebar"', html=False)
+
 
 class UsuarioListLayoutTests(TestCase):
     def setUp(self):
@@ -1856,7 +1863,7 @@ class PsicologoPacientePendienteCrudTests(TestCase):
         self.assertContains(response, "DNI 37111222")
         self.assertContains(response, "ARGENTINA")
         self.assertContains(response, "CORDOBA")
-        self.assertContains(response, f"{self.paciente.edad} anios")
+        self.assertContains(response, f"{self.paciente.edad} años")
         self.assertNotContains(response, "marina.paciente@example.com")
 
     def test_psicologo_sees_full_request_history_by_default(self):

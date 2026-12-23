@@ -6,6 +6,8 @@
 {% include "includes/mc_form_theme.html" %}
 {% endblock %}
 
+{% block back_url %}{% url 'usuario:psicologo_rama_list' %}{% endblock %}
+
 {% block content %}
 <div class="rama-form-page">
   <section class="rama-form-hero">
@@ -14,7 +16,6 @@
       <h1>{% if form.instance.pk %}Editar rama profesional{% else %}Nueva rama profesional{% endif %}</h1>
       <p>Relaciona al psicologo con una rama profesional concreta y mantenla activa o inactiva.</p>
     </div>
-    <a class="rama-back" href="{% url 'usuario:psicologo_rama_list' %}">Volver</a>
   </section>
 
   <div class="rama-form-shell">

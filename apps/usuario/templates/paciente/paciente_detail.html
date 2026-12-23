@@ -256,10 +256,10 @@ main.detail-main {
 .detail-page{display:none!important}
 main.detail-main{max-width:1320px;margin:0 auto;padding:24px 22px 38px}
 .patient-detail-page{--pd-ink:#211a4d;--pd-muted:#6d6688;--pd-brand:#6d3df0;--pd-brand-deep:#33235f;--pd-soft:#f4efff;--pd-line:rgba(87,70,135,.15);--pd-shadow:0 18px 44px rgba(43,35,83,.08);display:grid;gap:16px}
-.patient-detail-hero{position:relative;isolation:isolate;min-height:148px;display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 30px;border:1px solid var(--pd-line);border-radius:22px;background:linear-gradient(90deg,#fff 0%,#fff 66%,#f7f2ff 100%);box-shadow:var(--pd-shadow);overflow:hidden}
+.patient-detail-hero{position:relative;isolation:isolate;min-height:148px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 30px;border:1px solid var(--pd-line);border-radius:22px;background:linear-gradient(90deg,#fff 0%,#fff 66%,#f7f2ff 100%);box-shadow:var(--pd-shadow);overflow:hidden}
 .patient-detail-hero:before{content:"";position:absolute;right:32px;bottom:-68px;width:176px;height:176px;border:18px solid rgba(109,61,240,.08);border-radius:76% 24% 68% 32%;transform:rotate(-23deg);z-index:-1}
 .patient-detail-hero:after{content:"";position:absolute;right:124px;bottom:-24px;width:110px;height:84px;border:15px solid rgba(109,61,240,.07);border-radius:76% 24% 74% 26%;transform:rotate(24deg);z-index:-1}
-.patient-hero-copy{display:grid;gap:7px;min-width:0;padding-left:24px;border-left:1px solid rgba(87,70,135,.12)}
+.patient-hero-copy{display:grid;gap:7px;min-width:0;}
 .patient-kicker{width:max-content;display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:#eee8ff;color:#4f24c7;font-size:.82rem;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
 .patient-kicker:before{content:"\f007";width:22px;height:22px;display:grid;place-items:center;border-radius:999px;background:#f8f5ff;color:#6d3df0;font-family:"Font Awesome 6 Free";font-size:.72rem;font-weight:900;box-shadow:inset 0 0 0 1px rgba(109,61,240,.14)}
 .patient-detail-hero h1{margin:0;color:var(--pd-ink);font-size:2rem;font-weight:950;line-height:1.08;letter-spacing:0}
@@ -273,13 +273,6 @@ main.detail-main{max-width:1320px;margin:0 auto;padding:24px 22px 38px}
 .patient-action{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;border-radius:13px;border:1px solid rgba(109,61,240,.24);background:#fff;color:var(--pd-brand);text-decoration:none;font-size:.9rem;font-weight:950;box-shadow:0 12px 26px rgba(43,35,83,.06)}
 .patient-action.primary{border-color:transparent;background:linear-gradient(135deg,#7c4dff,#4f24c7);color:#fff;box-shadow:0 16px 30px rgba(79,36,199,.2)}
 .patient-action:hover{transform:translateY(-1px)}
-.patient-detail-hero.has-page-back{grid-template-columns:112px minmax(0,1fr) auto!important}
-.patient-detail-hero.has-page-back>.page-back-wrap{grid-column:1!important;grid-row:1!important;width:auto!important;margin:0!important;justify-self:start!important;align-self:center!important}
-.patient-detail-hero.has-page-back>.page-title-copy,.patient-detail-hero.has-page-back>.patient-hero-copy{grid-column:2!important;grid-row:1!important;width:auto!important;justify-self:start!important;text-align:left!important}
-.patient-detail-hero.has-page-back>.patient-hero-actions{grid-column:3!important;grid-row:1!important;justify-self:end!important}
-.patient-detail-hero.has-page-back h1,.patient-detail-hero.has-page-back .patient-hero-subtitle,.patient-detail-hero.has-page-back .patient-hero-chips{display:block!important}
-.patient-detail-hero.has-page-back .patient-hero-chips{display:flex!important}
-.patient-detail-hero.has-page-back .page-back-btn{min-height:46px;border-color:rgba(109,61,240,.18)!important;background:#fff!important;color:var(--pd-ink)!important;box-shadow:0 12px 26px rgba(43,35,83,.07)!important}
 .patient-detail-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
 .patient-summary-card,.patient-info-shell{border:1px solid var(--pd-line);border-radius:24px;background:#fff;box-shadow:var(--pd-shadow)}
 .patient-summary-card{position:sticky;top:96px;padding:18px;display:grid;gap:14px;border-radius:18px}
@@ -313,21 +306,19 @@ main.detail-main{max-width:1320px;margin:0 auto;padding:24px 22px 38px}
 .patient-label{display:block;margin-bottom:4px;color:#8a82a8;font-size:.62rem;font-weight:950;letter-spacing:.07em;text-transform:uppercase}
 .patient-value{display:block;color:var(--pd-ink);font-size:.78rem;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
 @media(max-width:1180px){.patient-detail-layout{grid-template-columns:1fr}.patient-summary-card{position:static;grid-template-columns:210px minmax(0,1fr);align-items:start}.patient-photo{height:170px}.patient-profile-note{grid-column:1/-1}}
-@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero,.patient-detail-hero.has-page-back{grid-template-columns:1fr!important;padding:22px}.patient-hero-copy{border-left:0;padding-left:0}.patient-detail-hero.has-page-back>.page-back-wrap,.patient-detail-hero.has-page-back>.page-title-copy,.patient-detail-hero.has-page-back>.patient-hero-actions{grid-column:1!important;grid-row:auto!important;width:100%!important}.patient-detail-hero.has-page-back>.page-back-wrap .page-back-btn{width:100%}.patient-hero-actions,.patient-action{width:100%}.patient-section-grid,.patient-field-grid,.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:240px}}
+@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero{grid-template-columns:1fr!important;padding:22px}.patient-hero-copy{border-left:0;padding-left:0}.patient-hero-actions,.patient-action{width:100%}.patient-section-grid,.patient-field-grid,.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:240px}}
 main.detail-main{max-width:1540px;padding:30px 28px 48px}
 .patient-detail-page{gap:20px}
-.patient-detail-hero{min-height:176px;grid-template-columns:138px minmax(0,1fr) auto;padding:32px 38px;border-radius:24px}
-.patient-detail-hero.has-page-back{grid-template-columns:138px minmax(0,1fr) auto!important}
+.patient-detail-hero{min-height:176px;grid-template-columns:minmax(0,1fr) auto;padding:32px 38px;border-radius:24px}
 .patient-detail-hero:before{right:36px;bottom:-82px;width:220px;height:220px;border-width:24px}
 .patient-detail-hero:after{right:154px;bottom:-28px;width:138px;height:104px;border-width:18px}
-.patient-hero-copy{padding-left:30px;gap:9px}
+.patient-hero-copy{gap:9px}
 .patient-kicker{min-height:38px;padding:0 16px;font-size:.9rem}
 .patient-kicker:before{width:26px;height:26px;font-size:.8rem}
 .patient-detail-hero h1{font-size:2.55rem}
 .patient-hero-subtitle{font-size:1rem}
 .patient-hero-chips{gap:12px;margin-top:8px}
 .patient-chip{min-height:34px;padding:0 14px;font-size:.86rem}
-.patient-detail-hero.has-page-back .page-back-btn{min-height:52px;padding:0 18px;font-size:.94rem}
 .patient-detail-layout{grid-template-columns:280px minmax(0,1fr);gap:20px}
 .patient-summary-card{padding:22px;gap:18px;border-radius:22px}
 .patient-photo-wrap{border-radius:16px}
@@ -352,13 +343,12 @@ main.detail-main{max-width:1540px;padding:30px 28px 48px}
 .patient-label{font-size:.7rem}
 .patient-value{font-size:.9rem}
 @media(max-width:1180px){.patient-detail-layout{grid-template-columns:1fr}.patient-summary-card{grid-template-columns:280px minmax(0,1fr)}.patient-photo{height:220px}}
-@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero,.patient-detail-hero.has-page-back{grid-template-columns:1fr!important}.patient-hero-copy{padding-left:0}.patient-detail-hero h1{font-size:2rem}.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:280px}}
+@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero{grid-template-columns:1fr!important}.patient-hero-copy{padding-left:0}.patient-detail-hero h1{font-size:2rem}.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:280px}}
 main.detail-main{max-width:1660px;padding:34px 34px 52px}
 .patient-detail-page{gap:22px}
-.patient-detail-hero{min-height:190px;grid-template-columns:154px minmax(0,1fr) auto;padding:38px 44px}
-.patient-detail-hero.has-page-back{grid-template-columns:154px minmax(0,1fr) auto!important}
-.patient-hero-copy{padding-left:34px}
-.patient-detail-hero h1{font-size:2.82rem}
+.patient-detail-hero{min-height:190px;grid-template-columns:minmax(0,1fr) auto;padding:38px 44px}
+
+.patient-detail-hero h1{font-size:2.1rem}
 .patient-hero-subtitle{font-size:1.06rem}
 .patient-kicker{min-height:40px;font-size:.94rem}
 .patient-chip{min-height:36px;font-size:.9rem}
@@ -380,7 +370,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
 .patient-label{font-size:.74rem}
 .patient-value{font-size:.98rem}
 @media(max-width:1180px){.patient-detail-layout{grid-template-columns:1fr}.patient-summary-card{grid-template-columns:310px minmax(0,1fr)}.patient-photo{height:252px}}
-@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero,.patient-detail-hero.has-page-back{grid-template-columns:1fr!important}.patient-hero-copy{padding-left:0}.patient-detail-hero h1{font-size:2.18rem}.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:300px}}
+@media(max-width:820px){main.detail-main{padding:18px 14px 34px}.patient-detail-hero{grid-template-columns:1fr!important}.patient-hero-copy{padding-left:0}.patient-detail-hero h1{font-size:1.75rem}.patient-summary-card{grid-template-columns:1fr}.patient-photo{height:300px}}
 {% endblock %}
 
 {% block content %}
@@ -392,7 +382,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
             <p class="patient-hero-subtitle">Vista completa de la ficha personal y clinica cargada en el sistema.</p>
             <div class="patient-hero-chips">
                 <span class="patient-chip"><i class="fa-regular fa-id-card" aria-hidden="true"></i>DNI {{ paciente.dni }}</span>
-                <span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} anos</span>
+                <span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} años</span>
                 <span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>
             </div>
         </div>
@@ -470,7 +460,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                     </div>
                     <div class="patient-field-grid">
                         <div class="patient-field"><span class="patient-label">Nombre completo</span><span class="patient-value">{{ paciente.nombres }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Edad</span><span class="patient-value">{{ paciente.edad }} anos</span></div>
+                        <div class="patient-field"><span class="patient-label">Edad</span><span class="patient-value">{{ paciente.edad }} años</span></div>
                         <div class="patient-field"><span class="patient-label">Fecha de nacimiento</span><span class="patient-value">{{ paciente.fch_nacimiento|date:"d/m/Y" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Estado civil</span><span class="patient-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
                         <div class="patient-field"><span class="patient-label">Sexo</span><span class="patient-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
@@ -569,7 +559,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                     <div class="info-list">
                         <div class="info-item"><span class="info-label">Nombre completo</span><span class="info-value">{{ paciente.nombres }}</span></div>
                         <div class="info-item"><span class="info-label">Fecha de nacimiento</span><span class="info-value">{{ paciente.fch_nacimiento|date:"d/m/Y" }}</span></div>
-                        <div class="info-item"><span class="info-label">Edad</span><span class="info-value">{{ paciente.edad }} anos</span></div>
+                        <div class="info-item"><span class="info-label">Edad</span><span class="info-value">{{ paciente.edad }} años</span></div>
                         <div class="info-item"><span class="info-label">Sexo</span><span class="info-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
                         <div class="info-item"><span class="info-label">Estado civil</span><span class="info-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
                     </div>

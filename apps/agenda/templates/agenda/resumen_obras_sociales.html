@@ -2,15 +2,16 @@
 {% block title %}Resumen de obras sociales{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
 
+{% block back_url %}{% url 'agenda:agenda' %}{% endblock %}
+
 {% block content %}
 <div class="ag-page">
   <div class="ag-head">
     <div>
-      <h1>Resumen de obras sociales · {{ mes|date:"F Y" }}</h1>
+      <h1>Obras sociales, {{ mes|date:"F Y" }}</h1>
       <p>Sesiones marcadas como realizadas con pacientes de obra social, agrupadas para que armes tu presentación mensual. Solo cuentan los turnos que marcaste como "Vino".</p>
     </div>
     <div class="ag-actions">
-      <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver a mi agenda</a>
       <a class="ag-btn light" href="?mes={{ mes_anterior|date:'Y-m' }}">← {{ mes_anterior|date:"F" }}</a>
       <a class="ag-btn light" href="?mes={{ mes_siguiente|date:'Y-m' }}">{{ mes_siguiente|date:"F" }} →</a>
       <a class="ag-btn" href="?mes={{ mes|date:'Y-m' }}&export=csv">Descargar Excel (CSV)</a>

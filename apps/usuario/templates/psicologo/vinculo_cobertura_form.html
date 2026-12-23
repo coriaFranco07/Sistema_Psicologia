@@ -2,19 +2,23 @@
 {% block title %}Cobertura de {{ relacion.id_paciente.nombres }}{% endblock %}
 
 {% block extra_styles %}
+:root{--page-w:680px}
 .at-page{max-width:680px;margin:0 auto}
 .at-card{padding:26px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
-.at-card h1{margin:0 0 6px}.at-card p{margin:0 0 18px;color:#475569;line-height:1.55}
+.at-card h1{margin:0 0 8px;font-size:clamp(1.5rem,3vw,1.9rem);line-height:1.15}.at-card p{margin:0 0 18px;color:#475569;line-height:1.55}
 .at-field{display:grid;gap:6px;margin-bottom:16px}.at-field label{font-weight:800}.at-field small{color:#64748b}
 .at-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .at-error{color:#be123c;font-weight:700;margin:0}
 .at-counter{padding:14px 16px;border-radius:14px;background:#f5f3ff;color:#4a2d6b;font-weight:700;margin-bottom:18px}
 .at-counter.warn{background:#fff7ed;color:#9a3412}
 .at-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
-.at-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
-.at-btn.light{background:#f1f5f9;color:#334155}
+.at-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#6d3df0;color:#fff}
+.at-btn.light{background:#fff;color:#4f24c7;border:1px solid rgba(109,61,240,.24)}
 @media (max-width:640px){.at-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.at-card{padding:20px}.at-actions{display:grid;grid-template-columns:1fr 1fr}}
 {% endblock %}
+
+{% block back_url %}{% url 'usuario:psicologo_paciente_list' %}{% endblock %}
 
 {% block content %}
 <div class="at-page">

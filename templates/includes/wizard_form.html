@@ -1,0 +1,196 @@
+<section class="wizard-shell">
+    <aside class="wizard-sidebar">
+        <span class="wizard-sidebar-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+
+        <p>{{ wizard_intro }}</p>
+
+
+        <ol class="wizard-stepper">
+            {% for step in form_steps %}
+                <li class="wizard-step-indicator" data-step-indicator="{{ forloop.counter0 }}">
+                    <span class="wizard-step-index">{{ step.index }}</span>
+                    <span class="wizard-step-glyph" aria-hidden="true">
+                        {% if step.slug == "datos-basicos" %}
+                            <i class="fa-regular fa-user"></i>
+                        {% elif step.slug == "contacto" %}
+                            <i class="fa-regular fa-envelope"></i>
+                        {% elif step.slug == "ubicacion" %}
+                            <i class="fa-solid fa-location-dot"></i>
+                        {% else %}
+                            <i class="fa-regular fa-clipboard"></i>
+                        {% endif %}
+                    </span>
+                    <div>
+                        <span class="wizard-step-title">{{ step.title }}</span>
+                        <span class="wizard-step-text">{{ step.description }}</span>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    </aside>
+
+    <section class="wizard-card">
+
+
+
+        {% if form.non_field_errors or datos_form.non_field_errors %}
+            <div class="wizard-alert">
+                <p>Revisa los datos marcados antes de continuar.</p>
+                {% if form.non_field_errors %}
+                    <ul>
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if datos_form.non_field_errors %}
+                    <ul>
+                        {% for error in datos_form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" data-multistep-form>
+            {% csrf_token %}
+            {% for hidden_field in form.hidden_fields %}{{ hidden_field }}{% endfor %}
+            {% for hidden_field in datos_form.hidden_fields %}{{ hidden_field }}{% endfor %}
+
+            <div class="wizard-progress-head">
+                <strong data-step-caption>Paso 1 de {{ form_steps|length }}</strong>
+                <span data-step-caption-detail>{{ form_steps.0.title }}</span>
+            </div>
+
+            <div class="wizard-progress" aria-hidden="true">
+                <div class="wizard-progress-bar" data-progress-bar></div>
+            </div>
+
+            {% for step in form_steps %}
+                <section
+                    class="form-step"
+                    data-step
+                    data-step-index="{{ step.index }}"
+                    data-step-title="{{ step.title }}"
+                    data-step-description="{{ step.description }}"
+                    data-has-errors="{% if step.has_errors %}true{% else %}false{% endif %}"
+                >
+                    <div class="form-step-header">
+                        <span class="form-step-chip">Paso {{ step.index }} de {{ form_steps|length }}</span>
+                        <div class="form-step-title-row">
+                            <span class="form-step-icon" aria-hidden="true">
+                                {% if step.slug == "datos-basicos" %}
+                                    <i class="fa-regular fa-user"></i>
+                                {% elif step.slug == "contacto" %}
+                                    <i class="fa-regular fa-envelope"></i>
+                                {% elif step.slug == "ubicacion" %}
+                                    <i class="fa-solid fa-location-dot"></i>
+                                {% else %}
+                                    <i class="fa-regular fa-clipboard"></i>
+                                {% endif %}
+                            </span>
+                            <div>
+                                <h3>{{ step.title }}</h3>
+                                <p>{{ step.description }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        {% for field in step.fields %}
+                            <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' or field.name == 'ramas' or field.name == 'titulo' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
+                                <label class="field-label" for="{{ field.id_for_label }}">
+                                    {% if field.name == "nombres" %}
+                                        Nombre completo
+                                    {% elif field.name == "email" %}
+                                        Correo electronico
+                                    {% else %}
+                                        {{ field.label }}
+                                    {% endif %}
+                                </label>
+                                <div class="field-surface">
+                                    <span class="field-icon" aria-hidden="true">
+                                        {% if field.name == "nombres" %}
+                                            <i class="fa-regular fa-user"></i>
+                                        {% elif field.name == "email" %}
+                                            <i class="fa-regular fa-envelope"></i>
+                                        {% elif field.name == "dni" or field.name == "cuil" %}
+                                            <i class="fa-regular fa-address-card"></i>
+                                        {% elif field.name == "password1" or field.name == "password2" %}
+                                            <i class="fa-solid fa-lock"></i>
+                                        {% elif field.name == "fch_nacimiento" %}
+                                            <i class="fa-regular fa-calendar"></i>
+                                        {% elif field.name == "telefono" %}
+                                            <i class="fa-solid fa-phone"></i>
+                                        {% elif field.name == "domicilio" %}
+                                            <i class="fa-solid fa-location-dot"></i>
+                                        {% elif field.name == "id_pais" or field.name == "id_provincia" or field.name == "id_localidad" or field.name == "id_zona" %}
+                                            <i class="fa-solid fa-map-location-dot"></i>
+                                        {% elif field.name == "id_ocupacion" %}
+                                            <i class="fa-solid fa-briefcase"></i>
+                                        {% elif field.name == "id_grado_estudio" %}
+                                            <i class="fa-solid fa-graduation-cap"></i>
+                                        {% elif field.name == "foto" %}
+                                            <i class="fa-regular fa-image"></i>
+                                        {% elif field.name == "sobre_mi" %}
+                                            <i class="fa-regular fa-pen-to-square"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-circle-dot"></i>
+                                        {% endif %}
+                                    </span>
+                                    {% if field.name == 'password1' or field.name == 'password2' %}
+                                        <div class="password-field">
+                                            {{ field }}
+                                            <button
+                                                type="button"
+                                                class="password-toggle"
+                                                data-password-toggle="{{ field.id_for_label }}"
+                                                aria-controls="{{ field.id_for_label }}"
+                                                aria-label="Mostrar u ocultar contrasena"
+                                                aria-pressed="false"
+                                            >
+                                                Ver
+                                            </button>
+                                        </div>
+                                    {% elif field.name == 'ramas' %}
+                                        <div class="wizard-check-grid">
+                                            {% for checkbox in field %}
+                                                <label class="wizard-check-option" for="{{ checkbox.id_for_label }}">
+                                                    {{ checkbox.tag }}
+                                                    <span>{{ checkbox.choice_label }}</span>
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        {{ field }}
+                                    {% endif %}
+                                </div>
+                                {% if field.help_text %}
+                                    <span class="helptext">{{ field.help_text }}</span>
+                                {% endif %}
+                                {% if field.errors %}
+                                    <div class="field-errors">
+                                        {% for error in field.errors %}
+                                            <p>{{ error }}</p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+
+            <div class="wizard-actions">
+                <button type="button" class="btn btn-secondary" data-step-prev>Anterior</button>
+                <div class="wizard-actions-right">
+                    <button type="button" class="btn" data-step-next>Siguiente <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                    <button type="submit" class="btn" data-step-submit>
+                        {% if modo_edicion %}Guardar cambios{% else %}Finalizar{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+</section>

@@ -56,7 +56,7 @@ class AtencionPsicologoTests(TestCase):
         # Ficha que ve un paciente
         self.client.force_login(self.user_paciente)
         ficha = self.client.get(reverse("usuario:psicologo_detail", args=[self.psicologo.pk]))
-        self.assertContains(ficha, "$35000")
+        self.assertContains(ficha, "$35.000")
 
     def test_precio_negativo_se_rechaza(self):
         self.client.force_login(self.user)

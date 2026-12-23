@@ -6,6 +6,8 @@
 {% include "includes/mc_form_theme.html" %}
 {% endblock %}
 
+{% block back_url %}{% url 'usuario:psicologo_oficina_list' %}{% endblock %}
+
 {% block content %}
 <div class="office-form-page">
   <section class="office-form-hero">
@@ -14,7 +16,6 @@
       <h1>{% if form.instance.pk %}Editar consultorio{% else %}Nuevo consultorio{% endif %}</h1>
       <p>Configurá domicilio, teléfono y ubicación del espacio de atención profesional.</p>
     </div>
-    <a class="office-back" href="{% url 'usuario:psicologo_oficina_list' %}">Volver</a>
   </section>
 
   <div class="office-form-shell">

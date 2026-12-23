@@ -546,14 +546,20 @@
         }
         th,
         td{
-            overflow-wrap:anywhere;
+            overflow-wrap:break-word;
+        }
+        table td [class*="badge"],
+        table td [class*="pill"],
+        table td [class*="state"],
+        table td [class*="tag"]{
+            white-space:nowrap;
         }
         .page-back-wrap{
             width:100%;
-            max-width:none;
+            max-width:var(--page-w,none);
             display:flex;
             align-items:center;
-            margin:0 0 18px;
+            margin:0 auto 18px;
         }
         .page-back-btn{
             max-width:min(100%,320px);
@@ -590,129 +596,6 @@
             text-overflow:ellipsis;
             white-space:nowrap;
         }
-        .has-page-back{
-            position:relative;
-            display:grid!important;
-            grid-template-columns:minmax(120px,1fr) minmax(0,760px) minmax(120px,1fr);
-            align-items:flex-start;
-            gap:18px;
-        }
-        .has-page-back h1,
-        .has-page-back > .page-title-copy > p,
-        .has-page-back > p{
-            display:none!important;
-        }
-        .has-page-back > .page-back-wrap{
-            width:auto;
-            margin:0;
-            flex:0 0 auto;
-            align-self:flex-start;
-            justify-content:flex-start;
-            order:-1;
-            grid-column:1;
-            grid-row:1;
-            justify-self:start;
-        }
-        .has-page-back > .page-back-existing{
-            grid-column:1;
-            grid-row:1;
-            justify-self:start;
-            align-self:flex-start;
-            order:-1;
-            max-width:100%;
-        }
-        .has-page-back > .page-back-wrap .page-back-btn{
-            max-width:100%;
-            background:rgba(255,255,255,.88);
-            border-color:rgba(226,232,240,.72);
-            box-shadow:0 14px 30px rgba(15,23,42,.13);
-        }
-        .has-page-back > .page-title-copy{
-            grid-column:2;
-            grid-row:1;
-            width:min(760px,100%);
-            justify-self:center;
-            text-align:center;
-        }
-        .has-page-back > .page-title-copy > :not(span):not(h1){
-            display:none!important;
-        }
-        .has-page-back > .page-title-copy > span,
-        .has-page-back > span{
-            justify-self:center;
-            margin-left:auto;
-            margin-right:auto;
-            text-align:center;
-        }
-        .has-page-back > .page-title-copy > span,
-        .has-page-back > span{
-            min-height:42px;
-            padding:10px 16px;
-            font-size:clamp(1.18rem,1.9vw,1.55rem)!important;
-            line-height:1.1;
-            letter-spacing:.07em;
-        }
-        .has-page-back > span{
-            grid-column:2;
-            width:min(760px,100%);
-        }
-        .has-page-back > a:not(.page-back-existing),
-        .has-page-back > button,
-        .has-page-back > aside,
-        .has-page-back > [class*="count"],
-        .has-page-back > [class*="actions"],
-        .has-page-back > [class*="meta"]{
-            grid-column:3;
-            grid-row:1;
-            justify-self:end;
-        }
-        [class*="hero"].has-page-back > .page-back-wrap .page-back-btn,
-        [class*="hero"].has-page-back > .page-back-existing{
-            background:rgba(255,255,255,.14);
-            border-color:rgba(255,255,255,.28);
-            color:inherit;
-            box-shadow:0 16px 34px rgba(15,23,42,.16);
-        }
-        [class*="hero"].has-page-back > .page-back-wrap .page-back-btn:hover,
-        [class*="hero"].has-page-back > .page-back-existing:hover{
-            background:rgba(255,255,255,.22);
-            border-color:rgba(255,255,255,.4);
-            color:inherit;
-        }
-        .psy-list-hero.has-page-back{
-            grid-template-columns:auto minmax(0,1fr) auto!important;
-            align-items:center!important;
-        }
-        .psy-list-hero.has-page-back > .page-back-wrap{
-            grid-column:1!important;
-            grid-row:1!important;
-            width:auto!important;
-            margin:0!important;
-            justify-self:start!important;
-            align-self:center!important;
-        }
-        .psy-list-hero.has-page-back > .psy-list-hero-copy,
-        .psy-list-hero.has-page-back > .page-title-copy{
-            grid-column:2!important;
-            grid-row:1!important;
-            width:auto!important;
-            justify-self:start!important;
-            text-align:left!important;
-        }
-        .psy-list-hero.has-page-back > .psy-list-add{
-            grid-column:3!important;
-            grid-row:1!important;
-            width:auto!important;
-            justify-self:end!important;
-        }
-        .psy-list-hero.has-page-back > .psy-list-hero-copy > .psy-list-title-row,
-        .psy-list-hero.has-page-back > .page-title-copy > .psy-list-title-row{
-            display:flex!important;
-        }
-        .psy-list-hero.has-page-back h1,
-        .psy-list-hero.has-page-back p{
-            display:block!important;
-        }
         @media(max-width:720px){
             main:has(table){
                 padding-left:10px;
@@ -733,45 +616,12 @@
             td{
                 white-space:normal;
             }
-            .has-page-back > .page-back-wrap{
-                width:100%;
-                justify-content:stretch;
-                order:-1;
-                grid-column:1;
-            }
-            .has-page-back > .page-back-wrap .page-back-btn{
-                width:100%;
-            }
-            .has-page-back{
-                grid-template-columns:1fr;
-                gap:14px;
-            }
-            .has-page-back > .page-back-existing,
-            .has-page-back > .page-title-copy,
-            .has-page-back > span,
-            .has-page-back > a:not(.page-back-existing),
-            .has-page-back > button,
-            .has-page-back > aside,
-            .has-page-back > [class*="count"],
-            .has-page-back > [class*="actions"],
-            .has-page-back > [class*="meta"]{
-                grid-column:1;
-                grid-row:auto;
-                width:100%;
-                justify-self:stretch;
-            }
-            .has-page-back > .page-back-existing,
-            .has-page-back > a:not(.page-back-existing),
-            .has-page-back > button{
-                justify-content:center;
-            }
             .page-back-wrap{
                 margin-bottom:14px;
             }
             .page-back-btn{
-                width:100%;
-                max-width:none;
-                min-height:46px;
+                width:auto;
+                min-height:42px;
                 border-radius:12px;
                 padding:0 14px;
             }
@@ -1041,6 +891,22 @@
                 padding:28px 26px 44px!important;
             }
         }
+        /* Menus largos: que entren completos sin que la tarjeta de abajo tape opciones. */
+        .admin-sidebar-panel{padding-top:22px!important;padding-bottom:20px!important}
+        .admin-sidebar-head{padding-bottom:16px!important}
+        .admin-nav{gap:4px!important;padding:6px 0 14px!important}
+        .admin-nav-link,
+        .admin-nav-submit{min-height:46px!important}
+        @media(max-height:1040px){
+            .admin-sidebar--long .admin-sidebar-card{display:none}
+        }
+        @media(max-height:820px){
+            .admin-nav{gap:2px!important}
+            .admin-nav-link,
+            .admin-nav-submit{min-height:40px!important}
+            .admin-sidebar-card small,
+            .admin-sidebar-card-icon{display:none}
+        }
         @media(max-width:900px){
             .admin-sidebar{
                 z-index:70!important;
@@ -1054,11 +920,34 @@
         }
     </style>
     <style>
+        .admin-topbar--light{
+            background:#fff!important;
+            border-bottom:1px solid rgba(87,70,135,.12)!important;
+            box-shadow:0 8px 24px rgba(43,35,83,.05)!important;
+        }
+        .admin-topbar--light .admin-brand-copy span,
+        .admin-topbar--light .admin-user-chip strong{
+            color:#4f3a8a!important;
+        }
+        .admin-topbar--light .admin-brand-copy strong{
+            color:#26184a!important;
+        }
+        .admin-topbar--light .admin-user-chip,
+        .admin-topbar--light .admin-menu-toggle{
+            background:#fff!important;
+            border:1px solid rgba(109,61,240,.2)!important;
+            color:#4f24c7!important;
+        }
+        .admin-topbar--light .admin-menu-icon span,
+        .admin-topbar--light .admin-menu-icon span::before,
+        .admin-topbar--light .admin-menu-icon span::after{
+            background:#4f24c7!important;
+        }
         .admin-topbar--care{
             min-height:96px!important;
             padding:0 34px!important;
             border-bottom:1px solid rgba(111,61,222,.12)!important;
-            background:linear-gradient(90deg,#ffffff 0%,#ffffff 56%,#f7f2ff 56%,#ffffff 100%)!important;
+            background:#fff!important;
             color:#26184a!important;
             box-shadow:0 10px 30px rgba(64,39,103,.05)!important;
             overflow:visible;
@@ -1087,9 +976,10 @@
         .admin-topbar-greeting > span:not(.admin-nav-legacy){
             color:#6f627b;
             font-size:.9rem;
-            font-weight:700;
+            font-weight:400;
             line-height:1.35;
             letter-spacing:0;
+            text-transform:none;
         }
         .admin-topbar--care .admin-topbar-end{
             width:auto;
@@ -1286,7 +1176,7 @@
 </head>
 <body{% if public_registration %} class="public-registration-body"{% endif %}>
 {% block admin_chrome %}
-<header class="admin-topbar{% if panel_role == 'psicologo' or panel_role == 'paciente' %} admin-topbar--care{% endif %}">
+<header class="admin-topbar{% if panel_role == 'psicologo' or panel_role == 'paciente' %} admin-topbar--care{% else %} admin-topbar--light{% endif %}">
     <div class="admin-topbar-start">
         <button type="button" class="admin-menu-toggle" data-admin-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu del panel">
             <span class="admin-menu-icon"><span></span></span>
@@ -1445,7 +1335,7 @@
     </div>
 </header>
 
-<aside id="admin-sidebar" class="admin-sidebar" aria-hidden="true">
+<aside id="admin-sidebar" class="admin-sidebar{% if panel_role == 'psicologo' or panel_role == 'admin' %} admin-sidebar--long{% endif %}" aria-hidden="true">
     <div class="admin-sidebar-panel">
         <div class="admin-sidebar-head">
             <div class="admin-sidebar-title">
@@ -1651,7 +1541,7 @@
 <main class="{% block main_class %}{% endblock %}">
     {% block back_button %}
         <div class="page-back-wrap">
-            <a class="page-back-btn" href="javascript:history.back()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Volver</span></a>
+            <a class="page-back-btn" href="{% block back_url %}javascript:history.back(){% endblock %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Volver</span></a>
         </div>
     {% endblock %}
 
@@ -1666,7 +1556,6 @@
     {% block content %}{% endblock %}
 </main>
 
-<script>(function(){var main=document.querySelector("main");var backWrap=document.querySelector(".page-back-wrap");if(!main||!backWrap||!main.contains(backWrap)){return}function hasTitle(element){return element&&element.querySelector&&element.querySelector("h1")}function titleCopy(element){if(!element||!element.children){return null}for(var index=0;index<element.children.length;index+=1){var child=element.children[index];if(child!==backWrap&&hasTitle(child)){return child}}return null}function backControl(element){if(!element||!element.querySelectorAll){return null}var controls=element.querySelectorAll("a,button");for(var i=0;i<controls.length;i+=1){if(backWrap.contains(controls[i])){continue}var text=(controls[i].textContent||"").replace(/\s+/g," ").trim().toLowerCase();if(text.indexOf("volver")===0){return controls[i]}}return null}function firstTitled(selectors){for(var i=0;i<selectors.length;i+=1){var elements=main.querySelectorAll(selectors[i]);for(var j=0;j<elements.length;j+=1){var element=elements[j];if(element===backWrap||backWrap.contains(element)){continue}if(hasTitle(element)){return element}}}return null}var target=firstTitled(["[data-page-back-target]","[class*='hero']","[class*='shell']","[class*='header']","[class*='title']","header","section","main > div"]);if(!target){return}target.classList.add("has-page-back");var copy=titleCopy(target);if(copy){copy.classList.add("page-title-copy")}var existingBack=backControl(target);if(existingBack){existingBack.classList.add("page-back-existing");target.insertBefore(existingBack,target.firstChild);backWrap.remove();return}target.insertBefore(backWrap,target.firstChild)}());</script>
 <script>(function(){var body=document.body;var sidebar=document.getElementById("admin-sidebar");var toggles=document.querySelectorAll("[data-admin-sidebar-toggle]");var closers=document.querySelectorAll("[data-admin-sidebar-close]");var sectionToggles=document.querySelectorAll("[data-admin-section-toggle]");var navGroups=document.querySelectorAll("[data-admin-nav-group]");var navLinks=document.querySelectorAll("[data-admin-nav-link]");var mobileTools=document.querySelectorAll("[data-admin-mobile-tools]");function setExpanded(isOpen){for(var i=0;i<toggles.length;i+=1){toggles[i].setAttribute("aria-expanded",isOpen?"true":"false")}if(sidebar){sidebar.setAttribute("aria-hidden",isOpen?"false":"true")}}function openSidebar(){body.classList.add("sidebar-open");setExpanded(true)}function closeSidebar(){body.classList.remove("sidebar-open");setExpanded(false)}function setGroupState(group,isOpen){if(!group){return}group.classList.toggle("is-open",isOpen);var trigger=group.querySelector("[data-admin-section-toggle]");if(trigger){trigger.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherGroups(activeGroup){for(var index=0;index<navGroups.length;index+=1){var group=navGroups[index];if(group!==activeGroup){setGroupState(group,false)}}}function setMobileToolsState(wrapper,isOpen){if(!wrapper){return}wrapper.classList.toggle("is-open",isOpen);var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(toggle){toggle.setAttribute("aria-expanded",isOpen?"true":"false")}}function closeOtherMobileTools(activeWrapper){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(wrapper!==activeWrapper){setMobileToolsState(wrapper,false)}}}for(var i=0;i<toggles.length;i+=1){toggles[i].addEventListener("click",openSidebar)}for(var j=0;j<closers.length;j+=1){closers[j].addEventListener("click",closeSidebar)}for(var sectionIndex=0;sectionIndex<sectionToggles.length;sectionIndex+=1){sectionToggles[sectionIndex].addEventListener("click",function(){var group=this.closest("[data-admin-nav-group]");if(!group){return}var willOpen=!group.classList.contains("is-open");closeOtherGroups(group);setGroupState(group,willOpen)})}for(var mobileToolIndex=0;mobileToolIndex<mobileTools.length;mobileToolIndex+=1){(function(wrapper){var toggle=wrapper.querySelector("[data-admin-mobile-tools-toggle]");if(!toggle){return}toggle.addEventListener("click",function(event){event.stopPropagation();var willOpen=!wrapper.classList.contains("is-open");closeOtherMobileTools(wrapper);setMobileToolsState(wrapper,willOpen)})})(mobileTools[mobileToolIndex])}document.addEventListener("click",function(event){for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){var wrapper=mobileTools[mobileIndex];if(!wrapper.contains(event.target)){setMobileToolsState(wrapper,false)}}});document.addEventListener("keydown",function(event){if(event.key==="Escape"){closeSidebar();for(var mobileIndex=0;mobileIndex<mobileTools.length;mobileIndex+=1){setMobileToolsState(mobileTools[mobileIndex],false)}}});var currentPath=window.location.pathname.replace(/\/+$/,"/");for(var k=0;k<navLinks.length;k+=1){var link=navLinks[k];var href=link.getAttribute("href");if(!href){continue}var normalizedHref=href.replace(/\/+$/,"/");if(normalizedHref&&currentPath===normalizedHref){link.classList.add("is-active");var parentGroup=link.closest("[data-admin-nav-group]");closeOtherGroups(parentGroup);setGroupState(parentGroup,true)}link.addEventListener("click",closeSidebar)}var hasOpenGroup=false;for(var groupIndex=0;groupIndex<navGroups.length;groupIndex+=1){if(navGroups[groupIndex].classList.contains("is-open")){hasOpenGroup=true;break}}if(!hasOpenGroup){for(var defaultIndex=0;defaultIndex<navGroups.length;defaultIndex+=1){if(navGroups[defaultIndex].getAttribute("data-default-open")==="true"){setGroupState(navGroups[defaultIndex],true);break}}}}());</script>{% if panel_role == "psicologo" or panel_role == "paciente" %}{% include "includes/psicologo_notifications_script.html" %}{% endif %}{% block extra_scripts %}{% endblock %}
 </body>
 </html>

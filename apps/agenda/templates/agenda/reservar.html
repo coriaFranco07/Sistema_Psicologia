@@ -2,6 +2,8 @@
 {% block title %}Reservar turno con {{ psicologo.nombres }}{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
 
+{% block back_url %}{% url 'agenda:mis_turnos' %}{% endblock %}
+
 {% block content %}
 <div class="ag-page">
   <div class="ag-head">
@@ -12,7 +14,6 @@
         {% if monto_online %}Para confirmar el turno se paga {% if config.modo_cobro == "SENA" %}una seña de{% else %}la sesión,{% endif %} ${{ monto_online|floatformat:0 }} por Mercado Pago.{% endif %}
       </p>
     </div>
-    <a class="ag-btn light" href="{% url 'agenda:mis_turnos' %}">Mis turnos</a>
   </div>
 
   {% if sesiones_restantes is not None %}

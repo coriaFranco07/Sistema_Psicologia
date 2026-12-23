@@ -6,49 +6,41 @@
 {% block extra_styles %}
 .patient-empty-main{width:100%;max-width:none;padding:0 10px 28px}
 .patient-empty-page{width:100%;max-width:none;margin:0;display:grid;gap:24px}
-.patient-empty-shell{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.72fr);gap:26px;padding:34px 36px;border:1px solid rgba(216,227,239,.95);border-radius:32px;background:radial-gradient(circle at top right,rgba(191,219,254,.42),transparent 24%),radial-gradient(circle at bottom left,rgba(219,234,254,.52),transparent 26%),linear-gradient(135deg,#ffffff,#f7fbff);box-shadow:0 22px 54px rgba(15,23,42,.07);overflow:hidden}
-.patient-empty-shell:after{content:"";position:absolute;right:-80px;top:-80px;width:220px;height:220px;border-radius:999px;background:radial-gradient(circle,rgba(59,130,246,.12),transparent 70%)}
+.patient-empty-shell{position:relative;padding:34px 36px;border:1px solid rgba(87,70,135,.14);border-radius:32px;background:radial-gradient(circle at top right,rgba(182,148,255,.22),transparent 24%),radial-gradient(circle at bottom left,rgba(239,232,255,.6),transparent 26%),linear-gradient(135deg,#ffffff,#fbf9ff);box-shadow:0 22px 54px rgba(15,23,42,.07);overflow:hidden}
 .patient-empty-copy{position:relative;z-index:1;display:grid;gap:14px}
-.patient-empty-kicker{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:.76rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;width:max-content}
-.patient-empty-kicker:before{content:"";width:8px;height:8px;border-radius:999px;background:#2563eb}
-.patient-empty-shell h1{margin:0;color:#0f172a;font-size:clamp(2.05rem,3.2vw,3.2rem);line-height:1;letter-spacing:-.06em;max-width:760px}
-.patient-empty-shell p{margin:0;max-width:760px;color:#64748b;line-height:1.78;font-size:.96rem}
-.patient-empty-highlights{display:flex;flex-wrap:wrap;gap:10px;margin-top:2px}
-.patient-empty-highlight{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid #dbeafe;color:#1e3a8a;font-size:.76rem;font-weight:800;box-shadow:0 8px 18px rgba(59,130,246,.08)}
-.patient-empty-aside{position:relative;z-index:1;display:grid;gap:14px;align-content:start;padding:22px;border:1px solid rgba(191,219,254,.9);border-radius:24px;background:rgba(255,255,255,.8);backdrop-filter:blur(10px)}
-.patient-empty-aside-title{margin:0;color:#0f172a;font-size:1rem;font-weight:900}
-.patient-empty-stat{display:grid;gap:4px;padding:14px 16px;border:1px solid #dbeafe;border-radius:18px;background:#fff}
-.patient-empty-stat strong{color:#0f172a;font-size:1.5rem;line-height:1;font-weight:900}
-.patient-empty-stat span{color:#64748b;font-size:.84rem;font-weight:700;line-height:1.45}
-.patient-empty-card{padding:28px;border:1px solid rgba(216,227,239,.95);border-radius:28px;background:rgba(255,255,255,.94);box-shadow:0 18px 40px rgba(15,23,42,.06)}
-.patient-empty-card h2{margin:0 0 10px;color:#0f172a}
-.patient-empty-card p{margin:0;color:#64748b;line-height:1.6}
+.patient-empty-kicker{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;background:#f4efff;color:#4f24c7;font-size:.76rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;width:max-content}
+.patient-empty-kicker:before{content:"";width:8px;height:8px;border-radius:999px;background:#6d3df0}
+.patient-empty-shell h1{margin:0;color:#26184a;font-size:clamp(1.8rem,2.6vw,2.5rem);line-height:1.1;letter-spacing:-.03em;max-width:760px}
+.patient-empty-shell p{margin:0;max-width:760px;color:#67627f;line-height:1.78;font-size:.96rem}
+.patient-empty-card{padding:28px;border:1px solid rgba(87,70,135,.14);border-radius:28px;background:rgba(255,255,255,.94);box-shadow:0 18px 40px rgba(15,23,42,.06)}
+.patient-empty-card h2{margin:0 0 10px;color:#26184a}
+.patient-empty-card p{margin:0;color:#67627f;line-height:1.6}
 .patient-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .patient-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:15px;text-decoration:none;font-weight:900;transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
 .patient-link:hover{transform:translateY(-1px)}
-.patient-link.primary{background:#0f172a;color:#fff;box-shadow:0 14px 28px rgba(15,23,42,.16)}
-.patient-link.secondary{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.patient-link.primary{background:#6d3df0;color:#fff;box-shadow:0 14px 28px rgba(15,23,42,.16)}
+.patient-link.secondary{background:#f4efff;color:#4f24c7;border:1px solid #ddd0ff}
 .patient-psy-grid{display:grid;grid-template-columns:1fr;gap:18px}
-.patient-psy-card{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:22px;align-items:stretch;padding:22px;border:1px solid #dbe5f0;border-radius:30px;background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);box-shadow:0 18px 36px rgba(15,23,42,.07)}
+.patient-psy-card{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:22px;align-items:stretch;padding:22px;border:1px solid rgba(87,70,135,.14);border-radius:30px;background:linear-gradient(180deg,#ffffff 0%,#fdfcff 100%);box-shadow:0 18px 36px rgba(15,23,42,.07)}
 .patient-psy-media{display:grid;gap:14px;align-content:start}
-.patient-psy-photo-wrap{border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#dbeafe,#eff6ff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
-.patient-psy-photo{display:block;width:100%;height:100%;min-height:260px;object-fit:cover;object-position:center top}
+.patient-psy-photo-wrap{border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#efe8ff,#f4efff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.patient-psy-photo{display:block;width:100%;height:100%;height:220px;object-fit:cover;object-position:center top}
 .patient-psy-badge{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border-radius:999px;background:#dcfce7;color:#166534;font-size:.76rem;font-weight:900;width:max-content}
 .patient-psy-copy{display:grid;gap:14px;min-width:0;padding-top:4px}
 .patient-psy-head{display:grid;gap:5px}
-.patient-psy-copy strong{color:#0f172a;font-size:1.36rem;line-height:1.1}
-.patient-psy-role{color:#1d4ed8;font-size:.82rem;font-weight:900;letter-spacing:.01em}
-.patient-psy-summary{margin:0;color:#4b617c;line-height:1.72;font-size:.92rem;max-width:720px;overflow-wrap:anywhere;word-break:break-word}
+.patient-psy-copy strong{color:#26184a;font-size:1.36rem;line-height:1.1}
+.patient-psy-role{color:#4f24c7;font-size:.82rem;font-weight:900;letter-spacing:.01em}
+.patient-psy-summary{margin:0;color:#4f4969;line-height:1.72;font-size:.92rem;max-width:720px;overflow-wrap:anywhere;word-break:break-word}
 .patient-psy-tags{display:flex;flex-wrap:wrap;gap:8px}
-.patient-psy-tag{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:.76rem;font-weight:800}
+.patient-psy-tag{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#f4efff;color:#4f24c7;border:1px solid #ddd0ff;font-size:.76rem;font-weight:800}
 .patient-psy-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:auto}
-.patient-psy-detail{display:flex;align-items:center;gap:9px;color:#64748b;font-size:.84rem;font-weight:700;padding:11px 12px;border-radius:16px;background:#f8fbff;border:1px solid #e6eef8}
+.patient-psy-detail{display:flex;align-items:center;gap:9px;color:#67627f;font-size:.84rem;font-weight:700;padding:11px 12px;border-radius:16px;background:#fbfaff;border:1px solid rgba(87,70,135,.12)}
 .patient-psy-detail span:last-child{min-width:0;overflow-wrap:anywhere;word-break:break-word}
-.patient-psy-dot{width:8px;height:8px;border-radius:999px;background:#60a5fa;flex:0 0 auto}
-.patient-psy-actions{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-width:150px}
+.patient-psy-dot{width:8px;height:8px;border-radius:999px;background:#9d7aff;flex:0 0 auto}
+.patient-psy-actions{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:150px}
 .patient-psy-actions .patient-link{width:100%}
-@media(max-width:1080px){.patient-empty-shell{grid-template-columns:1fr}.patient-empty-aside{grid-template-columns:repeat(3,minmax(0,1fr))}.patient-psy-card{grid-template-columns:190px minmax(0,1fr)}.patient-psy-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-start}}
-@media(max-width:760px){.patient-empty-main{padding:0 2px 20px}.patient-empty-page{gap:18px}.patient-empty-shell{gap:18px;padding:18px;border-radius:24px}.patient-empty-shell h1{font-size:clamp(1.7rem,9vw,2.25rem);line-height:1.05}.patient-empty-shell p{font-size:.92rem;line-height:1.65}.patient-empty-highlights{gap:8px}.patient-empty-highlight{min-height:34px;padding:0 12px;font-size:.72rem}.patient-empty-aside{grid-template-columns:1fr;padding:16px;border-radius:20px}.patient-empty-stat{padding:12px 14px}.patient-psy-card{grid-template-columns:1fr;gap:16px;padding:14px;border-radius:22px}.patient-psy-media{gap:10px}.patient-psy-photo-wrap{border-radius:20px}.patient-psy-photo{min-height:210px;max-height:240px}.patient-psy-badge{min-height:30px;padding:0 12px;font-size:.72rem}.patient-psy-copy{gap:12px;padding-top:0}.patient-psy-copy strong{font-size:1.08rem}.patient-psy-role{font-size:.76rem;line-height:1.35}.patient-psy-summary{font-size:.88rem;line-height:1.58}.patient-psy-tags{gap:7px}.patient-psy-tag{min-height:30px;padding:0 11px;font-size:.72rem}.patient-psy-details{grid-template-columns:1fr;gap:9px}.patient-psy-detail{padding:10px 11px;font-size:.8rem;border-radius:14px}.patient-psy-actions{flex-direction:column;min-width:0}.patient-psy-actions .patient-link{min-height:44px}.patient-empty-card{padding:18px;border-radius:22px}}
+@media(max-width:1080px){.patient-psy-card{grid-template-columns:190px minmax(0,1fr)}.patient-psy-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-start}}
+@media(max-width:760px){.patient-empty-main{padding:14px 12px 24px}.patient-empty-page{gap:18px}.patient-empty-shell{gap:18px;padding:18px;border-radius:24px}.patient-empty-shell h1{font-size:clamp(1.7rem,9vw,2.25rem);line-height:1.05}.patient-empty-shell p{font-size:.92rem;line-height:1.65}.patient-psy-card{grid-template-columns:1fr;gap:16px;padding:14px;border-radius:22px}.patient-psy-media{gap:10px}.patient-psy-photo-wrap{border-radius:20px}.patient-psy-photo{min-height:210px;max-height:240px}.patient-psy-badge{min-height:30px;padding:0 12px;font-size:.72rem}.patient-psy-copy{gap:12px;padding-top:0}.patient-psy-copy strong{font-size:1.08rem}.patient-psy-role{font-size:.76rem;line-height:1.35}.patient-psy-summary{font-size:.88rem;line-height:1.58}.patient-psy-tags{gap:7px}.patient-psy-tag{min-height:30px;padding:0 11px;font-size:.72rem}.patient-psy-details{grid-template-columns:1fr;gap:9px}.patient-psy-detail{padding:10px 11px;font-size:.8rem;border-radius:14px}.patient-psy-actions{flex-direction:column;min-width:0}.patient-psy-actions .patient-link{min-height:44px}.patient-empty-card{padding:18px;border-radius:22px}}
 {% endblock %}
 
 {% block content %}
@@ -57,29 +49,8 @@
     <div class="patient-empty-copy">
       <span class="patient-empty-kicker">Mis psicologos</span>
       <h1>Tu equipo terapeutico activo, en un solo lugar.</h1>
-      <p>Desde aqui puedes seguir a los profesionales que ya aprobaron tu solicitud, revisar su perfil rapidamente y entrar a tu espacio de acompanamiento con una presentacion mucho mas clara.</p>
-      <div class="patient-empty-highlights">
-        <span class="patient-empty-highlight">Perfiles aprobados</span>
-        <span class="patient-empty-highlight">Seguimiento profesional</span>
-        <span class="patient-empty-highlight">Acceso rapido al chat</span>
-      </div>
+      <p>Desde acá podés ver el perfil de cada profesional, escribirle o reservar un turno.</p>
     </div>
-
-    <aside class="patient-empty-aside">
-      <h2 class="patient-empty-aside-title">Resumen de tu espacio</h2>
-      <div class="patient-empty-stat">
-        <strong>{{ relaciones_activas|length }}</strong>
-        <span>Psicologo{% if relaciones_activas|length != 1 %}s{% endif %} activo{% if relaciones_activas|length != 1 %}s{% endif %} en seguimiento.</span>
-      </div>
-      <div class="patient-empty-stat">
-        <strong>{% if relaciones_activas %}24 hs{% else %}-{% endif %}</strong>
-        <span>Acceso directo para retomar el contacto desde el chat.</span>
-      </div>
-      <div class="patient-empty-stat">
-        <strong>{% if relaciones_activas %}100%{% else %}-{% endif %}</strong>
-        <span>Perfiles visibles con vinculacion aprobada dentro de tu espacio.</span>
-      </div>
-    </aside>
   </section>
 
   {% if relaciones_activas %}
@@ -122,10 +93,6 @@
               </div>
               <div class="patient-psy-detail">
                 <span class="patient-psy-dot"></span>
-                <span>{{ relacion.id_psicologo.ramas_activas|length }} area{% if relacion.id_psicologo.ramas_activas|length != 1 %}s{% endif %} profesional{% if relacion.id_psicologo.ramas_activas|length != 1 %}es{% endif %} activa{% if relacion.id_psicologo.ramas_activas|length != 1 %}s{% endif %}</span>
-              </div>
-              <div class="patient-psy-detail">
-                <span class="patient-psy-dot"></span>
                 <span>
                   {% if relacion.id_psicologo.datos_personales_rel and relacion.id_psicologo.datos_personales_rel.id_provincia %}
                     {{ relacion.id_psicologo.datos_personales_rel.id_provincia }}{% if relacion.id_psicologo.datos_personales_rel.id_localidad %}, {{ relacion.id_psicologo.datos_personales_rel.id_localidad }}{% endif %}
@@ -134,16 +101,12 @@
                   {% endif %}
                 </span>
               </div>
-              <div class="patient-psy-detail">
-                <span class="patient-psy-dot"></span>
-                <span>Espacio listo para consultar perfil y continuar la conversacion.</span>
-              </div>
             </div>
           </div>
 
           <div class="patient-psy-actions">
             <a class="patient-link secondary" href="{% url 'usuario:psicologo_detail' relacion.id_psicologo.pk %}">Ver perfil</a>
-            <a class="patient-link primary" href="{% url 'chat:conversation_list' %}">Ir al chat</a>
+            <a class="patient-link secondary" href="{% url 'chat:conversation_list' %}">Ir al chat</a>
             <a class="patient-link primary" href="{% url 'agenda:reservar' relacion.id_psicologo.pk %}">Reservar turno</a>
           </div>
         </article>

@@ -1,13 +1,15 @@
 {% extends "usuario/base_simple.html" %}
 {% block title %}Agendar turno{% endblock %}
-{% block extra_styles %}{% include "agenda/_estilos.html" %}.ag-page{max-width:640px}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}{% endblock %}
+
+{% block back_url %}{% url 'agenda:agenda' %}{% endblock %}
 
 {% block content %}
 <div class="ag-page">
   <form method="post" class="ag-card">
     {% csrf_token %}
     <h2>Agendar un turno</h2>
-    <p style="color:#475569;margin-top:0">Para un paciente que ya tenés vinculado. Le llega un mail con la confirmación. Desde acá no se cobra online.</p>
+    <p class="ag-lead">Para un paciente que ya tenés vinculado. Le llega un mail con la confirmación. Desde acá no se cobra online.</p>
     {% for error in form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
     {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes vinculados. Invitalos desde "Invitar paciente".</p>{% endif %}
     {% for field in form %}

@@ -21,7 +21,7 @@
   --fp-primary: #6e4ff6;
   --fp-primary-soft: #efeafe;
   --fp-primary-deep: #5637df;
-  --fp-accent: #1f9bb8;
+  --fp-accent: #5637df;
   --fp-success: #17a768;
   --fp-shadow: 0 24px 64px rgba(30, 55, 90, 0.09);
   --fp-display: "Cormorant Garamond", Georgia, serif;
@@ -30,7 +30,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 0 28px 72px;
+  padding: 28px 28px 72px;
   background:
     radial-gradient(circle at top left, rgba(110, 79, 246, 0.08), transparent 24%),
     linear-gradient(180deg, #fbfcff 0%, #f4f7fb 100%);
@@ -100,8 +100,8 @@
   margin: 0;
   color: #1b2d4c;
   font-family: var(--fp-display);
-  font-size: clamp(2.5rem, 4vw, 3.7rem);
-  line-height: 0.95;
+  font-size: clamp(2.1rem, 3.2vw, 3rem);
+  line-height: 1.05;
   letter-spacing: -0.03em;
 }
 
@@ -145,7 +145,7 @@
 
 .fp-hero-visual {
   position: relative;
-  min-height: 250px;
+  min-height: 0;
   border-radius: 24px;
   overflow: hidden;
   background:
@@ -154,17 +154,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
 }
 
 .fp-hero-visual img {
   width: 100%;
   height: 100%;
-  max-height: 280px;
-  object-fit: contain;
+  max-height: 260px;
+  object-fit: cover;
   object-position: center;
   display: block;
-  border-radius: 18px;
   image-rendering: auto;
   filter: none;
 }
@@ -176,7 +174,6 @@
   grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)) auto;
   gap: 12px;
   align-items: end;
-  margin-top: -52px;
   padding: 18px;
   border: 1px solid rgba(218, 227, 240, 0.95);
   border-radius: 22px;
@@ -436,15 +433,15 @@
 
 .fp-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+  gap: 18px;
 }
 
 .fp-card {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
   border: 1px solid var(--fp-border);
   border-radius: 22px;
   background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
@@ -454,7 +451,7 @@
 
 .fp-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(31, 155, 184, 0.26);
+  border-color: rgba(110, 79, 246, 0.26);
   box-shadow: 0 24px 42px rgba(34, 58, 89, 0.11);
 }
 
@@ -573,8 +570,10 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 40px;
-  margin-top: 14px;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: center;
+  line-height: 1.2;
   border-radius: 12px;
   border: 1px solid rgba(110, 79, 246, 0.22);
   background: linear-gradient(180deg, #ffffff 0%, #f7f3ff 100%);
@@ -589,13 +588,11 @@
 }
 
 .fp-card-actions {
+  grid-column: 1 / -1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-self: end;
   gap: 10px;
-  margin-top: 14px;
-}
-
-.fp-card-cta.secondary {
-  margin-top: 0;
 }
 
 .fp-request-form {
@@ -616,14 +613,12 @@
 }
 
 .fp-card-cta.request-pending {
-  margin-top: 0;
   background: #eef2ff;
   border-color: #c7d2fe;
   color: #4338ca;
 }
 
 .fp-card-cta.request-approved {
-  margin-top: 0;
   background: #ecfdf5;
   border-color: #bbf7d0;
   color: #166534;
@@ -631,7 +626,7 @@
 
 .fp-trust-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 14px;
 }
 
@@ -712,14 +707,12 @@
 }
 
 @media (max-width: 1360px) {
-  .fp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fp-trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1120px) {
   .fp-toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 0;
   }
 
   .fp-toolbar-actions {
@@ -737,7 +730,7 @@
 }
 
 @media (max-width: 860px) {
-  .fp-main { padding: 0 16px 48px; }
+  .fp-main { padding: 18px 16px 48px; }
 
   .fp-hero {
     grid-template-columns: 1fr;
@@ -745,10 +738,9 @@
   }
 
   .fp-hero-visual {
-    min-height: 220px;
+    height: 200px;
   }
 
-  .fp-grid,
   .fp-trust-strip {
     grid-template-columns: 1fr;
   }
@@ -977,7 +969,6 @@
                   {% if psicologo.acepta_reintegro %}<span class="fp-tag">Factura para reintegro</span>{% endif %}
                   {% for obra in psicologo.obras_sociales.all|slice:":3" %}<span class="fp-tag">{{ obra.dsc_obra_social }}</span>{% endfor %}
                   {% if psicologo.obras_sociales.all|length > 3 %}<span class="fp-tag">+{{ psicologo.obras_sociales.all|length|add:"-3" }} coberturas</span>{% endif %}
-                  <span class="fp-tag">Perfil activo</span>
                 </div>
 
                 <div class="fp-card-stats">
@@ -1020,6 +1011,8 @@
                   </div>
                 </div>
 
+              </div>
+
                 <div class="fp-card-actions">
                   <a class="fp-card-cta secondary" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Ver perfil</a>
 
@@ -1039,12 +1032,11 @@
                     </form>
                   {% endif %}
                 </div>
-              </div>
             </article>
           {% endfor %}
         </section>
 
-        {% include "includes/pagination.html" %}
+        {% if is_paginated %}{% include "includes/pagination.html" %}{% endif %}
 
         <section class="fp-trust-strip">
           <article class="fp-trust-card">

@@ -26,11 +26,11 @@
       {% for turno in proximos %}
         <div class="ag-item">
           <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
-          <span style="flex:1;min-width:180px">
-            <strong>{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
+          <span class="ag-who">
+            <strong class="ag-cap">{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
             <small>{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · Sesión ${{ turno.monto_sesion|floatformat:0 }}{% endif %}</small>
           </span>
-          <span>
+          <span class="ag-tags">
             {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>
             {% else %}<span class="ag-badge ok">Confirmado</span>{% endif %}
             {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagaste ${{ turno.monto_online|floatformat:0 }}</span>{% endif %}

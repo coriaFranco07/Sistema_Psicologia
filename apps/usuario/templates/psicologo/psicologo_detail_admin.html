@@ -12,7 +12,7 @@
 .profile-header p{margin:0;color:var(--profile-muted);font-size:1.02rem;font-weight:700;line-height:1.45}
 .profile-edit-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 20px;border:1px solid rgba(109,61,240,.32);border-radius:14px;background:#fff;color:var(--profile-brand);text-decoration:none;font-size:.98rem;font-weight:950;box-shadow:0 10px 24px rgba(109,61,240,.08)}
 .profile-edit-btn:hover{background:var(--profile-soft);color:var(--profile-brand-deep)}
-.profile-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:22px;align-items:stretch}
+.profile-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
 .profile-card{border:1px solid var(--profile-line);border-radius:20px;background:var(--profile-card);box-shadow:var(--profile-shadow)}
 .profile-side{display:flex;flex-direction:column;gap:24px;padding:18px}
 .profile-photo{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center top;border-radius:18px;background:#f2f4fb}
@@ -21,17 +21,16 @@
 .profile-side-list{display:grid;gap:18px;padding:0 10px 6px}
 .profile-side-item{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;color:var(--profile-muted);font-size:.9rem;font-weight:800}
 .profile-side-item i{color:#74729f;font-size:1.06rem;margin-top:2px}
-.profile-side-item strong{display:block;margin-top:5px;color:#26305c;font-size:1.04rem;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.profile-side-item strong{display:block;margin-top:5px;color:#26305c;font-size:.92rem;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
 .profile-status{display:inline-flex;align-items:center;gap:9px;width:max-content;margin:4px 10px 6px;min-height:36px;padding:0 18px;border-radius:999px;background:#dcfce7;color:#17803d;font-size:.86rem;font-weight:950;text-transform:uppercase}
 .profile-status:before{content:"";width:8px;height:8px;border-radius:999px;background:#22c55e}
 .profile-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
-.profile-info-card{min-height:218px;padding:24px;border:1px solid var(--profile-line);border-radius:20px;background:#fff;box-shadow:var(--profile-shadow)}
-.profile-info-card.basics{grid-column:span 2}
-.profile-info-card.contact{grid-column:span 2}
-.profile-info-card.location{grid-column:span 2}
+.profile-info-card{min-height:0;padding:24px;border:1px solid var(--profile-line);border-radius:20px;background:#fff;box-shadow:var(--profile-shadow)}
+.profile-info-card.basics{grid-column:1/-1}.basics .profile-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.profile-info-card.contact,.profile-info-card.location{grid-column:span 3}
 .profile-info-card.professional{grid-column:span 3}
 .profile-info-card.about{grid-column:span 3}
-.profile-info-card.title{grid-column:1/-1;min-height:138px}
+.profile-info-card.title,.profile-info-card.pricing{grid-column:1/-1;min-height:0}.pricing .profile-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .profile-card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
 .profile-card-title{display:flex;align-items:center;gap:14px;min-width:0;color:#1d2350;font-size:1.14rem;font-weight:950}
 .profile-card-title span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -58,15 +57,9 @@
 .profile-doc-status{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 15px;border:1px solid rgba(34,197,94,.24);border-radius:12px;background:#f0fdf4;color:#17803d;font-size:.88rem;font-weight:950}
 .profile-doc-status.missing{border-color:rgba(245,158,11,.25);background:#fffbeb;color:#9a5b00}
 .admin-profile{display:none!important}
-.profile-header.has-page-back{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:12px 18px!important;align-items:start!important}
-.profile-header.has-page-back > .page-back-wrap{grid-column:1/-1!important;grid-row:1!important;margin:0!important;justify-self:start!important}
-.profile-header.has-page-back > div{grid-column:1!important;grid-row:2!important}
-.profile-header.has-page-back > .profile-edit-btn{grid-column:2!important;grid-row:2!important;justify-self:end!important}
-.profile-header-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.profile-header>.profile-header-actions,.profile-header.has-page-back>div.profile-header-actions{grid-area:3/1/auto/-1!important;justify-self:start!important;width:auto}
-
-.profile-header.has-page-back h1,.profile-header.has-page-back p{display:block!important}
-@media(max-width:1180px){.profile-layout{grid-template-columns:1fr}.profile-side{display:grid;grid-template-columns:220px 1fr;align-items:start}.profile-photo{max-width:220px}.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:span 1}}
-@media(max-width:760px){.profile-header,.profile-title-row{grid-template-columns:1fr;display:grid}.profile-edit-btn{width:100%}.profile-side{display:grid;grid-template-columns:1fr}.profile-photo{max-width:none}.profile-grid,.profile-fields,.profile-split{grid-template-columns:1fr}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:1/-1}.profile-doc-actions{justify-content:flex-start}}
+.profile-header-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+@media(max-width:1180px){.profile-header{display:grid}.profile-header-actions{justify-content:flex-start}.profile-layout{grid-template-columns:minmax(0,1fr)}.pricing .profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-side{display:grid;grid-template-columns:220px 1fr;align-items:start}.profile-photo{max-width:220px}.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:span 1}}
+@media(max-width:760px){.profile-header,.profile-title-row{grid-template-columns:1fr;display:grid}.profile-edit-btn{width:100%}.profile-side{display:grid;grid-template-columns:1fr}.profile-photo{max-width:none;aspect-ratio:4/3}.profile-grid,.profile-split{grid-template-columns:minmax(0,1fr)}.profile-info-card{padding:20px}.profile-info-card .profile-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}.profile-title-row{gap:14px}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:1/-1}.profile-doc-actions{justify-content:flex-start}}
 {% endblock %}
 
 {% block content %}
@@ -130,7 +123,7 @@
         <div class="profile-fields">
           <div><span class="profile-label">Nombre completo</span><span class="profile-value">{{ psicologo.nombres }}</span></div>
           <div><span class="profile-label">Fecha de nacimiento</span><span class="profile-value">{{ psicologo.fch_nacimiento|date:"d/m/Y" }}</span></div>
-          <div><span class="profile-label">Edad</span><span class="profile-value">{{ psicologo.edad }} anios</span></div>
+          <div><span class="profile-label">Edad</span><span class="profile-value">{{ psicologo.edad }} años</span></div>
           <div><span class="profile-label">Sexo</span><span class="profile-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
           <div><span class="profile-label">Estado civil</span><span class="profile-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
         </div>
@@ -144,9 +137,9 @@
           </h2>
         </div>
         <div class="profile-fields">
-          <div><span class="profile-label">Correo</span><span class="profile-value">{{ psicologo.email }}</span></div>
+          <div class="full"><span class="profile-label">Correo</span><span class="profile-value">{{ psicologo.email }}</span></div>
           <div><span class="profile-label">Telefono</span><span class="profile-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
-          <div class="full"><span class="profile-label">Domicilio</span><span class="profile-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
+          <div><span class="profile-label">Domicilio</span><span class="profile-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
         </div>
       </section>
 
@@ -236,7 +229,7 @@
         </div>
       </section>
 
-      <section class="profile-info-card">
+      <section class="profile-info-card pricing">
         <div class="profile-card-head">
           <h2 class="profile-card-title">
             <span class="profile-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
@@ -246,16 +239,11 @@
             <i class="fa-solid fa-pen" aria-hidden="true"></i>
           </a>
         </div>
-        <div class="profile-about-text">
-          <strong>Valor de la sesión:</strong>
-          {% if psicologo.valor_sesion_base %}${{ psicologo.valor_sesion_base|floatformat:"0g" }}{% else %}sin cargar (no se muestra precio en tu perfil){% endif %}
-          <br><strong>Horario de respuesta:</strong>
-          {% if psicologo.horario_respuesta %}{{ psicologo.horario_respuesta }}{% else %}sin cargar{% endif %}
-          <br><strong>Atención:</strong>
-          {% if psicologo.atiende_particular %}Particular{% endif %}{% if psicologo.atiende_particular and psicologo.acepta_reintegro %} · {% endif %}{% if psicologo.acepta_reintegro %}Factura para reintegro{% endif %}
-          <br><strong>Obras sociales:</strong>
-          {% for os in psicologo.obras_sociales.all %}{{ os.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}
-          (<a href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">cambiar</a>)
+        <div class="profile-fields">
+          <div><span class="profile-label">Valor de la sesión</span><span class="profile-value">{% if psicologo.valor_sesion_base %}${{ psicologo.valor_sesion_base|floatformat:"0g" }}{% else %}Sin cargar{% endif %}</span></div>
+          <div><span class="profile-label">Horario de respuesta</span><span class="profile-value">{% if psicologo.horario_respuesta %}{{ psicologo.horario_respuesta }}{% else %}Sin cargar{% endif %}</span></div>
+          <div><span class="profile-label">Atención</span><span class="profile-value">{% if psicologo.atiende_particular %}Particular{% endif %}{% if psicologo.atiende_particular and psicologo.acepta_reintegro %}, {% endif %}{% if psicologo.acepta_reintegro %}{% if psicologo.atiende_particular %}factura{% else %}Factura{% endif %} para reintegro{% endif %}{% if not psicologo.atiende_particular and not psicologo.acepta_reintegro %}Sin cargar{% endif %}</span></div>
+          <div><span class="profile-label">Obras sociales</span><span class="profile-value">{% for os in psicologo.obras_sociales.all %}{{ os.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguna{% endfor %}</span></div>
         </div>
       </section>
     </div>

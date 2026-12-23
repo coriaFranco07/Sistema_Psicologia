@@ -253,7 +253,10 @@ main.detail-main {
         width: 100%;
     }
 }
+{% include "includes/admin_table_styles.html" %}
 {% endblock %}
+
+{% block back_url %}{% url 'usuario:psicologo_pendiente_list' %}{% endblock %}
 
 {% block content %}
 <section class="detail-page">
@@ -266,7 +269,6 @@ main.detail-main {
     </div>
 
     <div class="detail-topbar">
-        <a class="btn-modern btn-modern-secondary" href="{% url 'usuario:psicologo_pendiente_list' %}">Volver a solicitudes</a>
         <div class="detail-actions">
             <a class="btn-modern btn-modern-info" href="{{ solicitud.titulo.url }}" target="_blank" rel="noopener">Ver titulo PDF</a>
             {% if mostrar_boton_observacion %}

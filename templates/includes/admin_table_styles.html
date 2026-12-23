@@ -1,0 +1,60 @@
+/* Listados, solicitudes y fichas del administrador */
+main.list-main,main.pending-main,main.detail-main{max-width:none;padding:28px}
+main.detail-main{--page-w:1200px}
+.list-page,.pending-page,.detail-page{grid-template-columns:minmax(0,1fr)}
+.detail-page{max-width:1200px;margin:0 auto}
+.list-hero,.pending-hero,.detail-hero{padding:0}
+.list-kicker,.pending-kicker,.detail-kicker{background:#f4efff;color:#4f24c7}
+.list-hero h1,.pending-hero h1,.detail-hero h1{color:#26184a}
+.list-count,.pending-count,.list-toolbar,.pending-toolbar,.table-panel,.pending-table-panel,.detail-topbar,.detail-card{border-color:rgba(87,70,135,.14);border-radius:18px}
+.list-count strong,.pending-count strong{color:#26184a}
+.search-input,.pending-input,.pending-select{border-color:rgba(87,70,135,.2);border-radius:12px;background:#fff}
+.search-input:focus,.pending-input:focus,.pending-select:focus{outline:3px solid rgba(109,61,240,.16);border-color:#6d3df0}
+.pending-select{flex:0 0 200px}
+.list-main .btn-modern,.pending-toolbar .btn-modern{min-height:44px;border-radius:12px}
+.btn-modern{box-shadow:none}
+.list-main .btn-modern-primary{border-color:#6d3df0;background:#6d3df0;color:#fff}
+.btn-modern-secondary,.btn-modern-info{border-color:rgba(109,61,240,.26);background:#fff;color:#4f24c7}
+.table-panel .app-pagination{border-top:0;border-radius:18px 18px 0 0}
+.modern-table,.pending-table{table-layout:auto}
+.modern-table th,.pending-table th{padding:13px 14px;background:#fbfaff;color:#4f3a8a;text-align:left;white-space:nowrap}
+.modern-table td,.pending-table td{padding:14px;vertical-align:middle;word-break:normal;overflow-wrap:break-word}
+.person-cell{align-items:center}
+.person-avatar{border-radius:12px;background:#efe8ff;color:#4f24c7}
+.status-pill{white-space:nowrap}
+.table-actions{width:1%;white-space:nowrap}
+.action-menu-summary,.action-link{box-shadow:none}
+.action-link-view{background:#f4efff;color:#4f24c7;border-color:#ddd0ff}
+.action-link-edit{background:#fff;color:#4f24c7;border-color:#ddd0ff}
+.pending-table .pending-actions{flex-wrap:nowrap;justify-content:flex-start}
+.pending-actions form,.detail-actions form{margin:0}
+.detail-layout{grid-template-columns:280px minmax(0,1fr);align-items:start}
+.info-block{border-color:rgba(87,70,135,.12);background:#fbfaff}
+.info-label{font-size:.76rem}
+.info-value,.profile-meta{overflow-wrap:anywhere}
+@media(max-width:1180px) and (min-width:861px){
+  .modern-table th,.modern-table td,.pending-table th,.pending-table td{padding:12px 9px;font-size:.86rem}
+  .pending-table .pending-actions{flex-wrap:wrap}
+}
+@media(max-width:860px){
+  main.list-main,main.pending-main,main.detail-main{padding:18px 14px 34px}
+  .list-hero,.pending-hero,.list-toolbar,.pending-toolbar,.search-form,.pending-search{flex-direction:column;align-items:stretch}
+  .search-form,.pending-search,.pending-select{flex:0 0 auto}
+  .list-count,.pending-count{display:flex;align-items:baseline;gap:8px;padding:10px 14px;text-align:left}
+  .table-scroll,.pending-table-panel{overflow:visible}
+  .modern-table,.pending-table{display:block;min-width:0}
+  .modern-table thead,.pending-table thead{display:none}
+  .modern-table tbody,.pending-table tbody{display:block}
+  .modern-table tr,.pending-table tr{display:grid;gap:8px;padding:16px;border-top:1px solid rgba(87,70,135,.14)}
+  .modern-table td,.pending-table td{display:block;width:auto;padding:0;border:0;text-align:left}
+  .modern-table td.empty-table,.pending-table td.empty-table{padding:24px 0;text-align:center}
+  .modern-table .cell-sub,.modern-table .cell-title{display:inline}
+  .action-menu{display:block}
+  .action-menu-summary{width:100%}
+  .action-menu-panel{position:static;margin-top:8px;box-shadow:none}
+  .pending-table .pending-actions{flex-wrap:wrap}
+  .pending-table .btn-modern{width:auto}
+  .detail-layout,.section-grid{grid-template-columns:minmax(0,1fr)}
+  .profile-photo{aspect-ratio:4/3}
+  .detail-card.sections-card{padding:16px}
+}

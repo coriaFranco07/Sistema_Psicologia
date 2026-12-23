@@ -2,15 +2,16 @@
 {% block title %}Invitar pacientes{% endblock %}
 
 {% block extra_styles %}
+:root{--page-w:980px}
 .inv-page{display:grid;gap:20px;max-width:980px;margin:0 auto}
 .inv-card{padding:24px;border-radius:24px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.06)}
-.inv-card h1,.inv-card h2{margin:0 0 6px}
+.inv-card h1,.inv-card h2{margin:0 0 8px;line-height:1.15}.inv-card h1{font-size:clamp(1.5rem,3vw,1.9rem)}.inv-card h2{font-size:1.25rem}.inv-card>:last-child{margin-bottom:0}
 .inv-card p{margin:0 0 14px;color:#475569;line-height:1.55}
 .inv-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .inv-form label{display:block;font-weight:800;margin-bottom:6px}
 .inv-form input{min-height:46px;min-width:280px;border:1px solid #dbe4ee;border-radius:12px;padding:0 14px;background:#f8fafc}
-.inv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#4a2d6b;color:#fff}
-.inv-btn.light{background:#f1f5f9;color:#334155}.inv-btn.danger{background:#fff1f2;color:#be123c}
+.inv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:0;font-weight:800;text-decoration:none;cursor:pointer;background:#6d3df0;color:#fff}
+.inv-btn.light{background:#fff;color:#4f24c7;border:1px solid rgba(109,61,240,.24)}.inv-btn.danger{background:#fff1f2;color:#be123c}
 .inv-row{display:grid;gap:10px;padding:16px;border:1px solid #e2e8f0;border-radius:16px;margin-top:12px}
 .inv-row.nueva{border-color:#4a2d6b;box-shadow:0 0 0 3px rgba(74,45,107,.12)}
 .inv-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.9rem;color:#475569}
@@ -19,6 +20,7 @@
 .inv-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:.78rem;background:#ede6f5;color:#4a2d6b}
 .inv-badge.Usada{background:#dcfce7;color:#166534}.inv-badge.Vencida,.inv-badge.Revocada{background:#f1f5f9;color:#64748b}
 .inv-error{color:#be123c;font-weight:700;margin:6px 0 0}
+@media(max-width:640px){.inv-card{padding:20px}.inv-form>*{width:100%}.inv-form input{width:100%;min-width:0}.inv-actions>*{flex:1 1 auto}.inv-actions form .inv-btn{width:100%}}
 {% endblock %}
 
 {% block content %}

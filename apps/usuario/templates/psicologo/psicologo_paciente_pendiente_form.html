@@ -6,6 +6,8 @@
 {% include "includes/mc_form_theme.html" %}
 {% endblock %}
 
+{% block back_url %}{% url 'usuario:psicologo_paciente_pendiente_list' %}{% endblock %}
+
 {% block content %}
 <div class="relf-page">
   <section class="relf-hero">
@@ -14,7 +16,6 @@
       <h1>{% if form.instance.pk %}Editar solicitud{% else %}Nueva solicitud{% endif %}</h1>
       <p>Registra una solicitud entre un psicologo y un paciente, indicando la fecha y el estado actual.</p>
     </div>
-    <a class="relf-back" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Volver</a>
   </section>
   <div class="relf-shell">
     <form method="post" class="relf-card">

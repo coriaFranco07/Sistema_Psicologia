@@ -2,6 +2,8 @@
 
 {% block title %}Panel del Psicologo{% endblock %}
 {% block main_class %}panel-psicologo-main{% endblock %}
+{% block back_button %}{% endblock %}
+
 {% block extra_styles %}
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -36,7 +38,7 @@
   position:relative;
   overflow:hidden;
   display:grid;
-  grid-template-columns:1.45fr .85fr;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
   gap:22px;
   padding:34px;
   border-radius:34px;
@@ -69,7 +71,7 @@
 
 .psy-hero > *{position:relative;z-index:1}
 
-.psy-hero-main{display:grid;gap:14px}
+.psy-hero-main{display:grid;gap:16px;align-content:center;min-width:0}
 
 .psy-hero-head{
   display:flex;
@@ -107,9 +109,10 @@
   margin:0;
   font-family:"Instrument Serif",Georgia,serif;
   font-weight:400;
-  font-size:clamp(2.3rem,4vw,4.45rem);
-  line-height:.96;
-  letter-spacing:-.06em;
+  font-size:clamp(2.3rem,4vw,3.6rem);
+  line-height:1.02;
+  letter-spacing:-.03em;
+  overflow-wrap:anywhere;
 }
 
 .psy-hero p{
@@ -150,66 +153,41 @@
   color:#fff;
 }
 
-.psy-profile{
+.psy-summary{
   display:grid;
-  gap:16px;
-  padding:18px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+
+.psy-summary a{
+  display:grid;
+  gap:6px;
+  align-content:center;
+  min-height:112px;
+  padding:18px 20px;
   border:1px solid rgba(255,255,255,.18);
-  border-radius:28px;
-  background:rgba(255,255,255,.13);
-  backdrop-filter:blur(18px);
+  border-radius:22px;
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  text-decoration:none;
+  transition:background .18s ease;
 }
 
-.psy-avatar-row{display:flex;align-items:center;gap:14px}
+.psy-summary a:hover{background:rgba(255,255,255,.2)}
+.psy-summary strong{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.4rem;line-height:1}
+.psy-summary span{color:rgba(255,255,255,.8);font-size:.88rem;font-weight:600;line-height:1.35}
 
-.psy-avatar{
-  width:68px;
-  height:68px;
-  display:grid;
-  place-items:center;
-  border-radius:24px;
-  background:linear-gradient(135deg,#fff,#efe8ff);
-  color:var(--brand-deep);
-  font-size:1.35rem;
-  font-weight:900;
-}
-
-.psy-profile strong{font-size:1.05rem}
-.psy-profile span{color:rgba(255,255,255,.75);font-size:.9rem}
-
-.psy-status{display:grid;gap:10px}
-
-.psy-status div{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  padding:12px;
-  border-radius:18px;
-  background:rgba(255,255,255,.1);
-}
-
-.psy-grid,
 .quick-grid{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:16px;
 }
 
-.psy-stat,
 .psy-section,
-.psy-mini,
 .quick-card{
   border:1px solid var(--line);
   background:rgba(255,255,255,.92);
   box-shadow:var(--shadow-soft);
-}
-
-.psy-stat{
-  display:grid;
-  gap:12px;
-  min-height:148px;
-  padding:20px;
-  border-radius:26px;
 }
 
 .psy-icon{
@@ -220,24 +198,16 @@
   border-radius:16px;
   background:var(--brand-soft);
   color:var(--brand-deep);
-  font-weight:900;
+  font-size:1.05rem;
 }
 
-.psy-stat strong{
-  font-family:"Instrument Serif",Georgia,serif;
-  font-weight:400;
-  font-size:2.25rem;
-  line-height:1;
-  color:var(--ink);
-}
-
-.psy-stat span,
 .muted{color:var(--ink-soft);line-height:1.45}
 
 .quick-card{
   display:grid;
   gap:10px;
-  padding:21px;
+  align-content:start;
+  padding:20px;
   border-radius:26px;
   text-decoration:none;
   color:var(--ink);
@@ -254,7 +224,8 @@
 
 .psy-layout{
   display:grid;
-  grid-template-columns:1.35fr .75fr;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
   gap:18px;
 }
 
@@ -272,8 +243,7 @@
   border-bottom:1px solid var(--line);
 }
 
-.psy-head h2,
-.psy-mini h3{
+.psy-head h2{
   margin:0;
   color:var(--ink);
   font-family:"Instrument Serif",Georgia,serif;
@@ -297,9 +267,7 @@
   white-space:nowrap;
 }
 
-.patient-list,
-.stack,
-.office-list{display:grid;gap:12px}
+.patient-list{display:grid;gap:12px}
 
 .patient-list{padding:16px}
 
@@ -349,73 +317,37 @@
   font-weight:900;
 }
 
-.psy-mini{
-  border-radius:28px;
-  padding:20px;
-}
-
-.office-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:13px;
-  border-radius:20px;
-  background:var(--panel-soft);
-}
-
-.copy{display:grid;gap:3px}
-.copy span{color:var(--ink-soft);font-size:.86rem;line-height:1.35}
-
-.mini-actions{
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-top:14px;
-}
+.panel-foot{padding:0 16px 18px}
 
 .mini-link{
-  padding:9px 12px;
+  display:inline-flex;
+  align-items:center;
+  min-height:40px;
+  padding:0 16px;
   border-radius:999px;
   background:var(--brand-soft);
   color:var(--brand-deep);
   text-decoration:none;
-  font-weight:900;
-  font-size:.82rem;
-}
-
-.schedule{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:12px;
-  padding:16px;
-}
-
-.schedule-card{
-  display:grid;
-  gap:8px;
-  padding:16px;
-  border-radius:22px;
-  background:var(--panel-soft);
-  border:1px solid var(--line);
+  font-weight:800;
+  font-size:.86rem;
 }
 
 @media(max-width:1100px){
   .psy-hero,
-  .psy-layout{grid-template-columns:1fr}
-  .psy-grid,
-  .quick-grid,
-  .schedule{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .psy-layout{grid-template-columns:minmax(0,1fr)}
+  .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 @media(max-width:680px){
   .panel-psicologo-main{padding:18px 14px}
   .psy-hero{padding:22px;border-radius:26px}
-  .psy-grid,
-  .quick-grid,
-  .schedule{grid-template-columns:1fr}
+  .psy-summary a{min-height:96px;padding:14px 16px}
+  .quick-grid{gap:12px}
+  .quick-card{padding:16px;border-radius:20px}
+  .quick-card small{display:none}
   .patient-row{grid-template-columns:auto 1fr}
-  .patient-tag{grid-column:1/-1;justify-self:flex-start}
+  .patient-tag{grid-column:2;justify-self:start}
+  .patient-info strong{white-space:normal}
   .psy-head{display:grid}
 }
 {% endblock %}
@@ -424,101 +356,105 @@
 <div class="psy-panel">
   <section class="psy-hero">
     <div class="psy-hero-main">
-      <div class="psy-hero-head">
-        <span class="psy-kicker">Panel profesional</span>
-      </div>
-
-      <h1>Hola, {{ request.user.first_name|default:request.user.username }}.</h1>
-      <p>Gestiona tu perfil profesional, pacientes, consultorios y agenda desde un solo lugar claro y moderno.</p>
+      <span class="psy-kicker">Panel profesional</span>
+      <h1>Hola, {{ panel_profile_first_name|default:request.user.username }}.</h1>
+      <p>Tu agenda, tus pacientes y tu perfil profesional en un solo lugar.</p>
       <div class="psy-actions">
-        <a class="psy-btn primary" href="{% url 'usuario:psicologo_mi_perfil' %}">Ver mi perfil</a>
-        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_list' %}">Mis pacientes</a>
-        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Pacientes pendientes</a>
-        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_rama_list' %}">Mis ramas</a>
-        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_oficina_list' %}">Mis consultorios</a>
+        <a class="psy-btn primary" href="{% url 'agenda:agenda' %}">Ver mi agenda</a>
+        <a class="psy-btn secondary" href="{% url 'usuario:psicologo_mi_perfil' %}">Ver mi perfil</a>
       </div>
     </div>
 
-    <aside class="psy-profile">
-      <div class="psy-avatar-row">
-        <div class="psy-avatar">PS</div>
-        <div>
-          <strong>Perfil profesional</strong><br>
-          <span>Estado visible para pacientes</span>
-        </div>
-      </div>
-      <div class="psy-status">
-        <div><span>Perfil</span><strong>Activo</strong></div>
-        <div><span>Mis pacientes</span><strong>{{ total_pacientes_activos }}</strong></div>
-        <div><span>Pacientes pendientes</span><strong>{{ total_pacientes_pendientes }}</strong></div>
-      </div>
-    </aside>
+    <div class="psy-summary" aria-label="Resumen">
+      <a href="{% url 'agenda:agenda' %}"><strong>{{ total_turnos_semana }}</strong><span>Turnos esta semana</span></a>
+      <a href="{% url 'usuario:psicologo_paciente_list' %}"><strong>{{ total_pacientes_activos }}</strong><span>Pacientes activos</span></a>
+      <a href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><strong>{{ total_pacientes_pendientes }}</strong><span>Solicitudes pendientes</span></a>
+      <a href="{% url 'usuario:psicologo_oficina_list' %}"><strong>{{ total_consultorios }}</strong><span>Consultorios activos</span></a>
+    </div>
   </section>
 
-  <section class="quick-grid">
+  <section class="quick-grid" aria-label="Accesos rapidos">
+    <a class="quick-card" href="{% url 'agenda:agenda' %}">
+      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
+      <strong>Agenda</strong>
+      <small>Ver los turnos y agendar uno nuevo.</small>
+    </a>
+    <a class="quick-card" href="{% url 'agenda:horarios' %}">
+      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
+      <strong>Horarios</strong>
+      <small>Definir los días y las horas en que atendés.</small>
+    </a>
+    <a class="quick-card" href="{% url 'agenda:cobros' %}">
+      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
+      <strong>Cobros</strong>
+      <small>Configurar el precio y cómo te pagan.</small>
+    </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_invitaciones' %}">
-      <div class="psy-icon">IN</div>
+      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
       <strong>Invitar paciente</strong>
-      <small>Generá un link para que tu paciente se registre en un minuto y quede vinculado a vos, sin esperar aprobación.</small>
+      <small>Compartir un link para que se registre y quede vinculado a vos.</small>
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_paciente_list' %}">
-      <div class="psy-icon">PA</div>
+      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
       <strong>Mis pacientes</strong>
-      <small>Ver los {{ total_pacientes_activos }} pacientes que ya tienen un vinculo activo contigo.</small>
+      <small>Ver las personas que tienen un vínculo activo con vos.</small>
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
-      <div class="psy-icon">PP</div>
+      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
       <strong>Pacientes pendientes</strong>
-      <small>Revisar las {{ total_pacientes_pendientes }} solicitudes pendientes enviadas por pacientes.</small>
+      <small>Aceptar o rechazar las solicitudes recibidas.</small>
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_rama_list' %}">
-      <div class="psy-icon">RA</div>
+      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
       <strong>Mis ramas</strong>
-      <small>Gestionar los enfoques profesionales de tu perfil.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_rama_create' %}">
-      <div class="psy-icon">+</div>
-      <strong>Nueva rama</strong>
-      <small>Agregar otra rama profesional a tu perfil.</small>
+      <small>Elegir los enfoques que se ven en tu perfil.</small>
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_oficina_list' %}">
-      <div class="psy-icon">CO</div>
+      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
       <strong>Mis consultorios</strong>
-      <small>Ver, editar o eliminar espacios de atencion.</small>
+      <small>Cargar o editar tus lugares de atención.</small>
     </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_oficina_create' %}">
-      <div class="psy-icon">+</div>
-      <strong>Nuevo consultorio</strong>
-      <small>Cargar una oficina o lugar de atencion presencial.</small>
-    </a>
-  </section>
-
-  <section class="psy-grid">
-    <article class="psy-stat">
-      <div class="psy-icon">PP</div>
-      <strong>{{ total_pacientes_pendientes }}</strong>
-      <span>Pacientes pendientes por revisar.</span>
-    </article>
-    <article class="psy-stat">
-      <div class="psy-icon">CL</div>
-      <strong>8</strong>
-      <span>Consultas programadas esta semana.</span>
-    </article>
-    <article class="psy-stat">
-      <div class="psy-icon">CO</div>
-      <strong>2</strong>
-      <span>Consultorios disponibles para atencion.</span>
-    </article>
   </section>
 
   <section class="psy-layout">
+    <div class="psy-section">
+      <div class="psy-head">
+        <div>
+          <h2>Próximos turnos</h2>
+          <p class="muted">Lo que sigue en tu agenda.</p>
+        </div>
+        <span class="psy-chip">{{ total_turnos_semana }} esta semana</span>
+      </div>
+      <div class="patient-list">
+        {% for turno in proximos_turnos %}
+          <article class="patient-row">
+            <div class="patient-avatar">{{ turno.paciente.nombres|slice:":1"|default:"P" }}</div>
+            <div class="patient-info">
+              <strong>{{ turno.paciente.nombres }}</strong>
+              <span>{{ turno.inicio|date:"D d/m" }}, {{ turno.inicio|date:"H:i" }} a {{ turno.fin|date:"H:i" }}</span>
+            </div>
+            <span class="patient-tag">{{ turno.get_modalidad_display }}</span>
+          </article>
+        {% empty %}
+          <article class="patient-row">
+            <div class="patient-avatar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></div>
+            <div class="patient-info">
+              <strong>No tenés turnos próximos</strong>
+              <span>Cuando se reserve un turno, lo vas a ver acá.</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="panel-foot"><a class="mini-link" href="{% url 'agenda:agenda' %}">Ver la agenda</a></div>
+    </div>
+
     <div class="psy-section" id="pacientes-pendientes">
       <div class="psy-head">
         <div>
           <h2>Pacientes pendientes</h2>
-          <p class="muted">Revisa rapidamente las ultimas solicitudes enviadas a tu perfil.</p>
+          <p class="muted">Las últimas solicitudes que recibiste.</p>
         </div>
-        <span class="psy-chip">{{ total_pacientes_pendientes }} pendientes</span>
+        <span class="psy-chip">{{ total_pacientes_pendientes }} pendiente{{ total_pacientes_pendientes|pluralize }}</span>
       </div>
       <div class="patient-list">
         {% for solicitud in pacientes_pendientes_recientes %}
@@ -526,89 +462,21 @@
             <div class="patient-avatar">{{ solicitud.id_paciente.nombres|slice:":1"|default:"P" }}</div>
             <div class="patient-info">
               <strong>{{ solicitud.id_paciente.nombres }}</strong>
-              <span>Solicitud enviada el {{ solicitud.fecha_hora|date:"d/m/Y H:i" }}.</span>
+              <span>Enviada el {{ solicitud.fecha_hora|date:"d/m/Y H:i" }}</span>
             </div>
             <span class="patient-tag">Pendiente</span>
           </article>
         {% empty %}
           <article class="patient-row">
-            <div class="patient-avatar">OK</div>
+            <div class="patient-avatar"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
             <div class="patient-info">
-              <strong>No tienes pacientes pendientes</strong>
-              <span>Cuando un paciente te envie una solicitud, la vas a ver aca.</span>
+              <strong>No tenés solicitudes pendientes</strong>
+              <span>Cuando un paciente te envíe una, la vas a ver acá.</span>
             </div>
-            <span class="patient-tag">Sin pendientes</span>
           </article>
         {% endfor %}
       </div>
-    </div>
-
-    <aside class="stack">
-      <section class="psy-mini" id="modulo-pendientes">
-        <h3>Modulo de pacientes pendientes</h3>
-        <div class="office-list">
-          <div class="office-item">
-            <div class="copy">
-              <strong>Solicitudes recibidas</strong>
-              <span>Tienes {{ total_pacientes_pendientes }} pacientes pendientes para revisar.</span>
-            </div>
-            <span class="psy-chip">Pendiente</span>
-          </div>
-        </div>
-        <div class="mini-actions">
-          <a class="mini-link" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Ver pacientes pendientes</a>
-        </div>
-      </section>
-
-      <section class="psy-mini" id="ramas">
-        <h3>Mis ramas</h3>
-        <div class="office-list">
-          <div class="office-item">
-            <div class="copy">
-              <strong>Gestion de ramas</strong>
-              <span>Define los enfoques profesionales visibles en tu perfil.</span>
-            </div>
-            <span class="psy-chip">Nuevo</span>
-          </div>
-        </div>
-        <div class="mini-actions">
-          <a class="mini-link" href="{% url 'usuario:psicologo_rama_list' %}">Ver todas</a>
-          <a class="mini-link" href="{% url 'usuario:psicologo_rama_create' %}">Agregar</a>
-        </div>
-      </section>
-
-      <section class="psy-mini" id="consultorios">
-        <h3>Mis consultorios</h3>
-        <div class="office-list">
-          <div class="office-item">
-            <div class="copy">
-              <strong>Gestion de consultorios</strong>
-              <span>Administra domicilios, zonas y telefonos.</span>
-            </div>
-            <span class="psy-chip">Nuevo</span>
-          </div>
-        </div>
-        <div class="mini-actions">
-          <a class="mini-link" href="{% url 'usuario:psicologo_oficina_list' %}">Ver todos</a>
-          <a class="mini-link" href="{% url 'usuario:psicologo_oficina_create' %}">Agregar</a>
-        </div>
-      </section>
-
-    </aside>
-  </section>
-
-  <section class="psy-section">
-    <div class="psy-head">
-      <div>
-        <h2>Agenda de la semana</h2>
-        <p class="muted">Vista rapida de bloques importantes para organizar tu atencion.</p>
-      </div>
-      <span class="psy-chip">Semana actual</span>
-    </div>
-    <div class="schedule">
-      <article class="schedule-card"><strong>Lunes</strong><span>3 consultas - 1 primera entrevista</span></article>
-      <article class="schedule-card"><strong>Miercoles</strong><span>Consultorio Centro - 14:00 a 19:00</span></article>
-      <article class="schedule-card"><strong>Viernes</strong><span>2 sesiones online - 1 seguimiento</span></article>
+      <div class="panel-foot"><a class="mini-link" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">Ver solicitudes</a></div>
     </div>
   </section>
 </div>
