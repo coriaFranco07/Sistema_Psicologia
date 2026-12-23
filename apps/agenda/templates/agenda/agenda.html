@@ -57,7 +57,7 @@
             <span class="ag-time">{{ turno.inicio|date:"H:i" }}</span>
             <span class="ag-who">
               <strong>{{ turno.paciente.nombres }}</strong>
-              <small>{{ turno.get_modalidad_display }} · hasta {{ turno.fin|date:"H:i" }}{% if turno.reservado_por == "PACIENTE" %} · reservó el paciente{% endif %}</small>
+              <small>{{ turno.get_modalidad_display }} · hasta {{ turno.fin|date:"H:i" }}{% if turno.reservado_por == "PACIENTE" %} · reservó el paciente{% endif %}{% if turno.serie %} · turno fijo{% endif %}</small>
             </span>
             <span class="ag-tags">
               {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Esperando pago</span>
@@ -67,7 +67,12 @@
               {% elif turno.pago_estado == "PAGADO_EXTERNO" %}<span class="ag-badge ok">Pagó ({{ turno.get_medio_pago_externo_display }})</span>{% endif %}
             </span>
             <span class="ag-actions">
+              {% if turno.es_activo and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Videollamada</a>{% endif %}
+              {% if turno.whatsapp_url %}<a class="ag-btn small light" href="{{ turno.whatsapp_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Recordar</a>{% endif %}
+              {% if turno.estado == "CONFIRMADO" and turno.es_futuro %}<a class="ag-btn small light" href="{% url 'agenda:turno_editar' turno.pk %}">Cambiar</a>{% endif %}
+              <details class="ag-more"><summary class="ag-btn small light">Más</summary><div>
               <a class="ag-btn small light" href="{% url 'chat:conversation_list' %}">Chat</a>
+              {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo en PDF</a>{% endif %}
               {% if turno.pago_estado == "NO_APLICA" and turno.estado != "PENDIENTE_PAGO" %}
                 <form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}
                   <select class="ag-mini" name="medio" aria-label="Cómo pagó">{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}</select>
@@ -75,8 +80,10 @@
                 </form>
               {% endif %}
               {% if turno.es_activo %}
-                <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno? Le avisamos al paciente por mail.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar</button></form>
+                <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno? Le avisamos al paciente por mail.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar{% if turno.serie %} solo este{% endif %}</button></form>
+              {% if turno.serie %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno y todos los que siguen de la serie? Le avisamos al paciente por mail.');">{% csrf_token %}<input type="hidden" name="alcance" value="siguientes"><button class="ag-btn small danger" type="submit">Cancelar este y los que siguen</button></form>{% endif %}
               {% endif %}
+              </div></details>
             </span>
           </div>
         {% endfor %}

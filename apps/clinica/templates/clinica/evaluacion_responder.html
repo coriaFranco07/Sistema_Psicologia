@@ -1,0 +1,19 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}{{ evaluacion.cuestionario.tema }}{% endblock %}
+{% block extra_styles %}:root{--page-w:860px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:mi_salud' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div><h1>{{ evaluacion.cuestionario.tema }}</h1><p>Te lo pidió {{ evaluacion.psicologo.nombres }}. No hay respuestas correctas y las ve solo tu psicólogo.</p></div></div>
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>{{ evaluacion.cuestionario.consigna }}</h2>
+    {% if form.errors %}<p class="ag-alert">Te faltó responder alguna pregunta. Las marcamos abajo.</p>{% endif %}
+    {% for field in form %}<fieldset class="cl-q"><legend>{{ forloop.counter }}. {{ field.label }}</legend>
+      <div class="cl-ops">{% for op in field %}<label for="{{ op.id_for_label }}">{{ op.tag }}<span>{{ op.choice_label }}</span></label>{% endfor %}</div>
+      {% for error in field.errors %}<p class="ag-error" style="padding-top:8px">{{ error }}</p>{% endfor %}</fieldset>{% endfor %}
+    <button class="ag-btn" type="submit">Enviar respuestas</button>
+  </form>
+  <section class="ag-card"><h2>Si necesitás ayuda ya</h2><div class="cl-text"><p>Si estás en peligro ahora, llamá al <a href="tel:911">911</a> o al <a href="tel:107">107</a>, o andá a la guardia más cercana.</p>
+    <p>Línea nacional de salud mental: <a href="tel:08009990091">0800 999 0091</a>. Es gratuita, confidencial y atiende las 24 horas en todo el país.</p></div></section>
+</div>
+{% endblock %}

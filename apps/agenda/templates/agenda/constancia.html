@@ -1,42 +1,31 @@
-{% load static %}<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Constancia de sesiones - {{ paciente.nombres }}</title>
-<style>
-body{font-family:Georgia,"Times New Roman",serif;color:#1f2937;max-width:720px;margin:40px auto;padding:0 24px;line-height:1.6}
-h1{font-size:1.4rem;margin:0 0 4px}.muted{color:#6b7280}
-table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #d1d5db;padding:8px;text-align:left}
-.firma{margin-top:70px;display:flex;justify-content:flex-end}.firma div{border-top:1px solid #111;padding-top:6px;min-width:260px;text-align:center}
-.no-print{margin-bottom:24px;display:flex;gap:10px;font-family:sans-serif}
-.no-print button,.no-print a{padding:8px 14px;border-radius:8px;border:0;background:#4a2d6b;color:#fff;text-decoration:none;cursor:pointer}
-@media print{.no-print{display:none}body{margin:0}}
-</style>
-</head>
-<body>
-<div class="no-print">
-  <button type="button" onclick="window.print()">Imprimir / guardar PDF</button>
-  <a href="?mes={{ mes|date:'Y-m' }}" style="background:#e5e7eb;color:#111">{{ mes|date:"F Y" }}</a>
+{% extends "usuario/base_simple.html" %}
+{% block title %}Constancia de sesiones{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:820px}{% endblock %}
+{% block back_url %}{% if es_paciente %}{% url 'agenda:mis_turnos' %}{% elif panel_role == "psicologo" %}{% url 'clinica:historia' paciente.pk %}{% else %}{% url 'home' %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Constancia de sesiones, {{ mes|date:"F Y" }}</h1>
+      <p>Para presentar en tu obra social o prepaga junto con la factura.</p>
+    </div>
+    <div class="ag-actions">
+      <a class="ag-btn light" href="?mes={{ mes_anterior|date:'Y-m' }}">← {{ mes_anterior|date:"F" }}</a>
+      <a class="ag-btn light" href="?mes={{ mes_siguiente|date:'Y-m' }}">{{ mes_siguiente|date:"F" }} →</a>
+      <a class="ag-btn" href="?mes={{ mes|date:'Y-m' }}&export=pdf"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a>
+    </div>
+  </div>
+  <section class="ag-card">
+    <h2>{{ paciente.nombres }}</h2>
+    <p class="ag-lead">DNI {{ paciente.dni }}{% if vinculo.obra_social %}, {{ vinculo.obra_social }}{% if vinculo.nro_afiliado %} n.º {{ vinculo.nro_afiliado }}{% endif %}{% endif %}. Atendido por {{ psicologo.nombres }}{% if psicologo.matricula_nro %}. {{ psicologo.matricula_texto }}{% endif %}.</p>
+    {% if turnos %}
+      <table class="ag-table">
+        <thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Modalidad</th></tr></thead>
+        <tbody>{% for turno in turnos %}<tr><td>{{ forloop.counter }}</td><td>{{ turno.inicio|date:"d/m/Y" }}</td><td>{{ turno.inicio|date:"H:i" }}</td><td>{{ turno.get_modalidad_display }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p style="margin:14px 0 0"><strong>Total: {{ turnos|length }} sesi{{ turnos|length|pluralize:"ón,ones" }}</strong></p>
+    {% else %}<p class="ag-empty">No hay sesiones registradas como realizadas en este mes.</p>{% endif %}
+  </section>
 </div>
-<h1>Constancia de sesiones de psicoterapia</h1>
-<p class="muted">Período: {{ mes|date:"F \d\e Y" }} · Emitida el {{ emitida|date:"d/m/Y" }}</p>
-
-<p>Se deja constancia de que <strong>{{ paciente.nombres }}</strong>, DNI {{ paciente.dni }}{% if vinculo.obra_social %}, afiliado/a a {{ vinculo.obra_social }}{% if vinculo.nro_afiliado %} n.º {{ vinculo.nro_afiliado }}{% endif %}{% endif %}, asistió a las siguientes sesiones con el/la Lic. <strong>{{ psicologo.nombres }}</strong>{% if psicologo.cuil %} (CUIL {{ psicologo.cuil }}){% endif %}:</p>
-
-<table>
-  <thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Modalidad</th></tr></thead>
-  <tbody>
-    {% for turno in turnos %}
-      <tr><td>{{ forloop.counter }}</td><td>{{ turno.inicio|date:"d/m/Y" }}</td><td>{{ turno.inicio|date:"H:i" }}</td><td>{{ turno.get_modalidad_display }}</td></tr>
-    {% empty %}
-      <tr><td colspan="4">No hay sesiones registradas como realizadas en este período.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-<p>Total de sesiones: <strong>{{ turnos|length }}</strong>.</p>
-<p class="muted">Esta constancia no reemplaza la factura. Para el reintegro, presentala junto con la factura del profesional según lo que pida tu prepaga.</p>
-
-<div class="firma"><div>Firma y sello<br>Lic. {{ psicologo.nombres }}</div></div>
-</body>
-</html>
+{% endblock %}

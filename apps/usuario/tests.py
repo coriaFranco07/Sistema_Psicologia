@@ -430,6 +430,7 @@ class PacienteCreateViewTests(TestCase):
 
     def paciente_payload(self, age=17):
         return {
+            "acepta_terminos": "on",
             "nombres": "Pedro Paciente",
             "email": "pedro@example.com",
             "dni": "32111222",
@@ -1099,6 +1100,9 @@ class PsicologoCreateViewTests(TestCase):
 
     def psicologo_payload(self, include_titulo=True, include_foto=False):
         payload = {
+            "acepta_terminos": "on",
+            "matricula_nro": "12345",
+            "matricula_provincia": self.provincia.pk,
             "nombres": "Laura Psicologa",
             "email": "laura@example.com",
             "dni": "31111222",

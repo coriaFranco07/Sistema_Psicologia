@@ -8,5 +8,8 @@ uvicorn[standard]>=0.30
 # Solo si usas PostgreSQL (DATABASE_URL=postgres://...).
 psycopg[binary]>=3.2
 
-# Cifrado de los tokens de Mercado Pago de cada psicologo.
+# Cifrado de las historias clinicas y de los tokens de Mercado Pago.
 cryptography>=42
+
+# PDF con el logo y los colores del sistema (apps/core/pdf.py).
+reportlab>=4.2

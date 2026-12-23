@@ -20,7 +20,8 @@ from apps.parametro.models import (
     Zona,
 )
 
-from .models import InvitacionPaciente, Paciente, Psicologo, PsicologoPaciente
+from .forms import TERMINOS_VERSION
+from .models import InvitacionPaciente, Paciente, PacientePendiente, Psicologo, PsicologoPaciente
 
 PASSWORD = "ClaveSegura123"
 
@@ -59,6 +60,7 @@ class InvitacionPacienteTests(TestCase):
 
     def payload(self, **overrides):
         data = {
+            "acepta_terminos": "on",
             "nombres": "Marina Paciente",
             "email": "marina@example.com",
             "dni": "40111222",
@@ -149,6 +151,15 @@ class InvitacionPacienteTests(TestCase):
         self.assertEqual(invitacion.paciente, paciente)
         # Quedo logueado con su cuenta nueva.
         self.assertEqual(self.client.session["_auth_user_id"], str(get_user_model().objects.get(username="40111222").pk))
+
+    def test_sin_aceptar_los_terminos_no_se_registra(self):
+        invitacion = InvitacionPaciente.crear(psicologo=self.psicologo)
+        url = reverse("usuario:invitacion_registro", args=[invitacion.token])
+        self.client.post(url, self.payload(acepta_terminos=""))
+        self.assertFalse(Paciente.objects.exists())
+        self.client.post(url, self.payload())
+        self.assertTrue(Paciente.objects.exists())
+        self.assertEqual(PacientePendiente.objects.get().terminos_version, TERMINOS_VERSION)
 
     def test_el_link_se_puede_usar_una_sola_vez(self):
         invitacion = InvitacionPaciente.crear(psicologo=self.psicologo)

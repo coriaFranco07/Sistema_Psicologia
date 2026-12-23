@@ -202,7 +202,49 @@ class UsuarioBase(models.Model):
             return None
 
 
-class Psicologo(UsuarioBase):
+class MatriculaMixin(models.Model):
+    """Matricula profesional: numero y provincia (o Nacion) que la otorgo."""
+
+    matricula_nro = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        verbose_name="Número de matrícula",
+        help_text="Tal como figura en tu credencial del colegio profesional.",
+    )
+    matricula_provincia = models.ForeignKey(
+        Provincia,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Provincia de la matrícula",
+        help_text="La jurisdicción que te matriculó.",
+    )
+
+    class Meta:
+        abstract = True
+
+    @property
+    def matricula_texto(self):
+        if not self.matricula_nro:
+            return ""
+        provincia = f" ({self.matricula_provincia.dsc_provincia.title()})" if self.matricula_provincia_id else ""
+        return f"Matrícula {self.matricula_nro}{provincia}"
+
+
+class AceptacionTerminosMixin(models.Model):
+    """Deja constancia de que version de los terminos acepto y cuando."""
+
+    terminos_version = models.CharField(max_length=20, blank=True, default="", editable=False)
+    terminos_aceptados_en = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class Psicologo(MatriculaMixin, UsuarioBase):
+    matricula_verificada_en = models.DateTimeField(null=True, blank=True, editable=False)
     titulo = models.FileField(
         upload_to="psicologos/titulos/",
         default="",
@@ -369,7 +411,7 @@ class PsicologoRama(models.Model):
         return f"{self.id_psicologo.nombres} - {self.id_rama.dsc_rama}"
 
 
-class PsicologoPendiente(EstadoSolicitudMixin, models.Model):
+class PsicologoPendiente(MatriculaMixin, AceptacionTerminosMixin, EstadoSolicitudMixin, models.Model):
 
 
     nombres = models.CharField(max_length=100)
@@ -594,10 +636,36 @@ class Paciente(UsuarioBase):
         related_name="pacientes",
         verbose_name="Grado de estudio",
     )
+    emergencia_nombre = models.CharField(max_length=100, blank=True, default="", verbose_name="Nombre y apellido")
+    emergencia_relacion = models.CharField(
+        max_length=40, blank=True, default="", verbose_name="Relación", help_text="Ej: madre, pareja, amigo."
+    )
+    emergencia_telefono = models.CharField(max_length=25, blank=True, default="", verbose_name="Teléfono")
+    responsable_nombre = models.CharField(max_length=100, blank=True, default="", verbose_name="Nombre y apellido")
+    responsable_dni = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1_000_000), MaxValueValidator(99_999_999)],
+        verbose_name="DNI",
+    )
+    responsable_relacion = models.CharField(
+        max_length=40, blank=True, default="", verbose_name="Relación", help_text="Ej: madre, padre, tutor."
+    )
+    responsable_telefono = models.CharField(max_length=25, blank=True, default="", verbose_name="Teléfono")
 
     class Meta(UsuarioBase.Meta):
         verbose_name = "Paciente"
         verbose_name_plural = "Pacientes"
+
+    @property
+    def es_menor(self):
+        return self.edad is not None and self.edad < 18
+
+    @property
+    def contacto_incompleto(self):
+        falta_emergencia = not (self.emergencia_nombre and self.emergencia_telefono)
+        falta_responsable = self.es_menor and not (self.responsable_nombre and self.responsable_telefono)
+        return falta_emergencia or falta_responsable
 
     @classmethod
     def get_ciclo_vida_descripcion_by_age(cls, edad):
@@ -642,7 +710,7 @@ class Paciente(UsuarioBase):
         super().save(*args, **kwargs)
 
 
-class PacientePendiente(EstadoSolicitudMixin, models.Model):
+class PacientePendiente(AceptacionTerminosMixin, EstadoSolicitudMixin, models.Model):
     nombres = models.CharField(max_length=100)
     email = models.EmailField(max_length=50)
     dni = models.PositiveBigIntegerField(

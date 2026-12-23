@@ -47,5 +47,30 @@
     </div>
     <button class="ag-btn" type="submit">+ Agregar horario</button>
   </form>
+
+  <section class="ag-card" id="bloqueos">
+    <h2>Vacaciones, feriados y ratos bloqueados</h2>
+    <p class="ag-lead">En estas fechas nadie puede reservar. Los turnos que ya estaban agendados no se tocan.</p>
+    {% if bloqueos %}
+      <div class="ag-list" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
+        {% for b in bloqueos %}
+          <div class="ag-item">
+            <span class="ag-who"><strong>{% if b.dia_completo %}{{ b.desde|date:"d/m/Y" }}{% if b.ultimo_dia != b.desde.date %} al {{ b.ultimo_dia|date:"d/m/Y" }}{% endif %}{% else %}{{ b.desde|date:"d/m/Y" }}, de {{ b.desde|date:"H:i" }} a {{ b.hasta|date:"H:i" }}{% endif %}</strong>{% if b.motivo %}<small>{{ b.motivo }}</small>{% endif %}</span>
+            <form class="ag-inline" method="post" action="{% url 'agenda:bloqueo_eliminar' b.pk %}">{% csrf_token %}<button class="ag-btn small danger" type="submit">Quitar</button></form>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <form method="post" action="#bloqueos">
+      {% csrf_token %}<input type="hidden" name="accion" value="bloquear">
+      <div class="ag-grid">{% for field in bloqueo_form %}{% include "agenda/_campo.html" %}{% endfor %}</div>
+      <button class="ag-btn" type="submit">Bloquear fechas</button>
+    </form>
+    <form method="post" style="margin-top:18px;padding-top:18px;border-top:1px solid #eee8ff">
+      {% csrf_token %}<input type="hidden" name="accion" value="feriados">
+      <p class="ag-lead">Podés bloquear de una vez los feriados nacionales inamovibles de los próximos 12 meses. Los trasladables y los puentes cargalos a mano.</p>
+      <button class="ag-btn light" type="submit">Bloquear feriados</button>
+    </form>
+  </section>
 </div>
 {% endblock %}

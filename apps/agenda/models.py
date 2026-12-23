@@ -10,6 +10,7 @@ Reglas principales
   nunca la toca.
 """
 
+import secrets
 from datetime import timedelta
 from decimal import Decimal
 
@@ -88,6 +89,16 @@ class ConfiguracionAgenda(models.Model):
         verbose_name="Porcentaje de la seña",
     )
 
+    link_videollamada = models.URLField(
+        max_length=300,
+        blank=True,
+        default="",
+        verbose_name="Link de tu sala de videollamada",
+        help_text="Meet, Zoom u otra. Se lo mandamos al paciente en la confirmación y en el recordatorio de los turnos virtuales.",
+    )
+    # Direccion secreta del calendario que se suscribe desde Google Calendar o el celular.
+    calendario_token = models.CharField(max_length=60, null=True, blank=True, unique=True, editable=False)
+
     # Mercado Pago (OAuth): la cuenta es del psicologo. Los tokens se guardan cifrados.
     mp_user_id = models.CharField(max_length=40, blank=True, default="")
     mp_access_token_cifrado = models.TextField(blank=True, default="")
@@ -106,6 +117,10 @@ class ConfiguracionAgenda(models.Model):
     def para(cls, psicologo):
         config, _ = cls.objects.get_or_create(psicologo=psicologo)
         return config
+
+    def renovar_calendario(self):
+        self.calendario_token = secrets.token_urlsafe(32)
+        self.save(update_fields=["calendario_token"])
 
     # --- Mercado Pago ---
     @property
@@ -174,6 +189,30 @@ class FranjaHoraria(models.Model):
             raise ValidationError({"hora_fin": "La hora de fin tiene que ser posterior a la de inicio."})
 
 
+class BloqueoAgenda(models.Model):
+    """Vacaciones, feriados o cualquier rato en el que no se atiende."""
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="bloqueos_agenda")
+    desde = models.DateTimeField()
+    hasta = models.DateTimeField()
+    motivo = models.CharField(max_length=80, blank=True, default="")
+
+    class Meta:
+        ordering = ("desde",)
+        verbose_name = "bloqueo de agenda"
+        verbose_name_plural = "bloqueos de agenda"
+
+    @property
+    def dia_completo(self):
+        desde, hasta = timezone.localtime(self.desde), timezone.localtime(self.hasta)
+        return not (desde.hour or desde.minute or hasta.hour or hasta.minute)
+
+    @property
+    def ultimo_dia(self):
+        """`hasta` no se incluye: un bloqueo de dia completo termina a las 00:00 del dia siguiente."""
+        return timezone.localtime(self.hasta - timedelta(minutes=1)).date()
+
+
 class Turno(models.Model):
     ESTADO_PENDIENTE_PAGO = "PENDIENTE_PAGO"
     ESTADO_CONFIRMADO = "CONFIRMADO"
@@ -235,6 +274,9 @@ class Turno(models.Model):
     reservado_por = models.CharField(max_length=10, choices=ACTOR_CHOICES, default=POR_PACIENTE)
     cancelado_por = models.CharField(max_length=10, choices=ACTOR_CHOICES, blank=True, default="")
     motivo_cancelacion = models.CharField(max_length=200, blank=True, default="")
+    # Los turnos fijos (semanales o quincenales) comparten la misma serie.
+    serie = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+    link_videollamada = models.URLField(max_length=300, blank=True, default="")
     recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
@@ -259,6 +301,24 @@ class Turno(models.Model):
     @property
     def es_activo(self):
         return self.estado in self.ESTADOS_ACTIVOS
+
+    @property
+    def link_sala(self):
+        """Link de la videollamada: el propio del turno o, si no, la sala del psicologo."""
+        if self.modalidad != MODALIDAD_VIRTUAL:
+            return ""
+        if self.link_videollamada:
+            return self.link_videollamada
+        config = getattr(self.psicologo, "config_agenda", None)
+        return config.link_videollamada if config else ""
+
+    @property
+    def esta_pagado(self):
+        return self.pago_estado in (self.PAGO_ONLINE, self.PAGO_EXTERNO)
+
+    @property
+    def monto_pagado(self):
+        return self.monto_online if self.pago_estado == self.PAGO_ONLINE else self.monto_sesion
 
     @property
     def es_futuro(self):

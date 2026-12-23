@@ -1,0 +1,30 @@
+{% include "agenda/_estilos.html" %}
+.cl-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.cl-col{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.cl-hero{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:22px;border-radius:22px;background:linear-gradient(120deg,#26184a,#4f24c7);color:#fff}
+.cl-hero img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.35)}
+.cl-hero h1{margin:0 0 4px;font-size:1.5rem;overflow-wrap:anywhere}.cl-hero p{margin:0;color:#ddd0ff}.cl-hero .cl-grow{flex:1 1 260px;min-width:0}
+.cl-hero .ag-btn{background:#fff;color:#4f24c7}.cl-hero .ag-btn:hover{background:#efe8ff}.cl-hero .ag-btn.line{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}.cl-hero .ag-btn.line:hover{background:rgba(255,255,255,.12)}
+.cl-title{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}.cl-title h2{margin:0}
+.cl-text{margin:0;line-height:1.65;color:#3b3358;overflow-wrap:anywhere;max-width:75ch}.cl-text p{margin:0 0 10px}.cl-text p:last-child{margin:0}
+.cl-sec{margin:0 0 16px}.cl-sec h3{margin:0 0 4px;font-size:.95rem;color:#4f24c7}
+.cl-line{display:grid;gap:22px;margin:0;padding:0 0 0 22px;border-left:2px solid #ddd0ff;list-style:none}
+.cl-line>li{position:relative}.cl-line>li::before{content:"";position:absolute;left:-29px;top:6px;width:12px;height:12px;border-radius:50%;background:#6d3df0;box-shadow:0 0 0 4px #fff}
+.cl-line header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:6px}.cl-line time{font-weight:800;color:#26184a}
+.cl-line header a{margin-left:auto;font-weight:700;font-size:.88rem;color:#4f24c7}
+.cl-small{color:#64748b;font-size:.86rem;margin:6px 0 0}
+.cl-dl{display:grid;gap:10px;margin:0}.cl-dl dt{font-size:.8rem;color:#64748b}.cl-dl dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.cl-side form.stack{display:grid;gap:10px;margin:0}.cl-side select{width:100%;min-height:42px;padding:0 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.cl-side .ag-btn{white-space:normal;text-align:center}
+.cl-rows{display:grid;margin:0;padding:0;list-style:none}.cl-rows li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee8ff}.cl-rows li:last-child{border:0;padding-bottom:0}.cl-rows li:first-child{padding-top:0}
+.cl-old{border-top:1px solid #eee8ff;padding:12px 0}.cl-old summary{cursor:pointer;font-weight:700;color:#4a2d6b}.cl-old .cl-text{margin-top:10px}
+.cl-alerta{padding:16px 18px;border-radius:16px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}.cl-alerta p{margin:4px 0 0}.cl-alerta a{color:#9f1239;font-weight:800}
+.cl-q{border:0;margin:0;padding:18px 0;border-bottom:1px solid #eee8ff;min-width:0}.cl-q:last-of-type{border:0}.cl-q legend{font-weight:700;padding:0;margin-bottom:10px;float:left;width:100%;color:#26184a}
+.cl-ops{clear:both;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cl-ops label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px 10px;border:1px solid #ddd0ff;border-radius:12px;font-size:.9rem;line-height:1.25;cursor:pointer;background:#fff}
+.cl-ops input{position:absolute;opacity:0}.cl-ops label:has(input:checked){background:#6d3df0;border-color:#6d3df0;color:#fff;font-weight:700}.cl-ops label:has(input:focus-visible){outline:3px solid #b694ff;outline-offset:2px}
+.cl-score{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}.cl-score strong{font-size:2.6rem;line-height:1;color:#4f24c7}
+.cl-bar{position:relative;height:10px;border-radius:99px;background:#efe8ff;margin:16px 0 8px;overflow:hidden}.cl-bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:#6d3df0}
+.cl-check{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:0 0 14px;cursor:pointer}.cl-check input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:#6d3df0}
+@media(max-width:900px){.cl-cols{grid-template-columns:1fr}}
+@media(max-width:720px){.cl-ops{grid-template-columns:1fr 1fr}.cl-hero{padding:18px}.cl-hero .ag-actions{width:100%}.cl-hero .ag-btn{flex:1 1 auto}}

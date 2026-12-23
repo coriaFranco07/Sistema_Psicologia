@@ -1,4 +1,5 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import ValidationError
 from django.http import Http404, JsonResponse
 from django.views import View
 from django.views.generic import TemplateView
@@ -12,6 +13,7 @@ from .services import (
     get_accessible_conversation_for_user,
     get_unread_messages_count_for_user,
     mark_conversation_as_read_for_user,
+    validar_adjunto,
 )
 
 
@@ -89,3 +91,25 @@ class ChatMarkReadView(ChatParticipantRequiredMixin, View):
                 "unread_count": get_unread_messages_count_for_user(request.user),
             }
         )
+
+
+class ChatAdjuntoView(ChatParticipantRequiredMixin, View):
+    """Guarda un archivo como mensaje. El navegador avisa despues por WebSocket
+    con el id, para que lo vea la otra persona en el momento."""
+
+    def post(self, request, pk):
+        conversation, _, _, _ = get_accessible_conversation_for_user(request.user, pk)
+        if conversation is None:
+            raise Http404("No tienes acceso a esta conversacion.")
+        archivo = request.FILES.get("archivo")
+        if archivo is None:
+            return JsonResponse({"error": "Elegí un archivo para enviar."}, status=400)
+        try:
+            nombre = validar_adjunto(archivo)
+        except ValidationError as exc:
+            return JsonResponse({"error": exc.messages[0]}, status=400)
+        message = ChatMessage(
+            id_conversation=conversation, sender_user=request.user, contenido=nombre, adjunto=archivo
+        )
+        message.save()
+        return JsonResponse({"message": message.build_payload()}, status=201)

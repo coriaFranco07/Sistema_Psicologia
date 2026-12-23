@@ -1,0 +1,15 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Nota de sesión{% endblock %}
+{% block extra_styles %}:root{--page-w:900px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:historia' paciente.pk %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div><h1>Nota de sesión</h1><p>{{ paciente.nombres }}{% if turno %}, turno del {{ turno.inicio|date:"d/m/Y H:i" }}{% endif %}. La lee solo tu cuenta y va cifrada. El paciente la recibe únicamente si pide la copia de su historia.</p></div></div>
+  <form method="post" class="ag-card">{% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
+    <div class="ag-grid two">{% include "agenda/_campo.html" with field=form.fecha %}{% include "agenda/_campo.html" with field=form.modalidad %}</div>
+    {% include "agenda/_campo.html" with field=form.texto %}
+    <button class="ag-btn" type="submit">Guardar nota</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Historia clínica de {{ paciente.nombres }}{% endblock %}
+{% block extra_styles %}:root{--page-w:1180px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:inicio' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <header class="cl-hero">
+    <img src="{{ paciente.foto_url }}" alt="">
+    <div class="cl-grow">
+      <h1>{{ paciente.nombres }}</h1>
+      <p>{% if paciente.edad %}{{ paciente.edad }} años, {% endif %}DNI {{ paciente.dni }}{% if historia.alta_en %}. Alta el {{ historia.alta_en|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    <div class="ag-actions">
+      <a class="ag-btn" href="{% url 'clinica:nota_nueva' paciente.pk %}">Escribir nota</a>
+      <a class="ag-btn line" href="{% url 'clinica:historia_pdf' paciente.pk %}"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a>
+    </div>
+  </header>
+
+  {% if copia_pendiente %}
+  <div class="ag-alert">
+    {{ paciente.nombres }} pidió la copia de su historia. {% if copia_pendiente.vencida %}El plazo venció el {{ copia_pendiente.vence_en|date:"d/m H:i" }}.{% else %}Tenés tiempo hasta el {{ copia_pendiente.vence_en|date:"d/m H:i" }}.{% endif %} Descargá el PDF para revisarla antes de entregarla.
+    <form method="post" action="{% url 'clinica:copia_entregar' copia_pendiente.pk %}" style="margin-top:10px">{% csrf_token %}<button class="ag-btn small" type="submit">Entregar copia</button></form>
+  </div>
+  {% endif %}
+  {% if not vinculo %}<div class="ag-alert info">El vínculo con este paciente ya terminó. Conservás la historia porque la ley pide guardarla 10 años.</div>{% endif %}
+
+  <div class="cl-cols">
+    <div class="cl-col">
+      <section class="ag-card">
+        <div class="cl-title"><h2>Ficha clínica</h2><a class="ag-btn small light" href="{% url 'clinica:ficha' paciente.pk %}">{% if historia.secciones %}Editar ficha{% else %}Completar ficha{% endif %}</a></div>
+        {% for titulo, texto in historia.secciones %}
+        <div class="cl-sec"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>
+        {% empty %}<p class="ag-empty">Cargá el motivo de consulta, los antecedentes, la impresión diagnóstica y el plan.</p>{% endfor %}
+      </section>
+
+      <section class="ag-card">
+        <h2>Evolución</h2>
+        {% if sin_nota %}
+        <ul class="cl-rows" style="margin-bottom:22px">
+          {% for turno in sin_nota %}<li><span>Sesión del {{ turno.inicio|date:"d/m/Y H:i" }} sin nota</span><a class="ag-btn small light" href="{% url 'clinica:nota_nueva' paciente.pk %}?turno={{ turno.pk }}">Escribir nota</a></li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if notas %}
+        <ol class="cl-line">
+          {% for nota in notas %}{% with version=nota.actual %}
+          <li>
+            <header><time datetime="{{ nota.fecha|date:'c' }}">{{ nota.fecha|date:"d/m/Y H:i" }}</time><span class="ag-badge">{{ nota.get_modalidad_display }}</span>{% if version.numero > 1 %}<span class="ag-badge muted">Corregida</span>{% endif %}<a href="{% url 'clinica:nota_corregir' nota.pk %}">Corregir</a></header>
+            <div class="cl-text">{{ version.texto|linebreaks }}</div>
+          </li>
+          {% endwith %}{% endfor %}
+        </ol>
+        {% else %}<p class="ag-empty">Todavía no hay notas. Escribí la primera después de la sesión.</p>{% endif %}
+      </section>
+    </div>
+
+    <aside class="cl-col cl-side">
+      <section class="ag-card">
+        <h2>Consentimiento informado</h2>
+        {% if consentimiento %}
+        <p class="cl-text"><span class="ag-badge ok">Aceptado</span> el {{ consentimiento.aceptado_en|date:"d/m/Y" }} por {{ consentimiento.firmante_nombre }}{% if consentimiento.responsable_relacion %} ({{ consentimiento.responsable_relacion }}){% endif %}.</p>
+        <a class="ag-btn small light" style="margin-top:12px" href="{% url 'clinica:consentimiento_pdf' consentimiento.pk %}">Descargar PDF</a>
+        {% else %}<p class="cl-text"><span class="ag-badge warn">Pendiente</span> El paciente lo acepta desde Mi salud, con su cuenta.</p>{% endif %}
+      </section>
+
+      <section class="ag-card">
+        <h2>Cuestionarios</h2>
+        {% if evaluaciones %}<ul class="cl-rows" style="margin-bottom:16px">
+          {% for e in evaluaciones %}<li>
+            {% if e.completada_en %}<span><strong>{{ e.cuestionario.nombre }}: {{ e.puntaje }}</strong> <span class="cl-small">{{ e.interpretacion }}, {{ e.completada_en|date:"d/m/Y" }}</span>{% if e.alerta %} <span class="ag-badge bad">Revisar</span>{% endif %}</span><a href="{% url 'clinica:evaluacion_detalle' e.pk %}" style="font-weight:700;color:#4f24c7">Ver</a>
+            {% else %}<span><strong>{{ e.cuestionario.nombre }}</strong> <span class="cl-small">pedido el {{ e.pedida_en|date:"d/m/Y" }}, sin responder</span></span>{% endif %}
+          </li>{% endfor %}
+        </ul>{% endif %}
+        {% if vinculo %}<form method="post" class="stack" action="{% url 'clinica:evaluacion_pedir' paciente.pk %}">{% csrf_token %}
+          <label for="{{ evaluacion_form.tipo.id_for_label }}">Pedirle que complete</label>{{ evaluacion_form.tipo }}
+          <button class="ag-btn small light" type="submit">Enviar cuestionario</button>
+        </form>{% endif %}
+      </section>
+
+      <section class="ag-card">
+        <h2>En caso de emergencia</h2>
+        {% if paciente.emergencia_nombre %}<dl class="cl-dl">
+          <div><dt>{{ paciente.emergencia_relacion|default:"Contacto"|capfirst }}</dt><dd>{{ paciente.emergencia_nombre }}</dd></div>
+          <div><dt>Teléfono</dt><dd><a href="tel:{{ paciente.emergencia_telefono }}">{{ paciente.emergencia_telefono }}</a></dd></div>
+        </dl>{% else %}<p class="cl-text">Falta cargar un contacto.</p>{% endif %}
+        {% if paciente.es_menor or paciente.responsable_nombre %}<dl class="cl-dl" style="margin-top:12px">
+          <div><dt>Adulto responsable</dt><dd>{% if paciente.responsable_nombre %}{{ paciente.responsable_nombre }} ({{ paciente.responsable_relacion }}), <a href="tel:{{ paciente.responsable_telefono }}">{{ paciente.responsable_telefono }}</a>{% else %}Falta cargarlo{% endif %}</dd></div>
+        </dl>{% endif %}
+        {% if vinculo %}<a class="ag-btn small light" style="margin-top:14px" href="{% url 'usuario:paciente_contacto_update' paciente.pk %}">{% if paciente.contacto_incompleto %}Cargar contactos{% else %}Editar contactos{% endif %}</a>{% endif %}
+      </section>
+
+      <section class="ag-card">
+        <h2>Tratamiento</h2>
+        <form method="post" class="stack" action="{% url 'clinica:alta' paciente.pk %}">{% csrf_token %}
+          <button class="ag-btn small light" type="submit">{% if historia.alta_en %}Reabrir tratamiento{% else %}Dar el alta{% endif %}</button>
+        </form>
+        {% if vinculo %}<p class="cl-small"><a href="{% url 'agenda:constancia' vinculo.pk %}">Constancia de sesiones en PDF</a></p>{% endif %}
+        <p class="cl-small"><a href="{% url 'clinica:accesos' paciente.pk %}">Ver quién entró a esta historia</a></p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

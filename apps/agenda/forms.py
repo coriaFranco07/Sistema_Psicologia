@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from apps.usuario.models import Psicologo, PsicologoPaciente
 
-from .models import MODALIDAD_CHOICES, ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import MODALIDAD_CHOICES, BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
 
 
 class ValorSesionForm(forms.ModelForm):
@@ -38,6 +38,69 @@ class ReglasAgendaForm(forms.ModelForm):
             name: forms.NumberInput(attrs={"class": "app-input", "min": "0"})
             for name in fields
         }
+
+
+class LinkVideollamadaForm(forms.ModelForm):
+    link_videollamada = forms.URLField(
+        max_length=300,
+        required=False,
+        assume_scheme="https",
+        label=ConfiguracionAgenda._meta.get_field("link_videollamada").verbose_name,
+        help_text=ConfiguracionAgenda._meta.get_field("link_videollamada").help_text,
+        widget=forms.URLInput(attrs={"placeholder": "https://meet.google.com/abc-defg-hij"}),
+    )
+
+    class Meta:
+        model = ConfiguracionAgenda
+        fields = ["link_videollamada"]
+
+
+class BloqueoForm(forms.Form):
+    """Dias completos o, si se cargan las horas, un rato de un solo dia."""
+
+    fecha_desde = forms.DateField(label="Desde el día", widget=forms.DateInput(attrs={"type": "date"}))
+    fecha_hasta = forms.DateField(
+        label="Hasta el día", required=False, widget=forms.DateInput(attrs={"type": "date"}), help_text="Incluido."
+    )
+    hora_desde = forms.TimeField(label="Desde la hora", required=False, widget=forms.TimeInput(attrs={"type": "time"}))
+    hora_hasta = forms.TimeField(label="Hasta la hora", required=False, widget=forms.TimeInput(attrs={"type": "time"}))
+    motivo = forms.CharField(
+        label="Motivo", required=False, max_length=80, widget=forms.TextInput(attrs={"placeholder": "Ej: vacaciones"}),
+        help_text="Lo ves solo vos.",
+    )
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get("fecha_desde"), datos.get("fecha_hasta") or datos.get("fecha_desde")
+        h_desde, h_hasta = datos.get("hora_desde"), datos.get("hora_hasta")
+        if not desde or "fecha_hasta" in self.errors:
+            return datos
+        if hasta < desde:
+            self.add_error("fecha_hasta", "Tiene que ser igual o posterior al primer día.")
+        elif hasta < timezone.localdate():
+            self.add_error("fecha_desde", "Esas fechas ya pasaron.")
+        if bool(h_desde) != bool(h_hasta):
+            self.add_error("hora_hasta", "Cargá las dos horas o dejá las dos vacías.")
+        elif h_desde and desde != hasta:
+            self.add_error("fecha_hasta", "Con horas, el bloqueo es de un solo día.")
+        elif h_desde and h_hasta <= h_desde:
+            self.add_error("hora_hasta", "Tiene que ser posterior a la hora de inicio.")
+        datos["fecha_hasta"] = hasta
+        return datos
+
+    def save(self, psicologo):
+        datos, tz = self.cleaned_data, timezone.get_current_timezone()
+        desde = datetime.combine(datos["fecha_desde"], datos["hora_desde"] or time.min)
+        if datos["hora_hasta"]:
+            hasta = datetime.combine(datos["fecha_hasta"], datos["hora_hasta"])
+        else:
+            hasta = datetime.combine(datos["fecha_hasta"] + timedelta(days=1), time.min)
+        return BloqueoAgenda.objects.create(
+            psicologo=psicologo,
+            desde=timezone.make_aware(desde, tz),
+            hasta=timezone.make_aware(hasta, tz),
+            motivo=datos["motivo"],
+        )
 
 
 class CobroForm(forms.ModelForm):
@@ -100,7 +163,15 @@ class FranjaHorariaForm(forms.ModelForm):
         return franja
 
 
-class TurnoPsicologoForm(forms.Form):
+class _FechaHoraMixin:
+    def get_inicio(self):
+        return timezone.make_aware(
+            datetime.combine(self.cleaned_data["fecha"], self.cleaned_data["hora"]),
+            timezone.get_current_timezone(),
+        )
+
+
+class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
     vinculo = forms.ModelChoiceField(
         queryset=PsicologoPaciente.objects.none(),
         label="Paciente",
@@ -110,6 +181,21 @@ class TurnoPsicologoForm(forms.Form):
     hora = forms.TimeField(label="Hora", widget=forms.TimeInput(attrs={"class": "app-input", "type": "time"}))
     modalidad = forms.ChoiceField(
         choices=MODALIDAD_CHOICES, label="Modalidad", widget=forms.Select(attrs={"class": "app-select"})
+    )
+
+    repetir = forms.ChoiceField(
+        choices=(("", "No, es un solo turno"), ("1", "Todas las semanas"), ("2", "Cada dos semanas")),
+        label="¿Se repite?",
+        required=False,
+        widget=forms.Select(attrs={"class": "app-select"}),
+    )
+    cantidad = forms.IntegerField(
+        label="Cantidad de turnos",
+        required=False,
+        min_value=2,
+        max_value=52,
+        widget=forms.NumberInput(attrs={"class": "app-input", "placeholder": "12"}),
+        help_text="Solo si se repite. Las fechas ocupadas o bloqueadas se saltean.",
     )
 
     def __init__(self, *args, psicologo=None, **kwargs):
@@ -125,11 +211,18 @@ class TurnoPsicologoForm(forms.Form):
         )
         self.fields["vinculo"].label_from_instance = lambda vinculo: vinculo.id_paciente.nombres
 
-    def get_inicio(self):
-        return timezone.make_aware(
-            datetime.combine(self.cleaned_data["fecha"], self.cleaned_data["hora"]),
-            timezone.get_current_timezone(),
-        )
+
+class TurnoEditarForm(_FechaHoraMixin, forms.Form):
+    fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    hora = forms.TimeField(label="Hora", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
+    modalidad = forms.ChoiceField(choices=MODALIDAD_CHOICES, label="Modalidad")
+    link_videollamada = forms.URLField(
+        max_length=300,
+        required=False,
+        assume_scheme="https",
+        label="Link de videollamada para este turno",
+        help_text="Solo si es distinto al de tu sala.",
+    )
 
 
 class PagoExternoForm(forms.Form):

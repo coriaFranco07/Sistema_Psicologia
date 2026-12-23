@@ -1,6 +1,4 @@
 import html
-import textwrap
-import unicodedata
 
 from django.http import HttpResponse
 from django.utils.encoding import force_str
@@ -20,16 +18,6 @@ def _normalize_export_value(value):
     if value is None:
         return ""
     return force_str(value).strip()
-
-
-def _normalize_pdf_text(value):
-    text = _normalize_export_value(value)
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
-    return text.replace("\r", " ").replace("\n", " ")
-
-
-def _escape_pdf_text(value):
-    return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def build_excel_table_response(filename, headers, rows):
@@ -60,90 +48,17 @@ def build_excel_table_response(filename, headers, rows):
 
 
 def build_simple_pdf_response(filename, title, headers, rows):
-    lines = [_normalize_pdf_text(title), ""]
-    lines.extend(textwrap.wrap(" | ".join(headers), width=96) or [""])
-    lines.append("-" * 96)
+    """Listado en PDF, con el logo y los colores del sistema."""
+    from .pdf import Documento
 
-    for row in rows:
-        row_text = " | ".join(_normalize_pdf_text(value) for value in row)
-        lines.extend(textwrap.wrap(row_text, width=96) or [""])
-
-    max_lines_per_page = 46
-    pages = [
-        lines[index:index + max_lines_per_page]
-        for index in range(0, len(lines), max_lines_per_page)
-    ] or [[]]
-
-    page_objects = []
-    content_objects = []
-    page_contents = []
-
-    for page_lines in pages:
-        stream_lines = ["BT", "/F1 10 Tf", "14 TL", "48 794 Td"]
-        for line in page_lines:
-            stream_lines.append(f"({_escape_pdf_text(line)}) Tj")
-            stream_lines.append("T*")
-        stream_lines.append("ET")
-        stream = "\n".join(stream_lines)
-        page_contents.append(stream)
-
-    total_pages = len(pages)
-    font_object_number = 3 + total_pages * 2
-
-    objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        None,
-    ]
-
-    kids = []
-    for index, stream in enumerate(page_contents):
-        page_object_number = 3 + index * 2
-        content_object_number = 4 + index * 2
-        kids.append(f"{page_object_number} 0 R")
-        page_objects.append(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
-            f"/Resources << /Font << /F1 {font_object_number} 0 R >> >> "
-            f"/Contents {content_object_number} 0 R >>"
-        )
-        content_objects.append(
-            f"<< /Length {len(stream.encode('latin-1', errors='ignore'))} >>\nstream\n"
-            f"{stream}\nendstream"
-        )
-
-    objects[1] = f"<< /Type /Pages /Count {total_pages} /Kids [{' '.join(kids)}] >>"
-
-    for page_object, content_object in zip(page_objects, content_objects):
-        objects.append(page_object)
-        objects.append(content_object)
-
-    objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
-
-    pdf_parts = ["%PDF-1.4\n"]
-    offsets = [0]
-
-    for index, obj in enumerate(objects, start=1):
-        offsets.append(sum(len(part.encode("latin-1")) for part in pdf_parts))
-        pdf_parts.append(f"{index} 0 obj\n{obj}\nendobj\n")
-
-    xref_offset = sum(len(part.encode("latin-1")) for part in pdf_parts)
-    pdf_parts.append(f"xref\n0 {len(objects) + 1}\n")
-    pdf_parts.append("0000000000 65535 f \n")
-
-    for offset in offsets[1:]:
-        pdf_parts.append(f"{offset:010d} 00000 n \n")
-
-    pdf_parts.append(
-        "trailer\n"
-        f"<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_offset}\n%%EOF"
+    rows = [list(row) for row in rows]
+    doc = Documento(
+        title,
+        subtitulo=f"{len(rows)} registro{'' if len(rows) == 1 else 's'}",
+        apaisado=len(headers) > 5,
     )
-
-    response = HttpResponse(
-        "".join(pdf_parts).encode("latin-1", errors="ignore"),
-        content_type="application/pdf",
-    )
-    response["Content-Disposition"] = f'attachment; filename="{filename}.pdf"'
-    return response
+    doc.tabla(headers, [[_normalize_export_value(value) for value in row] for row in rows])
+    return doc.respuesta(filename)
 
 
 class TableListSupportMixin:

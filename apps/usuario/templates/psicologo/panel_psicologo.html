@@ -177,9 +177,10 @@
 .psy-summary strong{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.4rem;line-height:1}
 .psy-summary span{color:rgba(255,255,255,.8);font-size:.88rem;font-weight:600;line-height:1.35}
 
+.psy-avisos{display:grid;gap:10px}.psy-avisos p{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin:0;padding:14px 18px;border-radius:16px;background:#fff;border:1px solid #ddd0ff;color:#3b3358}.psy-avisos .urgente{background:#fff1f2;border-color:#fecdd3;color:#9f1239}.psy-avisos a{color:inherit;font-weight:800}
 .quick-grid{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:16px;
 }
 
@@ -373,6 +374,14 @@
     </div>
   </section>
 
+  {% if evaluaciones_alerta or not panel_profile.matricula_nro or copias_pendientes %}
+  <section class="psy-avisos" aria-label="Avisos">
+    {% for e in evaluaciones_alerta %}<p class="urgente"><span><strong>{{ e.paciente.nombres }}</strong> respondió un cuestionario que conviene revisar hoy.</span><a href="{% url 'clinica:evaluacion_detalle' e.pk %}">Ver respuestas</a></p>{% endfor %}
+    {% for copia in copias_pendientes %}<p><span><strong>{{ copia.historia.paciente.nombres }}</strong> pidió la copia de su historia clínica. {% if copia.vencida %}El plazo ya venció.{% else %}Entregala antes del {{ copia.vence_en|date:"d/m H:i" }}.{% endif %}</span><a href="{% url 'clinica:historia' copia.historia.paciente_id %}">Revisar</a></p>{% endfor %}
+    {% if not panel_profile.matricula_nro %}<p><span>Falta tu número de matrícula. Los pacientes lo ven en tu perfil y sale en tus documentos.</span><a href="{% url 'usuario:psicologo_update' panel_profile.pk %}">Cargar matrícula</a></p>{% endif %}
+  </section>
+  {% endif %}
+
   <section class="quick-grid" aria-label="Accesos rapidos">
     <a class="quick-card" href="{% url 'agenda:agenda' %}">
       <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
@@ -383,6 +392,11 @@
       <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
       <strong>Horarios</strong>
       <small>Definir los días y las horas en que atendés.</small>
+    </a>
+    <a class="quick-card" href="{% url 'clinica:inicio' %}">
+      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>
+      <strong>Historias clínicas</strong>
+      <small>Escribir notas de sesión y descargar la historia en PDF.</small>
     </a>
     <a class="quick-card" href="{% url 'agenda:cobros' %}">
       <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>

@@ -439,10 +439,9 @@
 
       <div>
         <h3>Legal</h3>
-        <a href="#">Terminos y condiciones</a>
-        <a href="#">Politica de privacidad</a>
-        <a href="#">Politica de cookies</a>
-        <a href="#">Preguntas frecuentes</a>
+        <a href="{% url 'terminos' %}">Términos y condiciones</a>
+        <a href="{% url 'privacidad' %}">Política de privacidad</a>
+        <a href="{% url 'privacidad' %}#cookies">Política de cookies</a>
       </div>
 
       <div>
@@ -456,7 +455,7 @@
           
           <div>
             <strong>Sitio seguro</strong>
-            <p>Tus datos estan protegidos con cifrado de nivel banco.</p>
+            <p>Las historias clínicas se guardan cifradas.</p>
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@
 .psy-hero-content{padding:40px 48px;display:flex;flex-direction:column;justify-content:center}
 .psy-title{margin:0;color:var(--ink);font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-size:clamp(2.2rem,3.6vw,3.3rem);line-height:1.02;letter-spacing:-.03em}
 .psy-role{display:block;margin-top:16px;color:var(--brand);font-size:1.16rem;font-weight:900}
+.psy-license{margin:0 0 10px;font-weight:700;color:#4a2d6b}.psy-license-ok{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:.8rem;font-weight:800}
 .psy-subtitle{margin:10px 0 0;max-width:760px;color:var(--ink-soft);font-size:1.04rem;font-weight:750;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
 .psy-meta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:20px;color:var(--ink-soft);font-size:.9rem;font-weight:750}
 .psy-meta-item{display:inline-flex;align-items:center;gap:8px}
@@ -59,6 +60,7 @@
       <h1 class="psy-title">Lic. {{ psicologo.nombres }}</h1>
       <span class="psy-role">Psicólogo</span>
       <p class="psy-subtitle">Especialista en {{ ramas_activas_texto|lower }}</p>
+      {% if psicologo.matricula_nro %}<p class="psy-license">{{ psicologo.matricula_texto }}{% if psicologo.matricula_verificada_en %} <span class="psy-license-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificada</span>{% endif %}</p>{% endif %}
       <div class="psy-meta">
         <span class="psy-meta-item">{% if psicologo.oficinas_activas %}Online y presencial{% else %}Online{% endif %}</span>
         <span>
@@ -67,7 +69,7 @@
           {% elif datos_personales and datos_personales.id_provincia and datos_personales.id_localidad %}
             {{ datos_personales.id_provincia }}, {{ datos_personales.id_localidad }}
           {% else %}
-            Perfil verificado
+            Atención online
           {% endif %}
         </span>
       </div>

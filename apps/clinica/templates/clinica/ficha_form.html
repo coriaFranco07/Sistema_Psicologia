@@ -1,0 +1,17 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Ficha clínica{% endblock %}
+{% block extra_styles %}:root{--page-w:900px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:historia' paciente.pk %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div><h1>Ficha clínica</h1><p>{{ paciente.nombres }}. Completá lo que tengas: podés volver cuando quieras.</p></div></div>
+  <form method="post" class="ag-card">{% csrf_token %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">Guardar ficha</button>
+  </form>
+  {% if versiones %}<section class="ag-card"><h2>Versiones anteriores</h2>
+    {% for v in versiones %}<details class="cl-old"><summary>Versión {{ v.numero }}, {{ v.creado_en|date:"d/m/Y H:i" }}, {{ v.autor_nombre }}</summary>
+      {% for titulo, texto in v.secciones %}<div class="cl-sec" style="margin-top:12px"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>{% empty %}<p class="cl-text">Ficha vacía.</p>{% endfor %}</details>{% endfor %}
+  </section>{% endif %}
+</div>
+{% endblock %}

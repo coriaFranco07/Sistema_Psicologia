@@ -1434,6 +1434,11 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mis pacientes</span></span>
                 </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'clinica:inicio' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Historias clínicas</span></span>
+                    {% if total_pendientes_clinica %}<span class="admin-nav-badge">{{ total_pendientes_clinica }}</span>{% endif %}
+                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_invitaciones' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Invitar paciente</span></span>
@@ -1493,6 +1498,11 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mensajes</span></span>
                     {% if total_chat_no_leidos %}<span class="admin-nav-badge">{{ total_chat_no_leidos }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'clinica:mi_salud' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mi salud</span></span>
+                    {% if total_pendientes_clinica %}<span class="admin-nav-badge">{{ total_pendientes_clinica }}</span>{% endif %}
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mi_perfil' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>

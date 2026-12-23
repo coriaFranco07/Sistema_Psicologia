@@ -162,6 +162,18 @@ def persist_message(conversation_id, user_id, content):
     return message.build_payload()
 
 
+@sync_to_async
+def get_own_attachment_payload(conversation_id, user_id, message_id):
+    """El archivo ya se guardo por HTTP: solo se reenvia si es de quien avisa."""
+    message = (
+        ChatMessage.objects.select_related("id_conversation__id_psicologo", "id_conversation__id_paciente", "sender_user")
+        .filter(pk=message_id, id_conversation=conversation_id, sender_user=user_id)
+        .exclude(adjunto="")
+        .first()
+    )
+    return message.build_payload() if message else None
+
+
 class ChatSocketConnection:
     # Conexion individual de un participante dentro de una conversacion.
     def __init__(self, scope, receive, send):
@@ -201,6 +213,17 @@ class ChatSocketConnection:
             )
             return
 
+        if not isinstance(payload, dict):
+            payload = {}
+
+        if isinstance(payload.get("adjunto"), int):
+            message_payload = await get_own_attachment_payload(self.conversation.pk, self.user.pk, payload["adjunto"])
+            if message_payload is None:
+                await self.send_json({"type": "chat.error", "message": "No se encontro el archivo enviado."})
+                return
+            await self.deliver(message_payload)
+            return
+
         content = str(payload.get("message", "") or "").strip()
         if not content:
             await self.send_json(
@@ -219,6 +242,9 @@ class ChatSocketConnection:
             self.user.pk,
             content,
         )
+        await self.deliver(message_payload)
+
+    async def deliver(self, message_payload):
         # Se reenvia a todos los sockets conectados a esta misma conversacion.
         await registry.broadcast(self.conversation.pk, message_payload)
 

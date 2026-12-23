@@ -27,5 +27,32 @@
     </div>
     <button class="ag-btn" type="submit">Guardar reglas</button>
   </form>
+
+  <form method="post" class="ag-card">
+    {% csrf_token %}<input type="hidden" name="accion" value="link">
+    <h2>Videollamada</h2>
+    {% for field in link_form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">Guardar link</button>
+  </form>
+
+  <section class="ag-card">
+    <h2>Ver tus turnos en Google Calendar o en el celular</h2>
+    <p class="ag-lead">Copiá este link y agregalo en Google Calendar, en "Otros calendarios", "Desde URL". Se actualiza solo y muestra nada más que las iniciales del paciente. Google puede tardar varias horas en mostrar un cambio.</p>
+    {% if calendario_url %}
+      <div class="ag-copy"><input id="ics" type="text" readonly value="{{ calendario_url }}" aria-label="Link de tu calendario"><button class="ag-btn small light" type="button" id="copiar">Copiar</button></div>
+      <p class="ag-lead">Quien tenga el link puede ver tus horarios: no lo compartas.</p>
+    {% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="calendario">
+      <button class="ag-btn light" type="submit"{% if calendario_url %} onclick="return confirm('El link actual va a dejar de funcionar. ¿Crear uno nuevo?')"{% endif %}>{% if calendario_url %}Crear un link nuevo{% else %}Crear link{% endif %}</button>
+    </form>
+  </section>
 </div>
+{% if calendario_url %}<script>
+  document.getElementById("copiar").addEventListener("click", function () {
+    var campo = document.getElementById("ics"), boton = this;
+    campo.select();
+    navigator.clipboard ? navigator.clipboard.writeText(campo.value) : document.execCommand("copy");
+    boton.textContent = "Copiado";
+  });
+</script>{% endif %}
 {% endblock %}

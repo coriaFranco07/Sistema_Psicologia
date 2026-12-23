@@ -1,0 +1,26 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Contactos de emergencia{% endblock %}
+{% block extra_styles %}:root{--page-w:820px}{% include "agenda/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'usuario:paciente_detail' paciente.pk %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Contactos de emergencia</h1>
+    <p>A quién llamar si hace falta. Solo lo ven {{ paciente.nombres }}, sus psicólogos y la administración.</p>
+  </div></div>
+  <form method="post" class="ag-page" style="width:100%">
+    {% csrf_token %}
+    <section class="ag-card">
+      <h2>Contacto de emergencia</h2>
+      <div class="ag-grid two">{% for field in form.campos_emergencia %}{% include "agenda/_campo.html" %}{% endfor %}</div>
+    </section>
+    <section class="ag-card">
+      <h2>Adulto responsable</h2>
+      <p class="ag-lead">{% if paciente.es_menor %}{{ paciente.nombres }} es menor de edad: estos datos son obligatorios.{% else %}Solo si corresponde: menores de edad o personas con apoyo legal.{% endif %}</p>
+      <div class="ag-grid two">{% for field in form.campos_responsable %}{% include "agenda/_campo.html" %}{% endfor %}</div>
+    </section>
+    <div class="ag-actions"><button class="ag-btn" type="submit">Guardar contactos</button></div>
+  </form>
+</div>
+{% endblock %}

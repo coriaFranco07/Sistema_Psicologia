@@ -1,0 +1,18 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Corregir nota{% endblock %}
+{% block extra_styles %}:root{--page-w:900px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:historia' paciente.pk %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div><h1>Corregir nota</h1><p>{{ paciente.nombres }}, sesión del {{ nota.fecha|date:"d/m/Y H:i" }}. La versión anterior no se borra.</p></div></div>
+  <form method="post" class="ag-card">{% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">Guardar corrección</button>
+  </form>
+  <section class="ag-card"><h2>Todas las versiones</h2>
+    {% for v in versiones %}<details class="cl-old"><summary>Versión {{ v.numero }}, {{ v.creado_en|date:"d/m/Y H:i" }}, {{ v.autor_nombre }}</summary>
+      {% if v.motivo_cambio %}<p class="cl-small">Motivo: {{ v.motivo_cambio }}</p>{% endif %}<div class="cl-text">{{ v.texto|linebreaks }}</div></details>{% endfor %}
+  </section>
+</div>
+{% endblock %}

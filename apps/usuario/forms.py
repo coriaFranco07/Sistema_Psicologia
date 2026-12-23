@@ -39,6 +39,15 @@ from .models import (
 )
 
 
+# Al cambiar los textos legales, subir esta version: queda guardada en cada registro nuevo.
+TERMINOS_VERSION = "2026-12"
+
+MATRICULA_FIELDS = ["matricula_nro", "matricula_provincia"]
+MATRICULA_WIDGETS = {
+    "matricula_nro": forms.TextInput(attrs={"class": "app-input", "placeholder": "Ej: 1234", "autocomplete": "off"}),
+    "matricula_provincia": forms.Select(attrs={"class": "app-select"}),
+}
+
 USUARIO_BASE_FIELDS = ["nombres", "email", "dni", "cuil", "fch_nacimiento", "foto", "sobre_mi"]
 
 
@@ -246,7 +255,33 @@ class UsuarioBaseForm(forms.ModelForm):
         return user
 
 
-class PsicologoForm(UsuarioBaseForm):
+class AceptaTerminosMixin(forms.Form):
+    """Registro publico: exige aceptar los terminos y guarda version y fecha."""
+
+    acepta_terminos = forms.BooleanField(
+        label="Términos y privacidad",
+        error_messages={"required": "Para registrarte tenés que aceptar los términos y la política de privacidad."},
+    )
+
+    def registrar_aceptacion(self, solicitud):
+        solicitud.terminos_version = TERMINOS_VERSION
+        solicitud.terminos_aceptados_en = timezone.now()
+
+
+class MatriculaFormMixin:
+    def preparar_matricula(self, *, requerida):
+        self.fields["matricula_provincia"].queryset = Provincia.objects.filter(flg_activo=True).order_by("dsc_provincia")
+        for nombre in MATRICULA_FIELDS:
+            self.fields[nombre].required = requerida
+
+    def clean_matricula_nro(self):
+        numero = " ".join((self.cleaned_data.get("matricula_nro") or "").split())
+        if numero and not re.search(r"\d", numero):
+            raise ValidationError("Revisá el número de matrícula: tiene que incluir números.")
+        return numero
+
+
+class PsicologoForm(MatriculaFormMixin, UsuarioBaseForm):
     ramas = forms.ModelMultipleChoiceField(
         queryset=Rama.objects.none(),
         label="Ramas",
@@ -256,7 +291,7 @@ class PsicologoForm(UsuarioBaseForm):
 
     class Meta(UsuarioBaseForm.Meta):
         model = Psicologo
-        fields = USUARIO_BASE_FIELDS + ["titulo"]
+        fields = USUARIO_BASE_FIELDS + ["titulo"] + MATRICULA_FIELDS
         widgets = {
             "sobre_mi": forms.Textarea(
                 attrs={
@@ -266,6 +301,7 @@ class PsicologoForm(UsuarioBaseForm):
                 }
             ),
             **UsuarioBaseForm.Meta.widgets,
+            **MATRICULA_WIDGETS,
             "titulo": forms.ClearableFileInput(
                 attrs={"class": "app-input", "accept": "application/pdf,.pdf"}
             ),
@@ -278,6 +314,7 @@ class PsicologoForm(UsuarioBaseForm):
             self.fields["ramas"].initial = [
                 rama.id_rama_id for rama in self.instance.get_ramas_activas()
             ]
+        self.preparar_matricula(requerida=False)
         self.fields["titulo"].label = "Titulo"
         self.fields["titulo"].help_text = (
             "Adjunta el titulo profesional en formato PDF."
@@ -328,6 +365,9 @@ class PsicologoForm(UsuarioBaseForm):
 
     def save(self, commit=True):
         psicologo = super().save(commit=False)
+        if set(MATRICULA_FIELDS) & set(self.changed_data):
+            # Una matricula nueva hay que volver a verificarla.
+            psicologo.matricula_verificada_en = None
         if commit:
             psicologo.save()
             self.sync_ramas(psicologo)
@@ -335,7 +375,7 @@ class PsicologoForm(UsuarioBaseForm):
         return psicologo
 
         
-class PsicologoPendienteForm(UsuarioBaseForm):
+class PsicologoPendienteForm(MatriculaFormMixin, AceptaTerminosMixin, UsuarioBaseForm):
     ramas = forms.ModelMultipleChoiceField(
         queryset=Rama.objects.none(),
         label="Ramas",
@@ -345,9 +385,10 @@ class PsicologoPendienteForm(UsuarioBaseForm):
 
     class Meta(UsuarioBaseForm.Meta):
         model = PsicologoPendiente
-        fields = USUARIO_BASE_FIELDS + ["titulo"]
+        fields = USUARIO_BASE_FIELDS + ["titulo"] + MATRICULA_FIELDS
         widgets = {
             **UsuarioBaseForm.Meta.widgets,
+            **MATRICULA_WIDGETS,
             "titulo": forms.ClearableFileInput(
                 attrs={"class": "app-input", "accept": "application/pdf,.pdf"}
             ),
@@ -370,6 +411,7 @@ class PsicologoPendienteForm(UsuarioBaseForm):
             ]
 
         self.fields["titulo"].label = "Titulo"
+        self.preparar_matricula(requerida=True)
         self.fields["titulo"].help_text = "Adjunta el titulo profesional en formato PDF. Es obligatorio para enviar la solicitud."
         self.fields["sobre_mi"].label = "Sobre mí"
         
@@ -423,6 +465,7 @@ class PsicologoPendienteForm(UsuarioBaseForm):
         solicitud.id_estado = PsicologoPendiente.require_estado_catalogo(
             PsicologoPendiente.ESTADO_PENDIENTE
         )
+        self.registrar_aceptacion(solicitud)
         solicitud.set_ramas_pendientes(self.cleaned_data.get("ramas"))
         if commit:
             solicitud.save()
@@ -447,7 +490,7 @@ class PacienteForm(UsuarioBaseForm):
         self.fields["id_grado_estudio"].queryset = GradoEstudio.objects.filter(flg_activo=True).order_by("dsc_grado_estudio")
 
 
-class PacientePendienteForm(UsuarioBaseForm):
+class PacientePendienteForm(AceptaTerminosMixin, UsuarioBaseForm):
     class Meta(UsuarioBaseForm.Meta):
         model = PacientePendiente
         fields = USUARIO_BASE_FIELDS + ["id_ocupacion", "id_grado_estudio"]
@@ -519,6 +562,7 @@ class PacientePendienteForm(UsuarioBaseForm):
         solicitud.id_estado = PacientePendiente.require_estado_catalogo(
             PacientePendiente.ESTADO_PENDIENTE
         )
+        self.registrar_aceptacion(solicitud)
         solicitud.assign_ciclo_vida_from_birth_date()
         if commit:
             solicitud.save()
@@ -1014,3 +1058,52 @@ class VinculoCoberturaForm(forms.ModelForm):
             for campo in ("obra_social", "nro_afiliado", "plan_cobertura", "sesiones_autorizadas", "sesiones_desde"):
                 cleaned[campo] = None if campo in ("obra_social", "sesiones_autorizadas", "sesiones_desde") else ""
         return cleaned
+
+
+class PacienteContactoForm(forms.ModelForm):
+    """Contacto de emergencia y, si es menor, adulto responsable."""
+
+    EMERGENCIA = ("emergencia_nombre", "emergencia_relacion", "emergencia_telefono")
+    RESPONSABLE = ("responsable_nombre", "responsable_dni", "responsable_relacion", "responsable_telefono")
+
+    class Meta:
+        model = Paciente
+        fields = [
+            "emergencia_nombre",
+            "emergencia_relacion",
+            "emergencia_telefono",
+            "responsable_nombre",
+            "responsable_dni",
+            "responsable_relacion",
+            "responsable_telefono",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nombre in ("emergencia_telefono", "responsable_telefono"):
+            self.fields[nombre].widget.attrs.update({"inputmode": "tel", "placeholder": "Ej: 261 555 1234"})
+        for nombre in ("emergencia_nombre", "emergencia_telefono"):
+            self.fields[nombre].required = True
+        if self.instance.es_menor:
+            for nombre in self.RESPONSABLE:
+                self.fields[nombre].required = True
+
+    @property
+    def campos_emergencia(self):
+        return [self[nombre] for nombre in self.EMERGENCIA]
+
+    @property
+    def campos_responsable(self):
+        return [self[nombre] for nombre in self.RESPONSABLE]
+
+    def _clean_telefono(self, nombre):
+        telefono = (self.cleaned_data.get(nombre) or "").strip()
+        if telefono and not 6 <= len(re.sub(r"\D", "", telefono)) <= 15:
+            raise ValidationError("Revisá el teléfono: tiene que tener entre 6 y 15 números.")
+        return telefono
+
+    def clean_emergencia_telefono(self):
+        return self._clean_telefono("emergencia_telefono")
+
+    def clean_responsable_telefono(self):
+        return self._clean_telefono("responsable_telefono")

@@ -92,7 +92,7 @@
       <div>
         <h2 class="profile-name">
           {{ psicologo.nombres }}
-          <span class="profile-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+          {% if psicologo.matricula_verificada_en %}<span class="profile-check" title="Matrícula verificada"><i class="fa-solid fa-check" aria-hidden="true"></i></span>{% endif %}
         </h2>
         <div class="profile-side-list">
           <div class="profile-side-item">
@@ -164,6 +164,20 @@
             <span class="profile-icon" aria-hidden="true"><i class="fa-solid fa-briefcase"></i></span>
             <span>4. Datos profesionales</span>
           </h2>
+        </div>
+        <div style="margin-bottom:14px">
+          <span class="profile-label">Matrícula</span>
+          {% if psicologo.matricula_nro %}
+            <span class="profile-value">{{ psicologo.matricula_texto }}, {% if psicologo.matricula_verificada_en %}verificada el {{ psicologo.matricula_verificada_en|date:"d/m/Y" }}{% else %}pendiente de verificación{% endif %}</span>
+          {% else %}
+            <span class="profile-value">Sin cargar</span>
+          {% endif %}
+          {% if user.is_staff and psicologo.matricula_nro %}
+            <form method="post" action="{% url 'usuario:psicologo_verificar_matricula' psicologo.pk %}" style="margin-top:8px">
+              {% csrf_token %}
+              <button class="profile-edit-btn" type="submit" style="cursor:pointer">{% if psicologo.matricula_verificada_en %}Quitar verificación{% else %}Marcar como verificada{% endif %}</button>
+            </form>
+          {% endif %}
         </div>
         <span class="profile-label">Ramas profesionales</span>
         <div class="profile-chips">

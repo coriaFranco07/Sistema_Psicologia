@@ -386,6 +386,13 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 <span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>
             </div>
         </div>
+        {% if es_mi_psicologo %}
+            <div class="patient-hero-actions">
+                <a class="patient-action primary" href="{% url 'clinica:historia' paciente.pk %}">
+                    <i class="fa-solid fa-notes-medical" aria-hidden="true"></i><span>Historia clínica</span>
+                </a>
+            </div>
+        {% endif %}
         {% if mostrar_acciones_edicion %}
             <div class="patient-hero-actions">
                 <a class="patient-action" href="{% url 'usuario:paciente_sobre_mi_update' paciente.pk %}">
@@ -477,6 +484,24 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                         <div class="patient-field"><span class="patient-label">Telefono</span><span class="patient-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
                         <div class="patient-field wide"><span class="patient-label">Domicilio</span><span class="patient-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
                     </div>
+                </article>
+
+                <article class="patient-card">
+                    <div class="patient-card-head">
+                        <span class="patient-card-icon"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></span>
+                        <h2 class="patient-card-title">En caso de emergencia</h2>
+                    </div>
+                    <div class="patient-field-grid">
+                        <div class="patient-field wide"><span class="patient-label">Contacto</span><span class="patient-value">{% if paciente.emergencia_nombre %}{{ paciente.emergencia_nombre }}{% if paciente.emergencia_relacion %} ({{ paciente.emergencia_relacion }}){% endif %}{% else %}Sin cargar{% endif %}</span></div>
+                        <div class="patient-field"><span class="patient-label">Telefono</span><span class="patient-value">{{ paciente.emergencia_telefono|default:"Sin cargar" }}</span></div>
+                        {% if paciente.es_menor or paciente.responsable_nombre %}
+                        <div class="patient-field wide"><span class="patient-label">Adulto responsable</span><span class="patient-value">{% if paciente.responsable_nombre %}{{ paciente.responsable_nombre }}{% if paciente.responsable_relacion %} ({{ paciente.responsable_relacion }}){% endif %}{% if paciente.responsable_dni %}, DNI {{ paciente.responsable_dni }}{% endif %}{% else %}Sin cargar{% endif %}</span></div>
+                        <div class="patient-field"><span class="patient-label">Telefono del responsable</span><span class="patient-value">{{ paciente.responsable_telefono|default:"Sin cargar" }}</span></div>
+                        {% endif %}
+                    </div>
+                    <a class="patient-action" style="margin-top:14px" href="{% url 'usuario:paciente_contacto_update' paciente.pk %}">
+                        <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><span>Editar contactos</span>
+                    </a>
                 </article>
 
                 <article class="patient-card">

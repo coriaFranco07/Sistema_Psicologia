@@ -376,6 +376,10 @@ main.detail-main {
                     <h2>Datos profesionales</h2>
                     <div class="info-list">
                         <div class="info-item">
+                            <span class="info-label">Matrícula (verificala en el padrón del colegio antes de aprobar)</span>
+                            <span class="info-value">{{ solicitud.matricula_texto|default:"No la informó" }}</span>
+                        </div>
+                        <div class="info-item">
                             <span class="info-label">Ramas</span>
                             <span class="info-value">{{ solicitud.ramas_descripcion }}</span>
                         </div>

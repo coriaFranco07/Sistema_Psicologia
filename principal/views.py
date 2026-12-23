@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.agenda.models import Turno
+from apps.clinica.models import Evaluacion, SolicitudCopia
 from apps.usuario.models import (
     Paciente,
     Psicologo,
@@ -137,6 +138,16 @@ class PanelPsicologoView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         context["proximos_turnos"] = list(proximos_turnos[:4])
         context["total_turnos_semana"] = turnos_semana.count()
         context["total_consultorios"] = consultorios.count()
+        context["evaluaciones_alerta"] = [
+            evaluacion
+            for evaluacion in Evaluacion.objects.select_related("paciente").filter(
+                psicologo=psicologo, completada_en__isnull=False, vista_en__isnull=True
+            )
+            if evaluacion.alerta
+        ]
+        context["copias_pendientes"] = SolicitudCopia.objects.select_related("historia__paciente").filter(
+            historia__psicologo=psicologo, entregada_en__isnull=True
+        )
         return context
 
 

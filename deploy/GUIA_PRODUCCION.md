@@ -59,6 +59,7 @@ Valores mínimos:
 | `MEDIA_X_ACCEL_PREFIX` | `/protected-media/` |
 | `CORREO_OFICIAL` / `PASSWORD_CORREO` | la cuenta de envío |
 | `AGENDA_ENCRYPTION_KEY` | generarla una vez y **no cambiarla nunca** (si cambia, los psicólogos tienen que volver a conectar Mercado Pago) |
+| `CLINICA_ENCRYPTION_KEY` | cifra las historias clínicas y es **obligatoria**. Generarla una vez y guardar una copia fuera del servidor: si se pierde, las historias no se pueden recuperar |
 | `MP_CLIENT_ID` / `MP_CLIENT_SECRET` / `MP_WEBHOOK_SECRET` | los de la aplicación de Mercado Pago |
 
 ## 5. Preparar la aplicación

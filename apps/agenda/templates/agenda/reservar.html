@@ -8,10 +8,11 @@
 <div class="ag-page">
   <div class="ag-head">
     <div>
-      <h1>Reservar turno con {{ psicologo.nombres }}</h1>
+      <h1>{% if reprogramar %}Cambiar tu turno con {{ psicologo.nombres }}{% else %}Reservar turno con {{ psicologo.nombres }}{% endif %}</h1>
       <p>
+        {% if reprogramar %}Hoy lo tenés el {{ reprogramar.inicio|date:"l d/m" }} a las {{ reprogramar.inicio|date:"H:i" }}. Elegí el nuevo horario{% if reprogramar.esta_pagado %}: tu pago se mantiene{% endif %}.{% else %}
         Sesión de {{ config.duracion_minutos }} minutos{% if precio %} · ${{ precio|floatformat:0 }}{% if vinculo.es_obra_social %} de coseguro{% endif %}{% endif %}.
-        {% if monto_online %}Para confirmar el turno se paga {% if config.modo_cobro == "SENA" %}una seña de{% else %}la sesión,{% endif %} ${{ monto_online|floatformat:0 }} por Mercado Pago.{% endif %}
+        {% if monto_online %}Para confirmar el turno se paga {% if config.modo_cobro == "SENA" %}una seña de{% else %}la sesión,{% endif %} ${{ monto_online|floatformat:0 }} por Mercado Pago.{% endif %}{% endif %}
       </p>
     </div>
   </div>
@@ -25,7 +26,7 @@
       <p class="ag-day">{{ fecha|date:"l d \d\e F" }}</p>
       <div class="ag-slots" style="margin-bottom:16px">
         {% for inicio, modalidad in slots %}
-          <form class="ag-inline" method="post" onsubmit="return confirm('¿Reservar el {{ inicio|date:"l d/m" }} a las {{ inicio|date:"H:i" }}?');">
+          <form class="ag-inline" method="post" onsubmit="return confirm('¿{% if reprogramar %}Cambiar el turno al{% else %}Reservar el{% endif %} {{ inicio|date:"l d/m" }} a las {{ inicio|date:"H:i" }}?');">
             {% csrf_token %}
             <input type="hidden" name="inicio" value="{{ inicio.isoformat }}">
             <button class="ag-slot" type="submit">{{ inicio|date:"H:i" }} <small>{% if modalidad == "PRESENCIAL" %}presencial{% else %}virtual{% endif %}</small></button>

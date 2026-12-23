@@ -20,11 +20,15 @@
 .ag-alert.info{background:#eff6ff;color:#1e40af}
 .ag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}.ag-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-lead{color:#475569;margin:0 0 14px;line-height:1.55}
 .ag-field{display:grid;gap:6px;margin-bottom:14px;align-content:start}.ag-field label{font-weight:800}.ag-field small{color:#64748b}
+.ag-field input:not([type=checkbox]):not([type=radio]):not([type=file]),.ag-field select,.ag-field textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}.ag-field textarea{min-height:110px;resize:vertical;line-height:1.55}.ag-field :is(input,select,textarea):focus-visible{outline:3px solid rgba(109,61,240,.2);border-color:#6d3df0}
 .ag-error{color:#be123c;font-weight:700;margin:0}
 .ag-slots{display:flex;flex-wrap:wrap;gap:8px}
 .ag-slot{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #c4b5fd;background:#fff;color:#4a2d6b;font-weight:800;cursor:pointer}
 .ag-slot:hover{background:#4a2d6b;color:#fff}
 .ag-slot small{font-weight:600;opacity:.8}
+.ag-more{position:relative}.ag-more summary{list-style:none}.ag-more summary::-webkit-details-marker{display:none}.ag-more[open] summary{background:#efe8ff}
+.ag-more>div{display:grid;gap:10px;margin-top:8px;padding:14px;border:1px solid #ddd0ff;border-radius:14px;background:#fff}.ag-more form{margin:0}
+.ag-copy{display:flex;gap:8px;margin:0 0 12px}.ag-copy input{flex:1;min-width:0;min-height:42px;padding:0 12px;border:1px solid #ddd0ff;border-radius:10px;background:#fbf9ff;color:#3b3358;font:inherit;font-size:.86rem}
 table.ag-table{width:100%;border-collapse:collapse}table.ag-table th,table.ag-table td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:middle}
 .ag-table td:last-child form{justify-content:flex-end;display:flex}
 select.ag-mini{min-height:36px;padding:0 8px;background:#fff;border-radius:10px;border:1px solid #cbd5e1;font-size:.82rem}
@@ -36,3 +40,4 @@ select.ag-mini{min-height:36px;padding:0 8px;background:#fff;border-radius:10px;
 .ag-card>.ag-btn,.ag-card>form>.ag-btn{width:100%}
 table.ag-table{white-space:normal}
 }
+@media(max-width:720px){table.ag-table th,table.ag-table td{padding:10px 6px;font-size:.88rem}table.ag-table .ag-btn.small{padding-left:8px;padding-right:8px}}

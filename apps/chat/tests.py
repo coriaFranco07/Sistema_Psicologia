@@ -1,12 +1,16 @@
 import json
+import shutil
+import tempfile
 from datetime import date
 from importlib import import_module
+from unittest.mock import patch
 
 from asgiref.sync import async_to_sync
 from asgiref.testing import ApplicationCommunicator
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY, get_user_model
-from django.test import TestCase, TransactionTestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -15,6 +19,7 @@ from apps.usuario.models import Paciente, Psicologo, PsicologoPaciente
 from principal.asgi import application
 
 from .models import ChatConversation, ChatMessage
+from .websocket import get_own_attachment_payload
 
 
 SessionStore = import_module(settings.SESSION_ENGINE).SessionStore
@@ -192,6 +197,58 @@ class ChatWorkspaceViewTests(ChatBaseMixin, TestCase):
         self.assertJSONEqual(response.content, {"ok": True, "unread_count": 0})
         mensaje = ChatMessage.objects.get(id_conversation=conversation)
         self.assertTrue(mensaje.leido_por_paciente)
+
+
+class ChatAdjuntosTests(ChatBaseMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        carpeta = tempfile.mkdtemp(prefix="chat-test-")
+        self.addCleanup(shutil.rmtree, carpeta, ignore_errors=True)
+        ajuste = override_settings(MEDIA_ROOT=carpeta, MEDIA_X_ACCEL_PREFIX="")
+        ajuste.enable()
+        self.addCleanup(ajuste.disable)
+        self.conversation = self.create_chat_conversation()
+        self.url = reverse("chat:conversation_adjunto", args=[self.conversation.pk])
+
+    def enviar(self, nombre="Informe médico.pdf", contenido=b"%PDF-1.4 informe", usuario=None):
+        self.client.force_login(usuario or self.usuario_paciente)
+        return self.client.post(self.url, {"archivo": SimpleUploadedFile(nombre, contenido)})
+
+    def test_se_guarda_con_nombre_al_azar_y_lo_abren_solo_los_dos(self):
+        response = self.enviar()
+        self.assertEqual(response.status_code, 201)
+        mensaje = ChatMessage.objects.get()
+        self.assertEqual(mensaje.contenido, "Informe médico.pdf")
+        self.assertNotIn("Informe", mensaje.adjunto.name)
+        url = response.json()["message"]["adjunto_url"]
+        for usuario in (self.usuario_psicologo, self.usuario_paciente):
+            self.client.force_login(usuario)
+            self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertContains(self.client.get(reverse("chat:conversation_detail", args=[self.conversation.pk])), url)
+        ajeno = get_user_model().objects.create_user("99", password="x", is_staff=True, is_superuser=True)
+        self.client.force_login(ajeno)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_rechaza_tipos_no_permitidos_y_archivos_disfrazados(self):
+        for nombre, contenido in (("virus.exe", b"MZ"), ("pagina.html", b"<script>"), ("falso.pdf", b"<html>"), ("a.png", b"")):
+            self.assertEqual(self.enviar(nombre, contenido).status_code, 400, nombre)
+        self.assertFalse(ChatMessage.objects.exists())
+
+    def test_rechaza_archivos_grandes(self):
+        with patch("apps.chat.services.ADJUNTO_MAX_MB", 0):
+            self.assertEqual(self.enviar().status_code, 400)
+
+    def test_otro_usuario_no_puede_mandar_a_esta_conversacion(self):
+        ajeno = get_user_model().objects.create_user("30999999", password="x")
+        self.assertIn(self.enviar(usuario=ajeno).status_code, (403, 404))
+
+    def test_por_socket_solo_se_reenvia_un_archivo_propio(self):
+        self.enviar()
+        mensaje = ChatMessage.objects.get()
+        pedir = async_to_sync(get_own_attachment_payload)
+        self.assertEqual(pedir(self.conversation.pk, self.usuario_paciente.pk, mensaje.pk)["id"], mensaje.pk)
+        self.assertIsNone(pedir(self.conversation.pk, self.usuario_psicologo.pk, mensaje.pk))
+        self.assertIsNone(pedir(self.conversation.pk + 1, self.usuario_paciente.pk, mensaje.pk))
 
 
 class ChatWebSocketTests(ChatBaseMixin, TransactionTestCase):

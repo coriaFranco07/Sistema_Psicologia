@@ -2,7 +2,8 @@
 reutilizarla desde las vistas, el webhook y el comando programado."""
 
 import logging
-from datetime import datetime, timedelta
+import uuid
+from datetime import date, datetime, timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -13,11 +14,14 @@ from django.utils import timezone
 from apps.usuario.models import PsicologoPaciente
 
 from . import mercadopago as mp
-from .models import ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
 from .notificaciones import (
     enviar_recordatorio,
+    enviar_serie_cancelada,
+    enviar_serie_confirmada,
     enviar_turno_cancelado,
     enviar_turno_confirmado,
+    enviar_turno_reprogramado,
 )
 
 logger = logging.getLogger(__name__)
@@ -86,14 +90,21 @@ def liberar_reservas_vencidas(ahora=None):
     )
 
 
-def _ocupados(psicologo, desde, hasta):
+def _ocupados(psicologo, desde, hasta, excluir=None):
+    turnos = Turno.objects.filter(
+        psicologo=psicologo,
+        estado__in=Turno.ESTADOS_ACTIVOS,
+        inicio__lt=hasta,
+        fin__gt=desde,
+    )
+    if excluir is not None:
+        turnos = turnos.exclude(pk=excluir.pk)
+    return list(turnos.values_list("inicio", "fin"))
+
+
+def _bloqueados(psicologo, desde, hasta):
     return list(
-        Turno.objects.filter(
-            psicologo=psicologo,
-            estado__in=Turno.ESTADOS_ACTIVOS,
-            inicio__lt=hasta,
-            fin__gt=desde,
-        ).values_list("inicio", "fin")
+        BloqueoAgenda.objects.filter(psicologo=psicologo, desde__lt=hasta, hasta__gt=desde).values_list("desde", "hasta")
     )
 
 
@@ -101,7 +112,7 @@ def _se_superpone(inicio, fin, ocupados):
     return any(inicio < o_fin and fin > o_inicio for o_inicio, o_fin in ocupados)
 
 
-def horarios_disponibles(psicologo, *, desde=None, dias=7, ahora=None, respetar_anticipacion=True):
+def horarios_disponibles(psicologo, *, desde=None, dias=7, ahora=None, respetar_anticipacion=True, excluir=None):
     """Devuelve [(fecha, [(inicio, modalidad), ...]), ...] con los turnos libres."""
     ahora = ahora or timezone.now()
     liberar_reservas_vencidas(ahora)
@@ -120,7 +131,7 @@ def horarios_disponibles(psicologo, *, desde=None, dias=7, ahora=None, respetar_
 
     rango_inicio = timezone.make_aware(datetime.combine(desde, datetime.min.time()), tz)
     rango_fin = rango_inicio + timedelta(days=dias + 1)
-    ocupados = _ocupados(psicologo, rango_inicio, rango_fin)
+    ocupados = _ocupados(psicologo, rango_inicio, rango_fin, excluir) + _bloqueados(psicologo, rango_inicio, rango_fin)
 
     resultado = []
     for offset in range(dias):
@@ -144,9 +155,9 @@ def horarios_disponibles(psicologo, *, desde=None, dias=7, ahora=None, respetar_
     return resultado
 
 
-def es_horario_disponible(psicologo, inicio, ahora=None):
+def es_horario_disponible(psicologo, inicio, ahora=None, excluir=None):
     fecha = timezone.localtime(inicio).date()
-    for _, slots in horarios_disponibles(psicologo, desde=fecha, dias=1, ahora=ahora):
+    for _, slots in horarios_disponibles(psicologo, desde=fecha, dias=1, ahora=ahora, excluir=excluir):
         for slot_inicio, modalidad in slots:
             if slot_inicio == inicio:
                 return modalidad
@@ -155,7 +166,20 @@ def es_horario_disponible(psicologo, inicio, ahora=None):
 
 # --- Reservas ---------------------------------------------------------------
 
-def reservar_turno(*, psicologo, paciente, inicio, reservado_por, modalidad=None, ahora=None):
+def _validar_horario_del_psicologo(psicologo, inicio, fin, ahora, excluir=None):
+    """El psicologo puede agendar fuera de sus franjas, pero no pisar turnos ni bloqueos."""
+    if inicio <= ahora:
+        raise ValidationError("El turno tiene que ser en el futuro.")
+    liberar_reservas_vencidas(ahora)
+    if _se_superpone(inicio, fin, _ocupados(psicologo, inicio, fin, excluir)):
+        raise ValidationError("Ya tenés un turno en ese horario.")
+    if _bloqueados(psicologo, inicio, fin):
+        raise ValidationError("Tenés ese horario bloqueado. Sacá el bloqueo desde Horarios o elegí otro.")
+
+
+def reservar_turno(
+    *, psicologo, paciente, inicio, reservado_por, modalidad=None, ahora=None, serie=None, notificar=True
+):
     """Crea el turno. Devuelve el Turno; lanza ValidationError si no se puede."""
     ahora = ahora or timezone.now()
     vinculo = vinculo_activo(psicologo, paciente)
@@ -172,11 +196,7 @@ def reservar_turno(*, psicologo, paciente, inicio, reservado_por, modalidad=None
             raise ValidationError("Ese horario ya no está disponible. Elegí otro.")
         modalidad = modalidad_slot
     else:
-        if inicio <= ahora:
-            raise ValidationError("El turno tiene que ser en el futuro.")
-        liberar_reservas_vencidas(ahora)
-        if _se_superpone(inicio, fin, _ocupados(psicologo, inicio, fin)):
-            raise ValidationError("Ya tenés un turno en ese horario.")
+        _validar_horario_del_psicologo(psicologo, inicio, fin, ahora)
         modalidad = modalidad or Turno._meta.get_field("modalidad").default
 
     precio = precio_para(psicologo, vinculo)
@@ -190,6 +210,7 @@ def reservar_turno(*, psicologo, paciente, inicio, reservado_por, modalidad=None
         modalidad=modalidad,
         monto_sesion=precio,
         reservado_por=reservado_por,
+        serie=serie,
     )
     if monto_online:
         turno.estado = Turno.ESTADO_PENDIENTE_PAGO
@@ -205,9 +226,97 @@ def reservar_turno(*, psicologo, paciente, inicio, reservado_por, modalidad=None
     except IntegrityError as exc:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro.") from exc
 
-    if turno.estado == Turno.ESTADO_CONFIRMADO:
+    if notificar and turno.estado == Turno.ESTADO_CONFIRMADO:
         enviar_turno_confirmado(turno)
     return turno
+
+
+def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cantidad):
+    """Turnos fijos. Las fechas ocupadas o bloqueadas se saltean y se informan.
+
+    Devuelve (turnos creados, [(fecha, motivo), ...] salteadas).
+    """
+    serie = uuid.uuid4()
+    tz = timezone.get_current_timezone()
+    local = timezone.localtime(inicio).replace(tzinfo=None)
+    turnos, salteadas = [], []
+    for i in range(cantidad):
+        fecha = timezone.make_aware(local + timedelta(weeks=i * cada_semanas), tz)
+        try:
+            turnos.append(
+                reservar_turno(
+                    psicologo=psicologo,
+                    paciente=paciente,
+                    inicio=fecha,
+                    reservado_por=Turno.POR_PSICOLOGO,
+                    modalidad=modalidad,
+                    serie=serie,
+                    notificar=False,
+                )
+            )
+        except ValidationError as exc:
+            salteadas.append((fecha, " ".join(exc.messages)))
+    if not turnos:
+        raise ValidationError(f"No se pudo agendar ninguna fecha. {salteadas[0][1]}")
+    enviar_serie_confirmada(turnos)
+    return turnos, salteadas
+
+
+def reprogramar_turno(turno, *, inicio, por, modalidad=None, ahora=None):
+    """Mueve el turno sin perder el pago. El paciente tiene el mismo plazo que para cancelar."""
+    ahora = ahora or timezone.now()
+    if turno.estado != Turno.ESTADO_CONFIRMADO:
+        raise ValidationError("Solo se puede cambiar un turno confirmado.")
+    if turno.inicio <= ahora:
+        raise ValidationError("Este turno ya pasó.")
+    config = ConfiguracionAgenda.para(turno.psicologo)
+    fin = inicio + timedelta(minutes=config.duracion_minutos)
+    if por == Turno.POR_PACIENTE:
+        if not turno.puede_cancelar_paciente(ahora):
+            raise ValidationError(
+                f"Solo podés cambiarlo hasta {config.cancelacion_horas} horas antes. Escribile a tu psicólogo por el chat."
+            )
+        modalidad = es_horario_disponible(turno.psicologo, inicio, ahora=ahora, excluir=turno)
+        if modalidad is None:
+            raise ValidationError("Ese horario ya no está disponible. Elegí otro.")
+    else:
+        _validar_horario_del_psicologo(turno.psicologo, inicio, fin, ahora, excluir=turno)
+
+    anterior = turno.inicio
+    turno.inicio, turno.fin = inicio, fin
+    turno.modalidad = modalidad or turno.modalidad
+    turno.recordatorio_enviado_en = None
+    try:
+        with transaction.atomic():
+            turno.save(update_fields=["inicio", "fin", "modalidad", "recordatorio_enviado_en", "actualizado_en"])
+    except IntegrityError as exc:
+        raise ValidationError("Ese horario ya no está disponible. Elegí otro.") from exc
+    enviar_turno_reprogramado(turno, anterior=anterior, por=por)
+    return turno
+
+
+def cancelar_serie_desde(turno, *, motivo=""):
+    """Cancela este turno y los siguientes de la misma serie, con un solo mail."""
+    if turno.serie is None:
+        return [cancelar_turno(turno, por=Turno.POR_PSICOLOGO, motivo=motivo)]
+    turnos = list(
+        Turno.objects.select_related("psicologo", "paciente").filter(
+            serie=turno.serie,
+            psicologo=turno.psicologo,
+            estado__in=Turno.ESTADOS_ACTIVOS,
+            inicio__gte=max(turno.inicio, timezone.now()),
+        )
+    )
+    if not turnos:
+        raise ValidationError("No quedan turnos de esta serie para cancelar.")
+    Turno.objects.filter(pk__in=[t.pk for t in turnos]).update(
+        estado=Turno.ESTADO_CANCELADO,
+        cancelado_por=Turno.POR_PSICOLOGO,
+        motivo_cancelacion=(motivo or "")[:200],
+        actualizado_en=timezone.now(),
+    )
+    enviar_serie_cancelada(turnos)
+    return turnos
 
 
 def cancelar_turno(turno, *, por, motivo=""):
@@ -250,6 +359,68 @@ def registrar_pago_externo(turno, *, medio):
     turno.medio_pago_externo = medio
     turno.save(update_fields=["pago_estado", "medio_pago_externo", "actualizado_en"])
     return turno
+
+
+# --- Bloqueos -----------------------------------------------------------------
+
+def _pascua(anio):
+    """Domingo de Pascua (algoritmo de Butcher)."""
+    a, b, c = anio % 19, anio // 100, anio % 100
+    d, e = divmod(b, 4)
+    g = (b - (b + 8) // 25 + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    m = (32 + 2 * e + 2 * i - h - k) % 7
+    n = (a + 11 * h + 22 * m) // 451
+    mes, dia = divmod(h + m - 7 * n + 114, 31)
+    return date(anio, mes, dia + 1)
+
+
+def feriados_inamovibles(anio):
+    """Feriados nacionales que no se trasladan. Los trasladables y los puentes los
+    fija el Gobierno cada año: se cargan a mano."""
+    pascua = _pascua(anio)
+    return [
+        (date(anio, 1, 1), "Año Nuevo"),
+        (pascua - timedelta(days=48), "Carnaval"),
+        (pascua - timedelta(days=47), "Carnaval"),
+        (date(anio, 3, 24), "Día de la Memoria"),
+        (date(anio, 4, 2), "Día del Veterano"),
+        (pascua - timedelta(days=2), "Viernes Santo"),
+        (date(anio, 5, 1), "Día del Trabajador"),
+        (date(anio, 5, 25), "Revolución de Mayo"),
+        (date(anio, 6, 20), "Día de la Bandera"),
+        (date(anio, 7, 9), "Día de la Independencia"),
+        (date(anio, 12, 8), "Inmaculada Concepción"),
+        (date(anio, 12, 25), "Navidad"),
+    ]
+
+
+def bloquear_feriados(psicologo, hoy=None):
+    """Bloquea los feriados inamovibles de los proximos 12 meses. No repite los ya cargados."""
+    hoy = hoy or timezone.localdate()
+    limite = hoy + timedelta(days=365)
+    tz = timezone.get_current_timezone()
+    creados = 0
+    for fecha, nombre in feriados_inamovibles(hoy.year) + feriados_inamovibles(hoy.year + 1):
+        if not hoy <= fecha < limite:
+            continue
+        desde = timezone.make_aware(datetime.combine(fecha, datetime.min.time()), tz)
+        hasta = desde + timedelta(days=1)
+        if BloqueoAgenda.objects.filter(psicologo=psicologo, desde__lte=desde, hasta__gte=hasta).exists():
+            continue
+        BloqueoAgenda.objects.create(psicologo=psicologo, desde=desde, hasta=hasta, motivo=nombre)
+        creados += 1
+    return creados
+
+
+def turnos_en_bloqueo(bloqueo):
+    return Turno.objects.filter(
+        psicologo=bloqueo.psicologo,
+        estado__in=Turno.ESTADOS_ACTIVOS,
+        inicio__lt=bloqueo.hasta,
+        fin__gt=bloqueo.desde,
+    )
 
 
 # --- Mercado Pago -----------------------------------------------------------

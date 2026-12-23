@@ -1,0 +1,43 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Legal{% endblock %} | MenteClara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#3b3358;background:#fbf9ff;line-height:1.65}
+a{color:#4f24c7}a:focus-visible{outline:3px solid #b694ff;outline-offset:3px;border-radius:4px}
+.lg-top{position:sticky;top:0;z-index:2;background:rgba(255,255,255,.96);border-bottom:1px solid #ddd0ff}
+.lg-top div{max-width:1080px;margin:0 auto;padding:8px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lg-top img{height:52px;display:block}.lg-top nav{display:flex;gap:18px;font-weight:700;font-size:.92rem}
+.lg-top nav a{text-decoration:none;padding:8px 0}.lg-top nav a[aria-current]{box-shadow:inset 0 -3px #6d3df0}
+.lg-page{max-width:1080px;margin:0 auto;padding:44px 24px 72px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;align-items:start}
+.lg-index{position:sticky;top:110px;display:grid;gap:2px;font-size:.9rem}
+.lg-index a{padding:6px 12px;border-left:3px solid #ddd0ff;text-decoration:none;color:#6c658a;font-weight:500}.lg-index a:hover{border-color:#6d3df0;color:#26184a}
+h1{margin:0 0 6px;font-size:2.1rem;line-height:1.15;color:#26184a;font-weight:800}
+.lg-date{margin:0 0 26px;color:#6c658a}
+h2{margin:34px 0 8px;font-size:1.2rem;color:#4f24c7;font-weight:800}
+article{max-width:70ch}article p,article ul{margin:0 0 12px}article ul{padding-left:20px}article li{margin-bottom:6px}
+.lg-box{padding:16px 20px;border-radius:14px;background:#f4efff;margin:0 0 12px}.lg-box p:last-child{margin:0}
+@media(max-width:820px){.lg-page{grid-template-columns:1fr;gap:26px;padding:28px 18px 56px}.lg-index{display:none}h1{font-size:1.65rem}.lg-top div{padding:6px 16px}.lg-top img{height:42px}.lg-top nav{gap:12px;font-size:.84rem}}
+@media print{.lg-top nav,.lg-index{display:none}.lg-page{display:block}}
+</style>
+</head>
+<body>
+<header class="lg-top"><div>
+  <a href="{% url 'home' %}"><img src="{% static 'images/MenteClara_sinFondo.png' %}" alt="MenteClara, ir al inicio"></a>
+  <nav aria-label="Páginas legales">
+    <a href="{% url 'terminos' %}"{% if request.resolver_match.url_name == 'terminos' %} aria-current="page"{% endif %}>Términos</a>
+    <a href="{% url 'privacidad' %}"{% if request.resolver_match.url_name == 'privacidad' %} aria-current="page"{% endif %}>Privacidad</a>
+  </nav>
+</div></header>
+<main class="lg-page">
+  <nav class="lg-index" aria-label="Contenido">{% block indice %}{% endblock %}</nav>
+  <article>{% block content %}{% endblock %}</article>
+</main>
+</body>
+</html>

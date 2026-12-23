@@ -13,9 +13,10 @@
     {% for error in form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
     {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes vinculados. Invitalos desde "Invitar paciente".</p>{% endif %}
     {% for field in form %}
-      <div class="ag-field">
+      <div class="ag-field"{% if field.name == "cantidad" %} data-cantidad{% endif %}>
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
       </div>
     {% endfor %}
@@ -25,4 +26,11 @@
     </div>
   </form>
 </div>
+<script>
+  (function () {
+    var repetir = document.querySelector("[name=repetir]"), cantidad = document.querySelector("[data-cantidad]");
+    function ver() { cantidad.style.display = repetir.value ? "" : "none"; }
+    repetir.addEventListener("change", ver); ver();
+  })();
+</script>
 {% endblock %}

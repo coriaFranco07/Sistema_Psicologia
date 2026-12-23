@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.encoding import force_str
 from django.utils import timezone
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 from apps.parametro.models import Estado, ObraSocial, Provincia, Rama
@@ -32,6 +32,7 @@ from .notification_utils import (
 from .forms import (
     DatosPersonalesSolicitudForm,
     ObservacionRechazoForm,
+    PacienteContactoForm,
     PacienteForm,
     PacientePendienteForm,
     PsicologoAtencionForm,
@@ -738,6 +739,7 @@ class PacienteDetailView(PacienteDetailAccessMixin, DetailView):
             or self.request.user.is_superuser
             or str(self.request.user.username) == str(self.object.dni)
         )
+        context["es_mi_psicologo"] = get_panel_role_for_user(self.request.user) == "psicologo"
         return context
 
 
@@ -1026,6 +1028,9 @@ class PsicologoFormView(View):
                 form["foto"],
                 form["sobre_mi"],
             ]
+        perfil_fields = [form["matricula_nro"], form["matricula_provincia"], *perfil_fields]
+        if "acepta_terminos" in form.fields:
+            perfil_fields.append(form["acepta_terminos"])
 
         steps = [
             {
@@ -1159,6 +1164,13 @@ class PsicologoSolicitudEnviadaView(TemplateView):
 class PsicologoUpdateView(PsicologoPerfilOwnerOrStaffMixin, PsicologoFormView):
     success_action = "actualizado"
 
+    @property
+    def success_url(self):
+        # El listado es solo del staff: la persona vuelve a su propio perfil.
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return reverse("usuario:psicologo_list")
+        return reverse("usuario:psicologo_detail", args=[self.kwargs["pk"]])
+
 
 class PsicologoPendienteApproveView(StaffRequiredMixin, View):
     success_url = reverse_lazy("usuario:psicologo_pendiente_list")
@@ -1193,6 +1205,10 @@ class PsicologoPendienteApproveView(StaffRequiredMixin, View):
                 id_estado=estado_activo,
                 titulo=solicitud.titulo,
                 sobre_mi=solicitud.sobre_mi,
+                matricula_nro=solicitud.matricula_nro,
+                matricula_provincia=solicitud.matricula_provincia,
+                # Quien aprueba la solicitud revisa titulo y matricula.
+                matricula_verificada_en=timezone.now() if solicitud.matricula_nro else None,
             )
             PsicologoRama.objects.bulk_create(
                 [
@@ -1252,6 +1268,52 @@ class PsicologoPendienteApproveView(StaffRequiredMixin, View):
         user.password = solicitud.password_hash
         user.save()
         return user
+
+
+class PsicologoVerificarMatriculaView(StaffRequiredMixin, View):
+    """El administrador confirma (o quita) la matricula de un psicologo."""
+
+    def post(self, request, pk, *args, **kwargs):
+        psicologo = get_object_or_404(Psicologo, pk=pk)
+        if not psicologo.matricula_nro:
+            messages.error(request, "Este psicólogo todavía no cargó su matrícula.")
+        elif psicologo.matricula_verificada_en:
+            psicologo.matricula_verificada_en = None
+            psicologo.save(update_fields=["matricula_verificada_en"])
+            messages.success(request, "La matrícula quedó como no verificada.")
+        else:
+            psicologo.matricula_verificada_en = timezone.now()
+            psicologo.save(update_fields=["matricula_verificada_en"])
+            messages.success(request, "Matrícula verificada. Los pacientes ya ven la insignia.")
+        return redirect("usuario:psicologo_detail", pk=pk)
+
+
+class PacienteContactoUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    """Lo editan el paciente y sus psicologos con vinculo activo."""
+
+    model = Paciente
+    form_class = PacienteContactoForm
+    template_name = "paciente/contacto_form.html"
+    context_object_name = "paciente"
+
+    def test_func(self):
+        user = self.request.user
+        if not str(user.username).isdigit():
+            return user.is_staff
+        dni = int(user.username)
+        pk = self.kwargs["pk"]
+        return (
+            user.is_staff
+            or Paciente.objects.filter(pk=pk, dni=dni).exists()
+            or _vinculo_activo_queryset().filter(id_paciente_id=pk, id_psicologo__dni=dni).exists()
+        )
+
+    def form_valid(self, form):
+        messages.success(self.request, "Contactos guardados.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("usuario:paciente_detail", args=[self.object.pk])
 
 
 class PsicologoPendienteRejectView(StaffRequiredMixin, View):
@@ -1677,7 +1739,8 @@ class PacienteFormView(View):
                     form["id_grado_estudio"],
                     form["sobre_mi"],
                     form["foto"],
-                ],
+                ]
+                + ([form["acepta_terminos"]] if "acepta_terminos" in form.fields else []),
             },
         ]
 
@@ -1766,6 +1829,13 @@ class PacienteSolicitudEnviadaView(TemplateView):
 
 class PacienteUpdateView(PacientePerfilOwnerOrStaffMixin, PacienteFormView):
     success_action = "actualizado"
+
+    @property
+    def success_url(self):
+        # El listado es solo del staff: la persona vuelve a su propio perfil.
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return reverse("usuario:paciente_list")
+        return reverse("usuario:paciente_detail", args=[self.kwargs["pk"]])
 
 
 class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin, ListView):

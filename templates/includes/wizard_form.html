@@ -99,7 +99,7 @@
 
                     <div class="form-grid">
                         {% for field in step.fields %}
-                            <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' or field.name == 'ramas' or field.name == 'titulo' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
+                            <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' or field.name == 'ramas' or field.name == 'titulo' or field.name == 'acepta_terminos' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
                                 <label class="field-label" for="{{ field.id_for_label }}">
                                     {% if field.name == "nombres" %}
                                         Nombre completo
@@ -162,6 +162,11 @@
                                                 </label>
                                             {% endfor %}
                                         </div>
+                                    {% elif field.name == 'acepta_terminos' %}
+                                        <label class="wizard-check-option" for="{{ field.id_for_label }}">
+                                            {{ field }}
+                                            <span>Leí y acepto los <a href="{% url 'terminos' %}" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">política de privacidad</a>.</span>
+                                        </label>
                                     {% else %}
                                         {{ field }}
                                     {% endif %}

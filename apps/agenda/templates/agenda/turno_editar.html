@@ -1,0 +1,22 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Cambiar turno{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}{% endblock %}
+{% block back_url %}{% url 'agenda:agenda' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <h2>Cambiar el turno de {{ turno.paciente.nombres }}</h2>
+    <p class="ag-lead">Está agendado para el {{ turno.inicio|date:"l d/m" }} a las {{ turno.inicio|date:"H:i" }}. Si cambiás el horario o la modalidad, le avisamos por mail.{% if turno.esta_pagado %} El pago se mantiene.{% endif %}</p>
+    {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
+    <div class="ag-grid two">{% include "agenda/_campo.html" with field=form.fecha %}{% include "agenda/_campo.html" with field=form.hora %}</div>
+    {% include "agenda/_campo.html" with field=form.modalidad %}
+    {% include "agenda/_campo.html" with field=form.link_videollamada %}
+    <div class="ag-actions" style="justify-content:flex-end">
+      <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver sin cambiar</a>
+      <button class="ag-btn" type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

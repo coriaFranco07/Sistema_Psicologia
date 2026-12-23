@@ -1,0 +1,20 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}{{ evaluacion.cuestionario.nombre }}{% endblock %}
+{% block extra_styles %}:root{--page-w:900px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:historia' evaluacion.paciente_id %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div><h1>{{ evaluacion.cuestionario.nombre }}: {{ evaluacion.cuestionario.tema|lower }}</h1><p>{{ evaluacion.paciente.nombres }}, respondido el {{ evaluacion.completada_en|date:"d/m/Y H:i" }}.</p></div>
+    <a class="ag-btn light" href="{% url 'clinica:evaluacion_pdf' evaluacion.pk %}"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a></div>
+  {% if evaluacion.alerta %}<div class="cl-alerta" role="alert"><strong>Marcó pensamientos de muerte o de lastimarse.</strong><p>Conviene que te comuniques hoy.{% if evaluacion.paciente.emergencia_telefono %} Contacto de emergencia: {{ evaluacion.paciente.emergencia_nombre }}, <a href="tel:{{ evaluacion.paciente.emergencia_telefono }}">{{ evaluacion.paciente.emergencia_telefono }}</a>.{% endif %}</p></div>{% endif %}
+  <section class="ag-card">
+    <div class="cl-score"><strong>{{ evaluacion.puntaje }}</strong><span>de {{ evaluacion.cuestionario.maximo }}</span><span class="ag-badge">{{ evaluacion.interpretacion }}</span></div>
+    <div class="cl-bar" aria-hidden="true"><i style="width:{% widthratio evaluacion.puntaje evaluacion.cuestionario.maximo 100 %}%"></i></div>
+    <p class="cl-small">{{ evaluacion.cuestionario.nota }} Orienta el seguimiento, no reemplaza tu evaluación.</p>
+    {% if anteriores %}<p class="cl-small">Anteriores: {% for a in anteriores %}<a href="{% url 'clinica:evaluacion_detalle' a.pk %}">{{ a.completada_en|date:"d/m/Y" }}: {{ a.puntaje }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </section>
+  <section class="ag-card"><h2>Respuestas</h2><ol class="cl-rows">
+    {% for pregunta, respuesta, puntos in evaluacion.detalle %}<li><span style="flex:1 1 300px">{{ pregunta }}</span><span class="ag-badge{% if puntos == 0 %} muted{% endif %}">{{ respuesta }}</span></li>{% endfor %}
+  </ol></section>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+Plus Jakarta Sans. Copyright 2020 The Plus Jakarta Sans Project Authors
+(https://github.com/tokotype/PlusJakartaSans)
+Distribuida bajo la SIL Open Font License 1.1: https://openfontlicense.org
+Se usa en los PDF que genera el sistema (apps/core/pdf.py).

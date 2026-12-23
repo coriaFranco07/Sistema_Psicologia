@@ -8,6 +8,8 @@ from apps.chat.services import (
     get_unread_messages_count_for_user,
 )
 
+from apps.clinica.avisos import total_pendientes_paciente, total_pendientes_psicologo
+
 from .auth_utils import get_panel_role_for_user
 
 
@@ -28,6 +30,7 @@ def panel_context(request):
         "total_notificaciones_paciente": 0,
         "notificaciones_paciente": [],
         "total_chat_no_leidos": 0,
+        "total_pendientes_clinica": 0,
         "chat_notificaciones": [],
     }
 
@@ -61,6 +64,7 @@ def panel_context(request):
 
         context["total_pacientes_pendientes"] = solicitudes_pendientes.count()
         context["notificaciones_pendientes"] = list(solicitudes_pendientes[:5])
+        context["total_pendientes_clinica"] = total_pendientes_psicologo(psicologo)
         context["total_chat_no_leidos"] = get_unread_messages_count_for_user(user)
         context["chat_notificaciones"] = get_unread_message_notifications_for_user(user)
         return context
@@ -81,6 +85,7 @@ def panel_context(request):
 
     context["total_notificaciones_paciente"] = unread_count
     context["notificaciones_paciente"] = notificaciones_paciente_lista
+    context["total_pendientes_clinica"] = total_pendientes_paciente(paciente)
     context["total_chat_no_leidos"] = get_unread_messages_count_for_user(user)
     context["chat_notificaciones"] = get_unread_message_notifications_for_user(user)
     return context

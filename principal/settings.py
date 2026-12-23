@@ -96,6 +96,7 @@ INSTALLED_APPS = [
     "apps.datos_personales.apps.DatosPersonalesConfig",
     "apps.chat.apps.ChatConfig",
     "apps.agenda.apps.AgendaConfig",
+    "apps.clinica.apps.ClinicaConfig",
 ]
 
 MIDDLEWARE = [
@@ -217,6 +218,13 @@ MP_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET", "")
 MP_AUTH_URL = env("MP_AUTH_URL", "https://auth.mercadopago.com.ar/authorization")
 # Clave Fernet para cifrar los tokens de Mercado Pago (si falta, se deriva de SECRET_KEY).
 AGENDA_ENCRYPTION_KEY = env("AGENDA_ENCRYPTION_KEY", "")
+# Clave Fernet de las historias clinicas. Si se pierde, NO se pueden recuperar.
+CLINICA_ENCRYPTION_KEY = env("CLINICA_ENCRYPTION_KEY", "")
+if not CLINICA_ENCRYPTION_KEY and not DEBUG and not RUNNING_TESTS:
+    raise ImproperlyConfigured(
+        "Falta CLINICA_ENCRYPTION_KEY: cifra las historias clínicas. Generala una vez, "
+        "guardá una copia fuera del servidor y definila en .env (ver .env.example)."
+    )
 
 CORREO_OFICIAL = env("CORREO_OFICIAL", "no-reply@menteclara.local")
 PASSWORD_CORREO = env("PASSWORD_CORREO", "")

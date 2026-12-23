@@ -1,0 +1,62 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Historias clínicas{% endblock %}
+{% block extra_styles %}:root{--page-w:1100px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'panel_psicologo' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Historias clínicas</h1>
+    <p>Solo vos podés leerlas. Se guardan cifradas y cada cambio queda registrado.</p>
+  </div></div>
+
+  {% for evaluacion in evaluaciones %}{% if evaluacion.alerta %}
+  <div class="cl-alerta" role="alert">
+    <strong>{{ evaluacion.paciente.nombres }} marcó pensamientos de muerte o de lastimarse en el {{ evaluacion.cuestionario.nombre }}.</strong>
+    <p>Lo respondió el {{ evaluacion.completada_en|date:"d/m" }} a las {{ evaluacion.completada_en|date:"H:i" }}. <a href="{% url 'clinica:evaluacion_detalle' evaluacion.pk %}">Ver respuestas</a></p>
+  </div>
+  {% endif %}{% endfor %}
+
+  {% if copias or sin_nota or evaluaciones %}
+  <section class="ag-card">
+    <h2>Para resolver</h2>
+    <ul class="cl-rows">
+      {% for copia in copias %}
+      <li><span><strong>{{ copia.historia.paciente.nombres }}</strong> pidió la copia de su historia clínica. {% if copia.vencida %}<span class="ag-badge bad">Venció el {{ copia.vence_en|date:"d/m H:i" }}</span>{% else %}<span class="ag-badge warn">Entregar antes del {{ copia.vence_en|date:"d/m H:i" }}</span>{% endif %}</span>
+        <a class="ag-btn small" href="{% url 'clinica:historia' copia.historia.paciente_id %}">Revisar y entregar</a></li>
+      {% endfor %}
+      {% for evaluacion in evaluaciones %}
+      <li><span><strong>{{ evaluacion.paciente.nombres }}</strong> respondió el {{ evaluacion.get_tipo_display }}.</span>
+        <a class="ag-btn small light" href="{% url 'clinica:evaluacion_detalle' evaluacion.pk %}">Ver resultado</a></li>
+      {% endfor %}
+      {% for turno in sin_nota %}
+      <li><span>Falta la nota de <strong>{{ turno.paciente.nombres }}</strong>, sesión del {{ turno.inicio|date:"d/m H:i" }}.</span>
+        <a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}">Escribir nota</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="ag-card">
+    <div class="cl-title"><h2>Pacientes</h2>
+      <form method="get" class="ag-inline ag-field" style="display:flex;gap:8px;margin:0" role="search">
+        <input type="search" name="q" value="{{ q }}" placeholder="Nombre o DNI" aria-label="Buscar paciente" style="flex:1;min-width:0"><button class="ag-btn small light" type="submit">Buscar</button>
+      </form>
+    </div>
+    <div class="ag-list">
+      {% for fila in filas %}
+      <article class="ag-item">
+        <div class="ag-who"><strong>{{ fila.paciente.nombres }}</strong>
+          <small>{% if fila.historia.total_notas %}{{ fila.historia.total_notas }} nota{{ fila.historia.total_notas|pluralize }}, la última del {{ fila.historia.ultima|date:"d/m/Y" }}{% else %}Todavía sin notas{% endif %}</small></div>
+        <div class="ag-tags">
+          {% if fila.historia.alta_en %}<span class="ag-badge ok">Con alta</span>{% endif %}
+          {% if not fila.activo %}<span class="ag-badge muted">Vínculo finalizado</span>{% endif %}
+        </div>
+        <a class="ag-btn small light" href="{% url 'clinica:historia' fila.paciente.pk %}">Abrir historia</a>
+      </article>
+      {% empty %}
+      <p class="ag-empty">{% if q %}No hay pacientes que coincidan con "{{ q }}".{% else %}Cuando tengas pacientes vinculados, vas a poder abrir su historia acá.{% endif %}</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -12,6 +12,8 @@ from .views import PanelAdminView, PanelPacienteView, PanelPsicologoView, Styled
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="inicio.html"), name="home"),
+    path("terminos/", TemplateView.as_view(template_name="legal/terminos.html"), name="terminos"),
+    path("privacidad/", TemplateView.as_view(template_name="legal/privacidad.html"), name="privacidad"),
     path("login/", StyledLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(next_page="login"), name="logout"),
     path(
@@ -50,6 +52,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("chat/", include(("apps.chat.urls", "chat"), namespace="chat")),
     path("agenda/", include(("apps.agenda.urls", "agenda"), namespace="agenda")),
+    path("clinica/", include(("apps.clinica.urls", "clinica"), namespace="clinica")),
     path("", include(("apps.usuario.urls", "usuario"), namespace="usuario")),
 ]
 

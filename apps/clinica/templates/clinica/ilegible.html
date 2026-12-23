@@ -1,0 +1,12 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}No se pudo abrir{% endblock %}
+{% block extra_styles %}:root{--page-w:820px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'home' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <section class="ag-card">
+    <h2>No se pudo leer la información clínica</h2>
+    <p class="cl-text">Los datos siguen guardados, pero la clave de cifrado del sistema no es la correcta. No cargues ni corrijas nada y avisale a la administración para que revise <strong>CLINICA_ENCRYPTION_KEY</strong>.</p>
+  </section>
+</div>
+{% endblock %}

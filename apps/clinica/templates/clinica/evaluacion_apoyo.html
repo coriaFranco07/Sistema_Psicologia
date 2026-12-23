@@ -1,0 +1,16 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Gracias por contarlo{% endblock %}
+{% block extra_styles %}:root{--page-w:820px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:mi_salud' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <section class="ag-card">
+    <h1 style="margin:0 0 12px;font-size:1.6rem;color:#26184a">Gracias por contarlo</h1>
+    <div class="cl-text"><p>Tus respuestas ya le llegaron a {{ evaluacion.psicologo.nombres }}, con un aviso para que las vea pronto. Puede que no las lea enseguida, así que no esperes si la estás pasando mal.</p>
+    <p>Si estás en peligro ahora, llamá al <a href="tel:911">911</a> o al <a href="tel:107">107</a>, o andá a la guardia más cercana.</p>
+    <p>Línea nacional de salud mental: <a href="tel:08009990091">0800 999 0091</a>. Es gratuita, confidencial y atiende las 24 horas en todo el país.</p>
+    <p>También ayuda avisarle a alguien de confianza y no quedarte solo o sola.</p></div>
+    <div class="ag-actions" style="margin-top:16px"><a class="ag-btn" href="tel:08009990091">Llamar al 0800 999 0091</a><a class="ag-btn light" href="{% url 'chat:conversation_list' %}">Escribirle a mi psicólogo</a></div>
+  </section>
+</div>
+{% endblock %}

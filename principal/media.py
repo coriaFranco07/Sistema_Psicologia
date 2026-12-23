@@ -4,6 +4,8 @@ Nunca se sirven como archivos publicos:
 - Titulos (PDF): solo el staff y el propio psicologo (o quien lo subio en su
   solicitud).
 - Fotos de perfil: cualquier usuario logueado.
+- Archivos del chat: solo las dos personas de la conversacion, ni siquiera el
+  staff, porque pueden ser estudios o informes de salud.
 - Cualquier otro archivo: solo staff.
 
 En produccion Django solo decide el permiso y le pide a nginx que entregue el
@@ -18,10 +20,14 @@ from django.contrib.auth.views import redirect_to_login
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils._os import safe_join
 
+from apps.chat.models import ChatMessage
 from apps.usuario.models import Psicologo, PsicologoPendiente
 
 
 def _puede_ver(user, path):
+    if path.startswith("chat/"):
+        message = ChatMessage.objects.select_related("id_conversation").filter(adjunto=path).first()
+        return bool(message) and str(user.username) in message.id_conversation.participant_usernames
     if user.is_staff or user.is_superuser:
         return True
     if path.startswith("personas/fotos/"):

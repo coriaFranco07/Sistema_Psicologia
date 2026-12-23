@@ -13,6 +13,10 @@ urlpatterns = [
     path("cobros/", views.CobrosView.as_view(), name="cobros"),
     path("reglas/", views.ReglasAgendaView.as_view(), name="reglas"),
     path("turnos/nuevo/", views.TurnoNuevoPsicologoView.as_view(), name="turno_nuevo"),
+    path("bloqueos/<int:pk>/eliminar/", views.BloqueoEliminarView.as_view(), name="bloqueo_eliminar"),
+    path("turnos/<int:pk>/editar/", views.TurnoEditarView.as_view(), name="turno_editar"),
+    path("turnos/<int:pk>/recibo/", views.ReciboPagoView.as_view(), name="recibo"),
+    path("calendario/<str:token>.ics", views.CalendarioView.as_view(), name="calendario_ics"),
     path("turnos/<int:pk>/cancelar/", views.TurnoCancelarPsicologoView.as_view(), name="turno_cancelar"),
     path("turnos/<int:pk>/asistencia/", views.TurnoAsistenciaView.as_view(), name="turno_asistencia"),
     path("turnos/<int:pk>/pago-externo/", views.TurnoPagoExternoView.as_view(), name="turno_pago_externo"),
@@ -27,5 +31,6 @@ urlpatterns = [
     path("reservar/<int:psicologo_pk>/", views.ReservarTurnoView.as_view(), name="reservar"),
     path("mis-turnos/<int:pk>/pagar/", views.TurnoPagarView.as_view(), name="turno_pagar"),
     path("mis-turnos/<int:pk>/cancelar/", views.TurnoCancelarPacienteView.as_view(), name="turno_cancelar_paciente"),
+    path("mis-turnos/<int:pk>/cambiar/", views.TurnoReprogramarPacienteView.as_view(), name="turno_reprogramar"),
     path("pago/retorno/", views.PagoRetornoView.as_view(), name="pago_retorno"),
 ]

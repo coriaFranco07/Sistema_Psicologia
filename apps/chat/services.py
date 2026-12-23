@@ -1,6 +1,8 @@
+import os
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db.models import Prefetch
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +13,32 @@ from principal.auth_utils import get_panel_role_for_user
 from apps.usuario.models import Paciente, Psicologo, PsicologoPaciente
 
 from .models import ChatConversation, ChatMessage
+
+
+ADJUNTO_MAX_MB = 10
+# Extension -> primeros bytes que tiene que tener el archivo de verdad.
+ADJUNTO_FIRMAS = {
+    ".pdf": b"%PDF-",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+    ".png": b"\x89PNG\r\n\x1a\n",
+}
+
+
+def validar_adjunto(archivo):
+    """Devuelve el nombre limpio del archivo o levanta ValidationError."""
+    nombre = os.path.basename((archivo.name or "").replace("\\", "/")).strip()[:150]
+    firma = ADJUNTO_FIRMAS.get(os.path.splitext(nombre)[1].lower())
+    if firma is None:
+        raise ValidationError("Solo se pueden enviar archivos PDF, JPG o PNG.")
+    if archivo.size > ADJUNTO_MAX_MB * 1024 * 1024:
+        raise ValidationError(f"El archivo supera los {ADJUNTO_MAX_MB} MB.")
+    archivo.seek(0)
+    inicio = archivo.read(len(firma))
+    archivo.seek(0)
+    if inicio != firma:
+        raise ValidationError("El archivo está dañado o no es del tipo que dice ser.")
+    return nombre
 
 
 def get_logged_psicologo(user):

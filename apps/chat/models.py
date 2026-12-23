@@ -1,3 +1,6 @@
+import os
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -132,6 +135,11 @@ class ChatConversation(models.Model):
         return f"{self.id_psicologo.nombres} / {self.id_paciente.nombres}"
 
 
+def ruta_adjunto(message, filename):
+    """Nombre al azar: el original puede tener datos del paciente."""
+    return f"chat/{message.id_conversation_id}/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
+
+
 class ChatMessage(models.Model):
     # Cada mensaje queda persistido y apunta a la conversacion madre.
     id_chat_message = models.AutoField(
@@ -150,7 +158,9 @@ class ChatMessage(models.Model):
         related_name="chat_messages",
         verbose_name="Usuario emisor",
     )
+    # En un mensaje con archivo, el contenido es el nombre original del archivo.
     contenido = models.TextField(max_length=4000, verbose_name="Mensaje")
+    adjunto = models.FileField(upload_to=ruta_adjunto, blank=True, max_length=200, verbose_name="Archivo adjunto")
     enviado_en = models.DateTimeField(auto_now_add=True, verbose_name="Enviado en")
     leido_por_psicologo = models.BooleanField(default=False, verbose_name="Leido por psicologo")
     leido_por_paciente = models.BooleanField(default=False, verbose_name="Leido por paciente")
@@ -219,6 +229,7 @@ class ChatMessage(models.Model):
             "id": self.pk,
             "conversation_id": self.id_conversation_id,
             "content": self.contenido,
+            "adjunto_url": self.adjunto.url if self.adjunto else "",
             "sent_at": timezone.localtime(self.enviado_en).isoformat(),
             "sent_at_display": timezone.localtime(self.enviado_en).strftime("%d/%m/%Y %H:%M"),
             "sender_username": str(self.sender_user.username),
