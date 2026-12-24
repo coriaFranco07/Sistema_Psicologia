@@ -1,6 +1,9 @@
 {% extends "usuario/base_simple.html" %}
+{% load querystring %}
 {% block title %}Mi agenda{% endblock %}
-{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}
+.ag-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.ag-paginas{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;color:#64748b;font-size:.88rem}
+{% endblock %}
 
 {% block content %}
 <div class="ag-page">
@@ -76,7 +79,8 @@
               <small>{{ turno.get_modalidad_display }} · hasta {{ turno.fin|date:"H:i" }}{% if turno.reservado_por == "PACIENTE" %} · reservó el paciente{% endif %}{% if turno.serie %} · turno fijo{% endif %}{% if turno.lugar %}<br><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ turno.lugar }}{% endif %}</small>
             </span>
             <span class="ag-tags">
-              {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Esperando pago</span>
+              {% if turno.en_sesion %}<span class="ag-badge">En sesión</span>
+              {% elif turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Esperando pago</span>
               {% elif turno.estado == "CONFIRMADO" %}<span class="ag-badge ok">Confirmado</span>
               {% else %}<span class="ag-badge muted">{{ turno.get_estado_display }}</span>{% endif %}
               {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagó ${{ turno.monto_online|floatformat:0 }} por MP</span>
@@ -107,6 +111,49 @@
     {% empty %}
       <div class="ag-empty">No tenés turnos próximos.</div>
     {% endfor %}
+  </div>
+  <div class="ag-card" id="historial">
+    <h2>Historial</h2>
+    <nav class="ag-filtros" aria-label="Filtrar historial">
+      {% for clave, etiqueta, total in historial_filtros %}
+        <a class="ag-btn small{% if clave != historial_filtro %} light{% endif %}" href="?historial={{ clave }}#historial"{% if clave == historial_filtro %} aria-current="true"{% endif %}>{{ etiqueta }} ({{ total }})</a>
+      {% endfor %}
+    </nav>
+    <div class="ag-list">
+      {% for turno in historial %}
+        <div class="ag-item">
+          <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
+          <span class="ag-who"><strong>{{ turno.paciente.nombres }}</strong><small>{{ turno.inicio|date:"d/m/Y H:i" }} h · {{ turno.get_modalidad_display }}{% if turno.motivo_cancelacion %} · {{ turno.motivo_cancelacion }}{% endif %}</small></span>
+          <span class="ag-tags">
+            {% if turno.estado == "REALIZADO" %}<span class="ag-badge ok">Realizada</span>
+            {% elif turno.estado == "AUSENTE" %}<span class="ag-badge bad">Faltó</span>
+            {% elif turno.estado == "CANCELADO" %}<span class="ag-badge muted">Cancelada</span>
+            {% else %}<span class="ag-badge warn">Sin marcar</span>{% endif %}
+            {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagó por MP</span>
+            {% elif turno.pago_estado == "PAGADO_EXTERNO" %}<span class="ag-badge ok">Pagó ({{ turno.get_medio_pago_externo_display }})</span>{% endif %}
+          </span>
+          <span class="ag-actions">
+            {% if turno.estado == "REALIZADO" and not turno.nota_clinica %}<a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}&volver=agenda">Escribir nota</a>{% endif %}
+            {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>
+            {% elif turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% if turno.pago_estado == "NO_APLICA" %}
+              <form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}
+                <select class="ag-mini" name="medio" aria-label="Cómo pagó">{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}</select>
+                <button class="ag-btn small light" type="submit">Registrar pago</button>
+              </form>
+            {% endif %}{% endif %}
+          </span>
+        </div>
+      {% empty %}
+        <div class="ag-empty">No hay turnos en esta lista.</div>
+      {% endfor %}
+    </div>
+    {% if historial.paginator.num_pages > 1 %}
+      <div class="ag-paginas">
+        {% if historial.has_previous %}<a class="ag-btn small light" href="{% querystring pagina=historial.previous_page_number %}#historial">Más nuevas</a>{% else %}<span></span>{% endif %}
+        <span>Página {{ historial.number }} de {{ historial.paginator.num_pages }}</span>
+        {% if historial.has_next %}<a class="ag-btn small light" href="{% querystring pagina=historial.next_page_number %}#historial">Más viejas</a>{% else %}<span></span>{% endif %}
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

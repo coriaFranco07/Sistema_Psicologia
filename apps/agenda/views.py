@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -72,6 +73,36 @@ def _rango_mes(primero):
 # Psicologo
 # =========================================================================
 
+FILTROS_HISTORIAL = (
+    ("todas", "Todas", None),
+    ("realizadas", "Realizadas", Q(estado=Turno.ESTADO_REALIZADO)),
+    ("pendientes", "Sin marcar", Q(estado__in=Turno.ESTADOS_ACTIVOS)),
+    ("ausentes", "Faltó", Q(estado=Turno.ESTADO_AUSENTE)),
+    ("canceladas", "Canceladas", Q(estado=Turno.ESTADO_CANCELADO)),
+)
+
+
+def _historial(psicologo, ahora, filtro, pagina):
+    """Turnos que ya terminaron o se cancelaron, con el filtro elegido."""
+    cerrados = Turno.objects.select_related("paciente", "nota_clinica").filter(
+        Q(fin__lte=ahora)
+        | Q(estado__in=(Turno.ESTADO_REALIZADO, Turno.ESTADO_AUSENTE, Turno.ESTADO_CANCELADO)),
+        psicologo=psicologo,
+    )
+    condiciones = {clave: condicion for clave, _, condicion in FILTROS_HISTORIAL}
+    if filtro not in condiciones:
+        filtro = "todas"
+    filtrados = cerrados.filter(condiciones[filtro]) if condiciones[filtro] is not None else cerrados
+    return {
+        "historial": Paginator(filtrados.order_by("-inicio"), 10).get_page(pagina),
+        "historial_filtro": filtro,
+        "historial_filtros": [
+            (clave, etiqueta, (cerrados.filter(condicion) if condicion is not None else cerrados).count())
+            for clave, etiqueta, condicion in FILTROS_HISTORIAL
+        ],
+    }
+
+
 class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
     template_name = "agenda/agenda.html"
 
@@ -84,13 +115,13 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
 
         proximos = (
             Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda", "sede__id_localidad")
-            .filter(psicologo=psicologo, inicio__gte=ahora - timedelta(hours=2))
-            .exclude(estado=Turno.ESTADO_CANCELADO)
+            .filter(psicologo=psicologo, estado__in=Turno.ESTADOS_ACTIVOS, fin__gt=ahora)
             .order_by("inicio")[:200]
         )
         por_dia = OrderedDict()
         for turno in proximos:
-            turno.whatsapp_url = whatsapp.link_recordatorio(turno)
+            turno.en_sesion = turno.inicio <= ahora and turno.estado == Turno.ESTADO_CONFIRMADO
+            turno.whatsapp_url = "" if turno.en_sesion else whatsapp.link_recordatorio(turno)
             por_dia.setdefault(timezone.localtime(turno.inicio).date(), []).append(turno)
 
         sin_marcar = (
@@ -114,6 +145,9 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "medios_pago": Turno.MEDIO_CHOICES,
                 "hoy": timezone.localdate(),
             }
+        )
+        context.update(
+            _historial(psicologo, ahora, self.request.GET.get("historial", ""), self.request.GET.get("pagina"))
         )
         return context
 

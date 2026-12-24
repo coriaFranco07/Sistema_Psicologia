@@ -137,6 +137,24 @@ class NotaDesdeAgendaTests(ClinicaBase):
         Turno.objects.filter(pk=turno.pk).update(inicio=inicio - timedelta(hours=1), fin=inicio - timedelta(minutes=10))
         self.assertContains(self.client.get(reverse("agenda:agenda")), "Sesiones sin marcar")
 
+    def test_en_sesion_y_luego_pasa_al_historial(self):
+        inicio = timezone.now() - timedelta(minutes=5)
+        turno = Turno.objects.create(
+            psicologo=self.psicologo, paciente=self.paciente, inicio=inicio, fin=inicio + timedelta(minutes=50),
+        )
+        self.client.force_login(self.user_psicologo)
+        url = reverse("agenda:agenda")
+        response = self.client.get(url)
+        self.assertContains(response, "En sesión")
+        self.assertEqual(list(response.context["historial"]), [])
+
+        Turno.objects.filter(pk=turno.pk).update(estado=Turno.ESTADO_REALIZADO)
+        response = self.client.get(url)
+        self.assertEqual(response.context["turnos_por_dia"], [])
+        self.assertContains(response, "Registrar pago")
+        for filtro, esperado in (("todas", [turno]), ("realizadas", [turno]), ("canceladas", []), ("pendientes", [])):
+            self.assertEqual(list(self.client.get(url, {"historial": filtro}).context["historial"]), esperado, filtro)
+
     def test_marcar_que_vino_lleva_a_la_nota_y_vuelve_a_la_agenda(self):
         inicio = timezone.now() - timedelta(hours=3)
         turno = Turno.objects.create(
