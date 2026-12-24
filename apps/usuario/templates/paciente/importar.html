@@ -1,0 +1,39 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Importar pacientes{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:860px}.im-tabla{overflow-x:auto}{% endblock %}
+{% block back_url %}{% if revisados %}{% url 'usuario:importar_pacientes' %}{% else %}{% url 'usuario:psicologo_paciente_list' %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Importar pacientes</h1>
+    <p>Traé tu lista desde Excel. Los pacientes no reciben ningún aviso y no hace falta que tengan cuenta.</p>
+  </div></div>
+  {% if error %}<div class="ag-alert warn" role="alert">{{ error }}</div>{% endif %}
+
+  {% if revisados %}
+  <section class="ag-card">
+    <h2>{% if listos %}Vamos a cargar {{ listos }} {{ listos|pluralize:"paciente,pacientes" }}{% else %}No hay pacientes para cargar{% endif %}</h2>
+    {% if salteados %}<p class="ag-lead">Salteamos {{ salteados }}: abajo figura por qué.</p>{% endif %}
+    {% if listos %}
+    <form method="post" class="ag-actions" style="margin-bottom:16px">{% csrf_token %}<input type="hidden" name="confirmar" value="{{ datos }}">
+      <button class="ag-btn" type="submit">Importar {{ listos }}</button><a class="ag-btn light" href="{% url 'usuario:importar_pacientes' %}">Elegir otra planilla</a>
+    </form>
+    {% else %}<p><a class="ag-btn light" href="{% url 'usuario:importar_pacientes' %}">Elegir otra planilla</a></p>{% endif %}
+    <div class="im-tabla"><table class="ag-table">
+      <thead><tr><th>Nombre</th><th>Teléfono</th><th>Email</th><th>DNI</th><th>Precio</th><th></th></tr></thead>
+      <tbody>{% for fila, form, problema in revisados %}
+        <tr><td>{{ fila.nombres }}</td><td>{{ fila.contacto_telefono }}</td><td>{{ fila.contacto_email }}</td><td>{{ fila.contacto_dni }}</td><td>{% if fila.precio %}${{ fila.precio|floatformat:"-2g" }}{% endif %}</td><td>{% if problema %}<span class="ag-badge warn" style="white-space:normal">{{ problema }}</span>{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% else %}
+  <form method="post" enctype="multipart/form-data" class="ag-card">{% csrf_token %}
+    <h2>Subí tu planilla</h2>
+    <p class="ag-lead">La primera fila tiene que tener los títulos. Usamos Nombre, Apellido, Teléfono, Email, DNI y Precio; las otras columnas se ignoran. Antes de guardar te mostramos lo que encontramos.</p>
+    <div class="ag-field"><label for="archivo">Excel (.xlsx) o .csv</label><input type="file" id="archivo" name="archivo" accept=".xlsx,.csv" required></div>
+    <div class="ag-actions"><button class="ag-btn" type="submit">Revisar planilla</button><a class="ag-btn light" href="?plantilla">Descargar un ejemplo</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

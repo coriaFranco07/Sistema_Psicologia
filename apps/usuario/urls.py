@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import altas, coberturas, fichas, invitaciones, views
+from . import altas, coberturas, fichas, importar, invitaciones, views
 
 
 app_name = "usuario"
@@ -41,6 +41,7 @@ urlpatterns = [
     path("psicologos/pacientes/<int:pk>/datos/", fichas.FichaEditarView.as_view(), name="ficha_editar"),
     path("psicologos/pacientes/<int:pk>/invitar/", fichas.FichaInvitarView.as_view(), name="ficha_invitar"),
     path("psicologos/", views.PsicologoListView.as_view(), name="psicologo_list"),
+    path("psicologos/pacientes/importar/", importar.ImportarPacientesView.as_view(), name="importar_pacientes"),
     path("psicologos/alta/", altas.AltaPsicologoView.as_view(), name="psicologo_alta"),
     path("psicologos/verificacion/", altas.VerificacionView.as_view(), name="verificacion"),
     path("psicologos/nuevo/", views.PsicologoCreateView.as_view(), name="psicologo_create"),

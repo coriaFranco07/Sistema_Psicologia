@@ -225,7 +225,10 @@
       <h1>Mis pacientes</h1>
       <p>Gestiona y realiza el seguimiento de tus pacientes de forma simple.</p>
     </div>
-    <a class="patient-link-btn" style="gap:8px;white-space:nowrap" href="{% url 'usuario:ficha_nueva' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar paciente</a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="patient-link-btn" style="gap:8px;white-space:nowrap" href="{% url 'usuario:ficha_nueva' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar paciente</a>
+      <a class="patient-link-action" style="white-space:nowrap" href="{% url 'usuario:importar_pacientes' %}">Importar desde Excel</a>
+    </div>
   </header>
 
   <form method="get" class="patient-board-toolbar">
