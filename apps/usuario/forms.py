@@ -132,7 +132,8 @@ class UsuarioBaseForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["fch_nacimiento"].input_formats = ["%Y-%m-%d"]
+        if "fch_nacimiento" in self.fields:
+            self.fields["fch_nacimiento"].input_formats = ["%Y-%m-%d"]
         self.original_username = str(self.instance.dni) if self.instance and self.instance.pk and self.instance.dni else None
         is_editing = bool(self.instance and self.instance.pk)
         self.fields["password1"].required = not is_editing
@@ -141,6 +142,8 @@ class UsuarioBaseForm(forms.ModelForm):
             help_text = "Deja estos campos vacios si no queres cambiar la contrasena."
             self.fields["password1"].help_text = help_text
             self.fields["password2"].help_text = help_text
+        if "foto" not in self.fields:
+            return
         self.fields["foto"].required = False
         self.fields["foto"].help_text = f"La foto es opcional: podes dejarla vacia. Si cargas una imagen, usa JPG, PNG o WEBP de hasta {MAX_SIZE_MB} MB."
 
@@ -319,6 +322,10 @@ class PsicologoForm(MatriculaFormMixin, UsuarioBaseForm):
         self.fields["titulo"].help_text = (
             "Adjunta el titulo profesional en formato PDF."
         )
+        if self.instance.pk and not self.instance.verificado:
+            # Alta rapida: el titulo se manda por "Aparecer en el buscador".
+            del self.fields["titulo"]
+            self.fields["ramas"].required = False
         self.fields["sobre_mi"].label = "Sobre mí"
 
     def sync_ramas(self, psicologo):

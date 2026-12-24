@@ -313,7 +313,7 @@ main.detail-main {
             </span>
             {% if solicitud.psicologo %}
                 <div class="profile-note">
-                    La solicitud ya fue aprobada y se creo el psicologo #{{ solicitud.psicologo_id }}.
+                    {% if solicitud.estado == 'APROBADO' %}La solicitud ya fue aprobada: es el psicologo #{{ solicitud.psicologo_id }}.{% else %}Ya usa el sistema con sus pacientes. Al aprobar, aparece en el buscador.{% endif %} <a href="{% url 'usuario:psicologo_detail' solicitud.psicologo_id %}">Ver perfil</a>
                 </div>
             {% endif %}
         </aside>
@@ -329,19 +329,19 @@ main.detail-main {
                         </div>
                         <div class="info-item">
                             <span class="info-label">Fecha de nacimiento</span>
-                            <span class="info-value">{{ solicitud.fch_nacimiento|date:"d/m/Y" }}</span>
+                            <span class="info-value">{{ solicitud.fch_nacimiento|date:"d/m/Y"|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Edad</span>
-                            <span class="info-value">{{ solicitud.edad }} años</span>
+                            <span class="info-value">{% if solicitud.edad is not None %}{{ solicitud.edad }} años{% endif %}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Sexo</span>
-                            <span class="info-value">{{ solicitud.id_sexo }}</span>
+                            <span class="info-value">{{ solicitud.id_sexo|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Estado civil</span>
-                            <span class="info-value">{{ solicitud.id_std_civil }}</span>
+                            <span class="info-value">{{ solicitud.id_std_civil|default:"Sin cargar" }}</span>
                         </div>
                     </div>
                 </section>
@@ -355,11 +355,11 @@ main.detail-main {
                         </div>
                         <div class="info-item">
                             <span class="info-label">Telefono</span>
-                            <span class="info-value">{{ solicitud.telefono }}</span>
+                            <span class="info-value">{{ solicitud.telefono|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Domicilio</span>
-                            <span class="info-value">{{ solicitud.domicilio }}</span>
+                            <span class="info-value">{{ solicitud.domicilio|default:"Sin cargar" }}</span>
                         </div>
                     </div>
                 </section>
@@ -369,19 +369,19 @@ main.detail-main {
                     <div class="info-list">
                         <div class="info-item">
                             <span class="info-label">Pais</span>
-                            <span class="info-value">{{ solicitud.id_pais }}</span>
+                            <span class="info-value">{{ solicitud.id_pais|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Provincia</span>
-                            <span class="info-value">{{ solicitud.id_provincia }}</span>
+                            <span class="info-value">{{ solicitud.id_provincia|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Localidad</span>
-                            <span class="info-value">{{ solicitud.id_localidad }}</span>
+                            <span class="info-value">{{ solicitud.id_localidad|default:"Sin cargar" }}</span>
                         </div>
                         <div class="info-item">
                             <span class="info-label">Zona</span>
-                            <span class="info-value">{{ solicitud.id_zona }}</span>
+                            <span class="info-value">{{ solicitud.id_zona|default:"Sin cargar" }}</span>
                         </div>
                     </div>
                 </section>

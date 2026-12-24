@@ -126,10 +126,8 @@ class UsuarioFormWizardTests(TestCase):
 
     def test_psicologo_create_uses_public_layout_for_visitors(self):
         self.client.logout()
-        response = self.client.get(reverse("usuario:psicologo_create"))
-        self.assertContains(response, "wizard-main-public")
-        self.assertNotContains(response, 'class="admin-topbar', html=False)
-        self.assertNotContains(response, '<aside id="admin-sidebar"', html=False)
+        # Los visitantes van al alta rapida (ver tests_altas.py).
+        self.assertRedirects(self.client.get(reverse("usuario:psicologo_create")), reverse("usuario:psicologo_alta"))
 
 
 class UsuarioListLayoutTests(TestCase):
@@ -2569,6 +2567,7 @@ class FotosDeIdentidadTests(TestCase):
         for nombre in ("dni_frente", "dni_dorso", "foto_identidad"):
             self.assertIn(nombre, form.errors)
         self.assertNotIn("foto", form.errors)
+        self.client.force_login(create_staff_user())
         response = self.client.get(reverse("usuario:psicologo_create"))
         for nombre in ("dni_frente", "dni_dorso", "foto_identidad"):
             self.assertContains(response, f'name="{nombre}"')

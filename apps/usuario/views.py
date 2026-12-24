@@ -335,6 +335,7 @@ class PsicologoDetailAccessMixin(_PerfilAccessBase):
         pk = self.get_perfil_pk()
         if Psicologo.objects.filter(
             pk=pk,
+            verificado=True,
             id_estado__dsc_estado__iexact="ACTIVO",
             id_estado__flg_activo=True,
         ).exists():
@@ -835,6 +836,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
             )
             .prefetch_related(*prefetches, "obras_sociales")
             .filter(
+                verificado=True,
                 id_estado__dsc_estado__iexact="ACTIVO",
                 id_estado__flg_activo=True,
             )
@@ -932,6 +934,7 @@ class PacienteSolicitarPsicologoView(PacienteRequiredMixin, View):
 
         psicologo = get_object_or_404(
             Psicologo.objects.filter(
+                verificado=True,
                 id_estado__dsc_estado__iexact="ACTIVO",
                 id_estado__flg_activo=True,
             ),
@@ -1033,7 +1036,7 @@ class PsicologoFormView(View):
             perfil_description = "Selecciona una o mas ramas profesionales y adjunta tu titulo para enviar la solicitud."
             perfil_fields = [
                 form["ramas"],
-                form["titulo"],
+                *([form["titulo"]] if "titulo" in form.fields else []),
                 form["foto"],
                 form["sobre_mi"],
             ]
@@ -1147,10 +1150,11 @@ class PsicologoCreateView(PsicologoFormView):
     success_url = reverse_lazy("usuario:psicologo_solicitud_enviada")
     success_action = "creado"
 
-    def get_context(self, form, datos_form, psicologo):
-        context = super().get_context(form, datos_form, psicologo)
-        context["public_registration"] = not self.request.user.is_staff
-        return context
+    def dispatch(self, request, *args, **kwargs):
+        # Este formulario largo es del administrador: el psicologo entra por el alta rapida.
+        if not _user_is_staff(request.user):
+            return redirect("usuario:psicologo_alta")
+        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
         form = PsicologoPendienteForm()
@@ -1213,6 +1217,13 @@ class PsicologoPendienteApproveView(StaffRequiredMixin, View):
         estado_activo = PsicologoForm.get_default_estado()
         if estado_activo is None:
             messages.error(request, "No hay un estado ACTIVO configurado para aprobar psicologos.")
+            return redirect(self.success_url)
+
+        if solicitud.psicologo_id:
+            from .altas import aprobar_verificacion, avisar_verificacion_aprobada
+
+            avisar_verificacion_aprobada(request, aprobar_verificacion(solicitud))
+            messages.success(request, "Solicitud aprobada. Ya aparece en el buscador.")
             return redirect(self.success_url)
 
         if self.has_approval_conflicts(solicitud):

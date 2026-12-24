@@ -1,0 +1,31 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Aparecer en el buscador{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}
+:root{--page-w:720px}.ve-ramas>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.ve-ramas label{font-weight:500;display:flex;gap:8px;align-items:center}
+{% endblock %}
+{% block back_url %}{% url 'panel_psicologo' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Aparecer en el buscador</h1>
+    <p>Los pacientes que buscan psicólogo ven solo a profesionales verificados. Con tus pacientes actuales ya podés usar todo el sistema.</p>
+  </div></div>
+
+  {% if psicologo.verificado %}
+    <div class="ag-card"><h2>Ya aparecés</h2><p class="ag-lead">Verificamos tu identidad y tu título. Para que te encuentren por zona, <a href="{% url 'usuario:psicologo_oficina_list' %}">cargá tu oficina</a>.</p></div>
+  {% elif not form %}
+    <div class="ag-card"><h2>Estamos revisando tus datos</h2><p class="ag-lead">Los mandaste el {{ solicitud.fch_actualizacion|date:"d/m/Y" }}. Te avisamos por mail a {{ psicologo.email }}.</p></div>
+  {% else %}
+    {% if solicitud.observacion_rechazo %}<div class="ag-alert warn"><strong>No pudimos aprobarlo.</strong> {{ solicitud.observacion_rechazo }} Corregilo y volvé a mandarlo.</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="ag-card">{% csrf_token %}
+      {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+      {% for field in form %}
+        {% if field.name == "ramas" %}<fieldset class="ag-field ve-ramas" style="border:0;padding:0"><legend style="font-weight:800;margin-bottom:6px">{{ field.label }}</legend>{{ field }}{% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}</fieldset>
+        {% else %}{% include "agenda/_campo.html" %}{% endif %}
+      {% endfor %}
+      <button class="ag-btn" type="submit">Mandar para revisar</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -17,7 +17,7 @@ class HomePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "MenteClara")
         self.assertContains(response, reverse("usuario:paciente_create"))
-        self.assertContains(response, reverse("usuario:psicologo_create"))
+        self.assertContains(response, reverse("usuario:psicologo_alta"))
 
 
 class LoginPageTests(TestCase):

@@ -243,7 +243,15 @@ class AceptacionTerminosMixin(models.Model):
         abstract = True
 
 
-class Psicologo(MatriculaMixin, UsuarioBase):
+class Psicologo(MatriculaMixin, AceptacionTerminosMixin, UsuarioBase):
+    # El alta rapida no la pide (ver altas.py).
+    fch_nacimiento = models.DateField(null=True, verbose_name="Fecha de nacimiento")
+    verificado = models.BooleanField(
+        default=True,
+        editable=False,
+        verbose_name="Aparece en el buscador",
+        help_text="Un administrador reviso su titulo y su identidad.",
+    )
     matricula_verificada_en = models.DateTimeField(null=True, blank=True, editable=False)
     titulo = models.FileField(
         upload_to="psicologos/titulos/",
@@ -417,7 +425,7 @@ class PsicologoPendiente(MatriculaMixin, AceptacionTerminosMixin, EstadoSolicitu
         blank=True,
         validators=[MinValueValidator(10_000_000_000), MaxValueValidator(99_999_999_999)],
     )
-    fch_nacimiento = models.DateField(verbose_name="Fecha de nacimiento")
+    fch_nacimiento = models.DateField(null=True, verbose_name="Fecha de nacimiento")
     foto = models.FileField(
         upload_to="personas/fotos/",
         null=True,
@@ -457,26 +465,26 @@ class PsicologoPendiente(MatriculaMixin, AceptacionTerminosMixin, EstadoSolicitu
         verbose_name="Sobre mí",
         help_text="Descripción breve del enfoque, experiencia y forma de trabajo del psicólogo.",
     )
-    telefono = models.CharField(max_length=25)
-    domicilio = models.CharField(max_length=200)
-    id_sexo = models.ForeignKey(Sexo, on_delete=models.RESTRICT, verbose_name="Sexo")
+    telefono = models.CharField(max_length=25, default="")
+    domicilio = models.CharField(max_length=200, default="")
+    id_sexo = models.ForeignKey(Sexo, on_delete=models.RESTRICT, null=True, verbose_name="Sexo")
     id_std_civil = models.ForeignKey(
         TipoCivil,
-        on_delete=models.RESTRICT,
+        on_delete=models.RESTRICT, null=True,
         verbose_name="Estado civil",
     )
-    id_pais = models.ForeignKey(Pais, on_delete=models.RESTRICT, verbose_name="Pais")
+    id_pais = models.ForeignKey(Pais, on_delete=models.RESTRICT, null=True, verbose_name="Pais")
     id_provincia = models.ForeignKey(
         Provincia,
-        on_delete=models.RESTRICT,
+        on_delete=models.RESTRICT, null=True,
         verbose_name="Provincia",
     )
     id_localidad = models.ForeignKey(
         Localidad,
-        on_delete=models.RESTRICT,
+        on_delete=models.RESTRICT, null=True,
         verbose_name="Localidad",
     )
-    id_zona = models.ForeignKey(Zona, on_delete=models.RESTRICT, verbose_name="Zona")
+    id_zona = models.ForeignKey(Zona, on_delete=models.RESTRICT, null=True, verbose_name="Zona")
     password_hash = models.CharField(max_length=128)
     id_estado = models.ForeignKey(
         Estado,

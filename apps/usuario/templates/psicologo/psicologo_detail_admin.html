@@ -101,6 +101,10 @@
             <span>DNI<strong>{{ psicologo.dni }}</strong></span>
           </div>
           <div class="profile-side-item">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <span>Buscador de pacientes<strong>{% if psicologo.verificado %}Aparece{% else %}Todavía no aparece{% endif %}</strong>{% if not psicologo.verificado and not user.is_staff %} <a href="{% url 'usuario:verificacion' %}">Aparecer en el buscador</a>{% endif %}</span>
+          </div>
+          <div class="profile-side-item">
             <i class="fa-solid fa-envelope" aria-hidden="true"></i>
             <span>Correo electronico<strong>{{ psicologo.email }}</strong></span>
           </div>

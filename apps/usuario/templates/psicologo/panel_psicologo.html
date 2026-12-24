@@ -31,11 +31,12 @@
     </div>
   </section>
 
-  {% if evaluaciones_alerta or not panel_profile.matricula_nro or copias_pendientes %}
+  {% if evaluaciones_alerta or not panel_profile.matricula_nro or copias_pendientes or not panel_profile.verificado %}
   <section class="psy-avisos" aria-label="Avisos">
     {% for e in evaluaciones_alerta %}<p class="urgente"><span><strong>{{ e.paciente.nombres }}</strong> respondió un cuestionario que conviene revisar hoy.</span><a href="{% url 'clinica:evaluacion_detalle' e.pk %}">Ver respuestas</a></p>{% endfor %}
     {% for copia in copias_pendientes %}<p><span><strong>{{ copia.historia.paciente.nombres }}</strong> pidió la copia de su historia clínica. {% if copia.vencida %}El plazo ya venció.{% else %}Entregala antes del {{ copia.vence_en|date:"d/m H:i" }}.{% endif %}</span><a href="{% url 'clinica:historia' copia.historia.paciente_id %}">Revisar</a></p>{% endfor %}
     {% if not panel_profile.matricula_nro %}<p><span>Falta tu número de matrícula. Los pacientes lo ven en tu perfil y sale en tus documentos.</span><a href="{% url 'usuario:psicologo_update' panel_profile.pk %}">Cargar matrícula</a></p>{% endif %}
+    {% if not panel_profile.verificado %}<p><span>Todavía no aparecés en el buscador de pacientes. Todo lo demás ya lo podés usar.</span><a href="{% url 'usuario:verificacion' %}">Aparecer en el buscador</a></p>{% endif %}
   </section>
   {% endif %}
 

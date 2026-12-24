@@ -1,0 +1,24 @@
+{% extends "registration/auth_base.html" %}
+{% block title %}Crear cuenta de psicólogo{% endblock %}
+{% block content %}
+<style>.login-form .login-input{width:100%}.alta-check{display:flex;gap:10px;align-items:flex-start;line-height:1.45;font-size:.94rem}.alta-check input{margin-top:4px;flex:none}.alta-ayuda{display:block;margin-top:4px;color:#61597c;font-size:.86rem}</style>
+<h1 class="auth-title">Creá tu cuenta de psicólogo</h1>
+<p class="auth-text">Entrás en el momento y ya podés usar la agenda, las historias clínicas y los cobros con tus pacientes. El título y el DNI te los pedimos después, solo si querés aparecer en el buscador.</p>
+{% if form.non_field_errors %}<div class="login-alert" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+<form method="post" class="login-form">{% csrf_token %}
+  {% for field in form %}
+  <div class="login-field">
+    {% if field.name == "acepta_terminos" %}
+      <label class="alta-check" for="{{ field.id_for_label }}">{{ field }}<span>Leí y acepto los <a href="{% url 'terminos' %}" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+    {% else %}
+      <label for="{{ field.id_for_label }}" class="login-label">{{ field.label }}</label>
+      <div class="input-shell">{{ field }}</div>
+      {% if field.help_text %}<small class="alta-ayuda">{{ field.help_text }}</small>{% endif %}
+    {% endif %}
+    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+  <button type="submit" class="login-submit">Crear cuenta y entrar</button>
+</form>
+<p class="auth-links"><a href="{% url 'login' %}">Ya tengo cuenta</a></p>
+{% endblock %}
