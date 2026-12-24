@@ -453,7 +453,7 @@ class CopiaPedirView(PacienteClinicaMixin, View):
     def post(self, request, psicologo_pk):
         historia = get_object_or_404(HistoriaClinica, psicologo_id=psicologo_pk, paciente=self.get_paciente())
         try:
-            services.pedir_copia(historia)
+            services.pedir_copia(historia, historia.paciente)
             messages.success(request, "Pedido enviado. Tu psicólogo tiene 48 horas para entregarte la copia.")
         except ValidationError as exc:
             messages.info(request, " ".join(exc.messages))

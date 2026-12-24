@@ -1209,6 +1209,78 @@ class PsicologoIdioma(models.Model):
         return f"{self.id_psicologo.nombres} - {self.id_idioma.dsc_idioma}"
 
 
+class Grupo(models.Model):
+    """Una pareja o familia que se atiende junta. Cada persona conserva su ficha y su historia.
+    En pantalla nunca se dice "grupo" (ver apps/agenda/grupos.py)."""
+
+    PAREJA, FAMILIA = "PAREJA", "FAMILIA"
+    TIPO_CHOICES = ((PAREJA, "Pareja"), (FAMILIA, "Familia"))
+    PARTES, UNO = "PARTES", "UNO"
+    PAGO_CHOICES = ((PARTES, "Entre todos, en partes iguales"), (UNO, "Una sola persona"))
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="grupos")
+    tipo = models.CharField(max_length=8, choices=TIPO_CHOICES, default=PAREJA, verbose_name="¿Qué son?")
+    nombre = models.CharField(
+        max_length=80, blank=True, default="", verbose_name="Nombre", help_text="Lo ves solo vos. Ej: Familia Pérez.",
+    )
+    duracion_minutos = models.PositiveSmallIntegerField(
+        default=90, validators=[MinValueValidator(30), MaxValueValidator(180)], verbose_name="Duración (minutos)"
+    )
+    precio_sesion = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0"))], verbose_name="Precio de la sesión ($)",
+        help_text="El total, no lo que paga cada uno.",
+    )
+    forma_pago = models.CharField(max_length=6, choices=PAGO_CHOICES, default=PARTES, verbose_name="¿Quién paga?")
+    pagador = models.ForeignKey(
+        Paciente, on_delete=models.SET_NULL, null=True, blank=True, related_name="grupos_que_paga", verbose_name="Paga"
+    )
+    creado_en = models.DateTimeField(default=timezone.now, editable=False)
+    cerrado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-creado_en", "-pk")
+        verbose_name = "pareja o familia"
+        verbose_name_plural = "parejas y familias"
+
+    def __str__(self):
+        return self.nombre_visible
+
+    @property
+    def activo(self):
+        return self.cerrado_en is None
+
+    @property
+    def personas(self):
+        """Los que estan hoy o, si ya se cerro, todos los que estuvieron (usa el prefetch)."""
+        miembros = sorted(self.miembros.all(), key=lambda m: m.pk)
+        return [m.paciente for m in miembros if m.hasta is None or not self.activo]
+
+    @property
+    def quienes(self):
+        *primeros, ultimo = [p.nombres for p in self.personas] or [""]
+        return f"{', '.join(primeros)} y {ultimo}" if primeros else ultimo
+
+    @property
+    def nombre_visible(self):
+        return self.nombre or self.quienes
+
+
+class GrupoMiembro(models.Model):
+    grupo = models.ForeignKey(Grupo, on_delete=models.CASCADE, related_name="miembros")
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="grupos")
+    desde = models.DateTimeField(default=timezone.now)
+    hasta = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "integrante"
+        verbose_name_plural = "integrantes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("grupo", "paciente"), condition=models.Q(hasta__isnull=True), name="uniq_miembro_activo"
+            )
+        ]
+
+
 class InvitacionPaciente(models.Model):
     """Invitacion por link que un psicologo le manda a un paciente.
 

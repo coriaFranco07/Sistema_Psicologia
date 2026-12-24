@@ -23,7 +23,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.usuario.models import Paciente, Psicologo
+from apps.usuario.models import Grupo, Paciente, Psicologo
 
 from .crypto import decrypt, encrypt
 
@@ -276,7 +276,73 @@ class BloqueoAgenda(models.Model):
         return timezone.localtime(self.hasta - timedelta(minutes=1)).date()
 
 
-class Turno(models.Model):
+def _y(nombres):
+    """Ana, Juan y Luz"""
+    *primeros, ultimo = nombres or [""]
+    return f"{', '.join(primeros)} y {ultimo}" if primeros else ultimo
+
+
+class Cuenta:
+    """Lo que paga una persona: su sesion individual (Turno) o su parte de una conjunta
+    (ParticipanteTurno). Las dos tienen `paciente`, `estado`, `monto_sesion` y `cobros`."""
+
+    es_parte = False
+
+    @property
+    def pagos(self):
+        """Los cobros que valen, en orden (usa el prefetch si esta)."""
+        return sorted((c for c in self.cobros.all() if c.devuelto_en is None), key=lambda c: (c.fecha, c.pk))
+
+    @property
+    def monto_pagado(self):
+        return sum((c.monto for c in self.pagos), Decimal("0"))
+
+    @property
+    def a_cobrar(self):
+        """El precio de la sesion o, si no se hizo, lo que se cobra por la ausencia."""
+        if self.estado == Turno.ESTADO_CANCELADO:
+            return self.cargo_ausencia or Decimal("0")
+        if self.estado == Turno.ESTADO_AUSENTE and self.cargo_ausencia is not None:
+            return self.cargo_ausencia
+        return self.monto_sesion
+
+    @property
+    def saldo(self):
+        """Lo que falta pagar de la sesion."""
+        return max((self.a_cobrar or Decimal("0")) - self.monto_pagado, Decimal("0"))
+
+    @property
+    def es_deuda(self):
+        """La sesion ya se hizo, o es una ausencia que se cobra, y falta pagarla."""
+        return self.saldo > 0 and (self.estado == Turno.ESTADO_REALIZADO or bool(self.cargo_ausencia))
+
+    @property
+    def a_devolver(self):
+        return self.monto_pagado - (self.a_cobrar or Decimal("0"))
+
+    @property
+    def puede_registrar_pago(self):
+        if self.estado == Turno.ESTADO_PENDIENTE_PAGO:
+            return False
+        if self.estado == Turno.ESTADO_CANCELADO:
+            return self.saldo > 0
+        return self.saldo > 0 or (self.monto_sesion is None and not self.tiene_pagos)
+
+    @property
+    def facturado(self):
+        return self.facturas.filter(tipo=11, prueba=not settings.ARCA_PRODUCCION).vigentes().exists()
+
+
+class TurnoQuerySet(models.QuerySet):
+    def de_paciente(self, paciente):
+        """Las sesiones individuales y las conjuntas en las que participa."""
+        conjuntas = ParticipanteTurno.objects.filter(paciente=paciente).values("turno")
+        return self.filter(Q(paciente=paciente) | Q(pk__in=conjuntas))
+
+
+class Turno(Cuenta, models.Model):
+    """Una sesion: de un paciente o, si es de pareja o familia, de un `grupo`."""
+
     ESTADO_PENDIENTE_PAGO = "PENDIENTE_PAGO"
     ESTADO_CONFIRMADO = "CONFIRMADO"
     ESTADO_CANCELADO = "CANCELADO"
@@ -317,7 +383,9 @@ class Turno(models.Model):
     MINUTOS_PARA_PAGAR = 30
 
     psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="turnos")
-    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="turnos")
+    # Uno de los dos, nunca ambos. En las conjuntas, quien paga que va en ParticipanteTurno.
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, null=True, blank=True, related_name="turnos")
+    grupo = models.ForeignKey(Grupo, on_delete=models.PROTECT, null=True, blank=True, related_name="turnos")
     inicio = models.DateTimeField()
     fin = models.DateTimeField()
     modalidad = models.CharField(max_length=10, choices=MODALIDAD_CHOICES, default=MODALIDAD_VIRTUAL)
@@ -353,11 +421,17 @@ class Turno(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = TurnoQuerySet.as_manager()
+
     class Meta:
         ordering = ("inicio",)
         verbose_name = "turno"
         verbose_name_plural = "turnos"
         constraints = [
+            models.CheckConstraint(
+                condition=Q(paciente__isnull=False, grupo__isnull=True) | Q(paciente__isnull=True, grupo__isnull=False),
+                name="turno_de_paciente_o_grupo",
+            ),
             # Un mismo horario no puede tener dos turnos vigentes del mismo psicologo.
             models.UniqueConstraint(
                 fields=("psicologo", "inicio"),
@@ -368,7 +442,44 @@ class Turno(models.Model):
         indexes = [models.Index(fields=("estado", "inicio"))]
 
     def __str__(self):
-        return f"{self.paciente.nombres} con {self.psicologo.nombres} - {timezone.localtime(self.inicio):%d/%m %H:%M}"
+        return f"{self.quienes} con {self.psicologo.nombres} - {timezone.localtime(self.inicio):%d/%m %H:%M}"
+
+    @property
+    def partes(self):
+        """Una cuenta por persona: el mismo turno o cada participante de la sesion conjunta."""
+        if self.grupo_id is None:
+            return [self]
+        partes = sorted(self.participantes.all(), key=lambda p: p.pk)
+        for parte in partes:
+            parte.turno = self  # sin otra consulta
+        return partes
+
+    @property
+    def personas(self):
+        return [parte.paciente for parte in self.partes]
+
+    @property
+    def quienes(self):
+        """Los nombres de todos. Es lo que pueden leer los pacientes."""
+        return _y([p.nombres for p in self.personas])
+
+    @property
+    def nombre_visible(self):
+        """Para el psicologo: el nombre que le puso a la pareja o familia, si tiene."""
+        return self.paciente.nombres if self.grupo_id is None else self.grupo.nombre or self.quienes
+
+    @property
+    def tipo_sesion(self):
+        return "sesión" if self.grupo_id is None else f"sesión de {self.grupo.get_tipo_display().lower()}"
+
+    @property
+    def iniciales(self):
+        """Para lo que sale a Google o al telefono."""
+        return _y(["".join(f"{parte[0].upper()}." for parte in p.nombres.split()[:3]) for p in self.personas])
+
+    @property
+    def alguno_con_email(self):
+        return any(p.email_contacto for p in self.personas)
 
     @property
     def es_activo(self):
@@ -396,49 +507,24 @@ class Turno(models.Model):
         """Hay al menos un pago, aunque falte una parte (ver `saldo`)."""
         return self.pago_estado in (self.PAGO_ONLINE, self.PAGO_EXTERNO)
 
-    @property
-    def pagos(self):
-        """Los cobros que valen, en orden (usa el prefetch si esta)."""
-        return sorted((c for c in self.cobros.all() if c.devuelto_en is None), key=lambda c: (c.fecha, c.pk))
-
-    @property
-    def monto_pagado(self):
-        return sum((c.monto for c in self.pagos), Decimal("0"))
-
+    # En una sesion conjunta, la suma de lo de cada uno: lo que a uno le sobra no cubre al otro.
     @property
     def a_cobrar(self):
-        """El precio de la sesion o, si no se hizo, lo que se cobra por la ausencia."""
-        if self.estado == self.ESTADO_CANCELADO:
-            return self.cargo_ausencia or Decimal("0")
-        if self.estado == self.ESTADO_AUSENTE and self.cargo_ausencia is not None:
-            return self.cargo_ausencia
-        return self.monto_sesion
+        if self.grupo_id is None:
+            return super().a_cobrar
+        return sum((p.a_cobrar for p in self.partes), Decimal("0"))
 
     @property
     def saldo(self):
-        """Lo que falta pagar de la sesion."""
-        return max((self.a_cobrar or Decimal("0")) - self.monto_pagado, Decimal("0"))
+        return super().saldo if self.grupo_id is None else sum((p.saldo for p in self.partes), Decimal("0"))
 
     @property
     def es_deuda(self):
-        """La sesion ya se hizo, o es una ausencia que se cobra, y falta pagarla."""
-        return self.saldo > 0 and (self.estado == self.ESTADO_REALIZADO or bool(self.cargo_ausencia))
-
-    @property
-    def a_devolver(self):
-        return self.monto_pagado - (self.a_cobrar or Decimal("0"))
+        return super().es_deuda if self.grupo_id is None else any(p.es_deuda for p in self.partes)
 
     @property
     def puede_registrar_pago(self):
-        if self.estado == self.ESTADO_PENDIENTE_PAGO:
-            return False
-        if self.estado == self.ESTADO_CANCELADO:
-            return self.saldo > 0
-        return self.saldo > 0 or (self.monto_sesion is None and not self.tiene_pagos)
-
-    @property
-    def facturado(self):
-        return self.facturas.filter(tipo=11, prueba=not settings.ARCA_PRODUCCION).vigentes().exists()
+        return self.grupo_id is None and super().puede_registrar_pago  # si es conjunta, a cada uno
 
     @property
     def es_futuro(self):
@@ -462,6 +548,55 @@ class Turno(models.Model):
         )
 
 
+def _del_turno(nombre):
+    return property(lambda self: getattr(self.turno, nombre))
+
+
+class ParticipanteTurno(Cuenta, models.Model):
+    """La parte de una persona en una sesion de pareja o familia."""
+
+    es_parte = True
+
+    turno = models.ForeignKey(Turno, on_delete=models.CASCADE, related_name="participantes")
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="participaciones")
+    monto = models.DecimalField(max_digits=10, decimal_places=2, default=0)  # 0 si paga otro
+    cargo_ausencia = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    asistio = models.BooleanField(null=True)
+    aviso_no_va_en = models.DateTimeField(null=True, blank=True)
+    recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("pk",)
+        verbose_name = "participante"
+        verbose_name_plural = "participantes"
+        constraints = [models.UniqueConstraint(fields=("turno", "paciente"), name="uniq_participante_por_turno")]
+
+    def __str__(self):
+        return f"{self.paciente.nombres}: {self.turno}"
+
+    for _nombre in (
+        "psicologo", "psicologo_id", "grupo", "inicio", "fin", "modalidad", "sede", "lugar", "link_sala", "estado",
+        "es_activo", "es_futuro", "serie", "pago_estado", "monto_online", "pago_pendiente_vigente", "tipo_sesion",
+        "get_estado_display", "get_modalidad_display",
+    ):
+        locals()[_nombre] = _del_turno(_nombre)
+    del _nombre
+
+    @property
+    def monto_sesion(self):
+        return self.monto
+
+    @property
+    def tiene_pagos(self):
+        return bool(self.pagos)
+
+    @property
+    def otros(self):
+        """Con quienes comparte la sesion."""
+        return _y([p.nombres for p in self.turno.personas if p.pk != self.paciente_id])
+
+
 class Cobro(models.Model):
     """Un pago de una sesion. Puede haber varios: la seña online y el resto aparte."""
 
@@ -469,6 +604,10 @@ class Cobro(models.Model):
     MEDIO_CHOICES = ((MERCADO_PAGO, "Mercado Pago"), *Turno.MEDIO_CHOICES)
 
     turno = models.ForeignKey(Turno, on_delete=models.CASCADE, related_name="cobros")
+    # Quien pago, en las sesiones conjuntas.
+    participacion = models.ForeignKey(
+        ParticipanteTurno, on_delete=models.CASCADE, null=True, blank=True, related_name="cobros"
+    )
     monto = models.DecimalField(max_digits=10, decimal_places=2)
     medio = models.CharField(max_length=15, choices=MEDIO_CHOICES)
     fecha = models.DateField()
@@ -484,6 +623,10 @@ class Cobro(models.Model):
 
     def __str__(self):
         return f"{self.get_medio_display()} {self.monto} ({self.fecha:%d/%m/%Y})"
+
+    @property
+    def paciente(self):
+        return (self.participacion or self.turno).paciente
 
 
 def ruta_comprobante(aviso, filename):
@@ -586,7 +729,7 @@ class MensajeWhatsApp(models.Model):
         verbose_name = "mensaje de WhatsApp"
         verbose_name_plural = "mensajes de WhatsApp"
         indexes = [models.Index(fields=("psicologo", "creado_en"))]
-        constraints = [models.UniqueConstraint(fields=("turno", "inicio"), name="uniq_whatsapp_por_turno")]
+        constraints = [models.UniqueConstraint(fields=("turno", "inicio", "telefono"), name="uniq_whatsapp_por_turno")]
 
     def __str__(self):
         return f"{self.turno} ({self.get_estado_display()})"
@@ -666,6 +809,9 @@ class Factura(models.Model):
 
     psicologo = models.ForeignKey(Psicologo, on_delete=models.PROTECT, related_name="facturas")
     turno = models.ForeignKey(Turno, on_delete=models.PROTECT, related_name="facturas")
+    participacion = models.ForeignKey(
+        ParticipanteTurno, on_delete=models.PROTECT, null=True, blank=True, related_name="facturas"
+    )
     asociada = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="notas")
     prueba = models.BooleanField(default=False)
     estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default=PENDIENTE)
@@ -709,6 +855,10 @@ class Factura(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} {self.numero_completo}"
+
+    @property
+    def cuenta(self):
+        return self.participacion or self.turno
 
     @property
     def numero_completo(self):

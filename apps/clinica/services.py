@@ -151,10 +151,10 @@ def sesiones_sin_nota(psicologo, paciente=None):
 
 # --- Copia de la historia para el paciente -----------------------------------------
 
-def pedir_copia(historia):
+def pedir_copia(historia, paciente):
     try:
         with transaction.atomic():
-            solicitud = SolicitudCopia.objects.create(historia=historia)
+            solicitud = SolicitudCopia.objects.create(historia=historia, pedida_por=paciente)
     except IntegrityError as exc:
         raise ValidationError("Ya pediste la copia. Te avisamos por mail cuando esté lista.") from exc
     send_branded_email(

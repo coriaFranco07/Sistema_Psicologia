@@ -1,7 +1,7 @@
 """Historia clinica digital.
 
-- Una historia por par psicologo-paciente. Solo la lee el psicologo que la
-  escribe; el paciente recibe una copia en PDF cuando la pide (Ley 26.529).
+- Una historia por par psicologo-paciente, y otra aparte por cada pareja o familia
+  para lo que se trabaja en conjunto. Solo la lee el psicologo que la escribe; el paciente recibe una copia en PDF cuando la pide (Ley 26.529).
 - Todo el contenido clinico se guarda cifrado (ver crypto.py).
 - Nada se pisa ni se borra: cada cambio agrega una version con autor y fecha.
 - Cada acceso queda en AccesoHistoria.
@@ -15,7 +15,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.agenda.models import MODALIDAD_CHOICES, MODALIDAD_VIRTUAL, Turno
-from apps.usuario.models import Paciente, Psicologo
+from apps.usuario.models import Grupo, Paciente, Psicologo
 
 from . import evaluaciones
 from .crypto import TextoCifradoField
@@ -66,17 +66,32 @@ class FichaClinica(models.Model):
 
 class HistoriaClinica(FichaClinica):
     psicologo = models.ForeignKey(Psicologo, on_delete=models.PROTECT, related_name="historias_clinicas")
-    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="historias_clinicas")
+    paciente = models.ForeignKey(
+        Paciente, on_delete=models.PROTECT, null=True, blank=True, related_name="historias_clinicas"
+    )
+    grupo = models.OneToOneField(Grupo, on_delete=models.PROTECT, null=True, blank=True, related_name="historia")
     abierta_en = models.DateTimeField(default=timezone.now, editable=False)
     alta_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "historia clínica"
         verbose_name_plural = "historias clínicas"
-        constraints = [models.UniqueConstraint(fields=("psicologo", "paciente"), name="uniq_historia_por_vinculo")]
+        constraints = [
+            models.UniqueConstraint(fields=("psicologo", "paciente"), name="uniq_historia_por_vinculo"),
+            models.CheckConstraint(
+                condition=models.Q(paciente__isnull=False, grupo__isnull=True)
+                | models.Q(paciente__isnull=True, grupo__isnull=False),
+                name="historia_de_paciente_o_grupo",
+            ),
+        ]
 
     def __str__(self):
         return f"Historia clínica {self.pk}"
+
+    @property
+    def titular(self):
+        """De quien es, para los titulos."""
+        return self.grupo.nombre_visible if self.grupo_id else self.paciente.nombres
 
 
 class HistoriaVersion(SoloAgregar, FichaClinica):
@@ -144,6 +159,7 @@ class SolicitudCopia(models.Model):
     HORAS = 48
 
     historia = models.ForeignKey(HistoriaClinica, on_delete=models.PROTECT, related_name="solicitudes_copia")
+    pedida_por = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="copias_pedidas")
     pedida_en = models.DateTimeField(default=timezone.now, editable=False)
     entregada_en = models.DateTimeField(null=True, blank=True)
 
@@ -151,7 +167,9 @@ class SolicitudCopia(models.Model):
         ordering = ("-pedida_en",)
         constraints = [
             models.UniqueConstraint(
-                fields=("historia",), condition=models.Q(entregada_en__isnull=True), name="uniq_copia_pendiente"
+                fields=("historia", "pedida_por"),
+                condition=models.Q(entregada_en__isnull=True),
+                name="uniq_copia_pendiente",
             )
         ]
 
@@ -164,9 +182,26 @@ class SolicitudCopia(models.Model):
         return self.entregada_en is None and timezone.now() > self.vence_en
 
 
+class AutorizacionCopia(models.Model):
+    """Otro integrante autoriza a entregar la copia de la historia conjunta."""
+
+    PACIENTE, PSICOLOGO = "PACIENTE", "PSICOLOGO"
+
+    solicitud = models.ForeignKey(SolicitudCopia, on_delete=models.CASCADE, related_name="autorizaciones")
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="copias_autorizadas")
+    autorizada_en = models.DateTimeField(default=timezone.now, editable=False)
+    # PSICOLOGO: no tiene cuenta y autorizo por escrito.
+    por = models.CharField(max_length=10, choices=((PACIENTE, "Desde su cuenta"), (PSICOLOGO, "Por escrito")), default=PACIENTE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("solicitud", "paciente"), name="uniq_autorizacion_copia")]
+
+
 class Consentimiento(models.Model):
     psicologo = models.ForeignKey(Psicologo, on_delete=models.PROTECT, related_name="consentimientos")
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="consentimientos")
+    # El de las sesiones conjuntas es otro documento: cada integrante firma el suyo.
+    grupo = models.ForeignKey(Grupo, on_delete=models.PROTECT, null=True, blank=True, related_name="consentimientos")
     version = models.CharField(max_length=20)
     texto = TextoCifradoField()
     firmante_nombre = models.CharField(max_length=100, verbose_name="Nombre y apellido")
@@ -183,14 +218,22 @@ class Consentimiento(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=("psicologo", "paciente"),
-                condition=models.Q(revocado_en__isnull=True),
+                condition=models.Q(revocado_en__isnull=True, grupo__isnull=True),
                 name="uniq_consentimiento_vigente",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=("grupo", "paciente"),
+                condition=models.Q(revocado_en__isnull=True, grupo__isnull=False),
+                name="uniq_consentimiento_conjunto",
+            ),
         ]
 
     @classmethod
-    def vigente(cls, psicologo, paciente):
-        return cls.objects.filter(psicologo=psicologo, paciente=paciente, revocado_en__isnull=True).first()
+    def vigente(cls, psicologo, paciente, grupo=None):
+        """El individual o, con `grupo`, el de esas sesiones conjuntas."""
+        return cls.objects.filter(
+            psicologo=psicologo, paciente=paciente, grupo=grupo, revocado_en__isnull=True
+        ).first()
 
 
 class Evaluacion(models.Model):

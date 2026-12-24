@@ -17,7 +17,7 @@ from django.views import View
 from apps.core.views import get_estado_activo
 
 from .invitaciones import PsicologoActivoRequiredMixin, invitar
-from .models import InvitacionPaciente, Paciente, PsicologoPaciente, sync_psicologo_paciente_activo
+from .models import GrupoMiembro, InvitacionPaciente, Paciente, PsicologoPaciente, sync_psicologo_paciente_activo
 
 CAMPOS_COBERTURA = (
     "modalidad_pago", "obra_social", "nro_afiliado", "plan_cobertura", "coseguro", "precio_sesion",
@@ -219,6 +219,10 @@ def validar_misma_persona(ficha, cuenta):
         raise ValidationError(
             "El DNI de esta invitación no es el de tu cuenta. Si es para otra persona, cerrá tu sesión y que la abra "
             "desde la suya. Si es para vos, pedile a tu psicólogo que revise el DNI que cargó."
+        )
+    if GrupoMiembro.objects.filter(paciente=cuenta, grupo__in=ficha.grupos.values("grupo")).exists():
+        raise ValidationError(
+            "Esta invitación es para otra persona. Cerrá tu sesión y abrila desde la cuenta que corresponde."
         )
 
 
