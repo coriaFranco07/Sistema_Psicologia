@@ -25,6 +25,12 @@
   </form>
 
   <div class="ag-card">
+    <h2>Obras sociales y formas de pago</h2>
+    <p class="ag-lead">{% with obras=psicologo.obras_sociales.all %}{% if obras %}Trabajás con: {{ obras|join:", " }}.{% else %}No cargaste obras sociales.{% endif %}{% endwith %}{% if psicologo.atiende_particular %} Atendés particular.{% endif %}{% if psicologo.acepta_reintegro %} Entregás factura para reintegro.{% endif %}</p>
+    <a class="ag-btn light" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Editar</a>
+  </div>
+
+  <div class="ag-card">
     <h2>Mercado Pago</h2>
     {% if config.mp_conectado %}
       <p class="ag-lead">Tu cuenta está conectada{% if config.mp_conectado_en %} desde el {{ config.mp_conectado_en|date:"d/m/Y" }}{% endif %}. Los cobros se acreditan directo en tu Mercado Pago: MenteClara no se queda con ningún porcentaje.</p>

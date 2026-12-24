@@ -133,5 +133,9 @@ class CoberturasTests(TestCase):
         self.client.force_login(self.user_laura)
         response = self.client.get(reverse("usuario:psicologo_mi_perfil"), follow=True)
         self.assertContains(response, reverse("usuario:psicologo_atencion_update", args=[self.laura.pk]))
-        self.assertContains(response, reverse("usuario:psicologo_cobertura_update", args=[self.laura.pk]))
+        self.assertContains(response, reverse("agenda:cobros"))
         self.assertContains(response, "Precio y cobertura")
+        self.assertContains(
+            self.client.get(reverse("agenda:cobros")),
+            reverse("usuario:psicologo_cobertura_update", args=[self.laura.pk]),
+        )

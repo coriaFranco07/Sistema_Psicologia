@@ -76,10 +76,11 @@ class SedesTests(AgendaBaseTestCase):
         self.sur.save()
         self.assertEqual(services.horarios_disponibles(self.psicologo, desde=self.lunes_9.date(), dias=1), [])
 
-    def test_el_menu_tiene_precios_y_obras_sociales_y_el_perfil_no_tiene_botones(self):
+    def test_el_menu_tiene_cobros_y_horario_del_chat_y_el_perfil_no_tiene_botones(self):
         self.client.force_login(self.user_psicologo)
         html = self.client.get(reverse("usuario:psicologo_detail", args=[self.psicologo.pk])).content.decode()
-        for nombre in ("psicologo_atencion_update", "psicologo_cobertura_update"):
-            self.assertEqual(html.count(reverse(f"usuario:{nombre}", args=[self.psicologo.pk])), 1, nombre)
-        for texto in ("Precios y horarios", "Obras sociales", "Sedes"):
+        self.assertEqual(html.count(reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk])), 1)
+        self.assertNotIn(reverse("usuario:psicologo_cobertura_update", args=[self.psicologo.pk]), html)
+        self.assertEqual(html.count(reverse("agenda:cobros")), 1)
+        for texto in ("Horario del chat", "Cobros"):
             self.assertIn(texto, html)

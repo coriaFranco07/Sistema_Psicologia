@@ -2548,6 +2548,13 @@ class PsicologoAtencionUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
     template_name = "psicologo/psicologo_atencion_form.html"
     context_object_name = "psicologo"
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # El psicologo carga el precio en Cobros; aca solo queda el horario del chat.
+        if not (self.request.user.is_staff or self.request.user.is_superuser):
+            del form.fields["valor_sesion_base"]
+        return form
+
     def get_success_url(self):
         # El psicologo llega desde el menu: se queda en la pantalla. El staff vuelve a la ficha.
         es_staff = self.request.user.is_staff or self.request.user.is_superuser

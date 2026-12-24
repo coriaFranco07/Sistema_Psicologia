@@ -1,5 +1,5 @@
 {% extends "usuario/base_simple.html" %}
-{% block title %}Precio y horario de atención{% endblock %}
+{% block title %}{% if panel_role == "admin" %}Precio y horario del chat{% else %}Horario del chat{% endif %}{% endblock %}
 
 {% block extra_styles %}
 :root{--page-w:640px}
@@ -20,8 +20,8 @@
 <div class="at-page">
   <form method="post" class="at-card">
     {% csrf_token %}
-    <h1>Precios y horarios de atención</h1>
-    <p>El precio se muestra en tu perfil público. El horario de respuesta lo ven tus pacientes en el chat, para que sepan cuándo esperar tu respuesta.</p>
+    <h1>{% if panel_role == "admin" %}Precio y horario del chat{% else %}Horario del chat{% endif %}</h1>
+    <p>{% if panel_role == "admin" %}El precio se muestra en el perfil público. {% endif %}El horario de respuesta lo ven los pacientes en el chat, para saber cuándo esperar la respuesta. No cambia los horarios en los que se reservan turnos.</p>
     {% for field in form %}
       <div class="at-field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
