@@ -1,0 +1,9 @@
+<script>
+  (function () {
+    // La sede solo se pregunta en sesiones presenciales.
+    var modalidad = document.querySelector("[name=modalidad]"), sede = document.querySelector("[data-sede]");
+    if (!modalidad || !sede) return;
+    function ver() { sede.style.display = modalidad.value === "PRESENCIAL" ? "" : "none"; }
+    modalidad.addEventListener("change", ver); ver();
+  })();
+</script>

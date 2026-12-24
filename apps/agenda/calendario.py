@@ -35,7 +35,7 @@ def _utc(fecha):
 def generar(psicologo):
     ahora = timezone.now()
     turnos = (
-        Turno.objects.select_related("paciente", "psicologo__config_agenda")
+        Turno.objects.select_related("paciente", "psicologo__config_agenda", "sede__id_localidad")
         .filter(psicologo=psicologo, inicio__gte=ahora - timedelta(days=30), inicio__lt=ahora + timedelta(days=365))
         .exclude(estado__in=(Turno.ESTADO_CANCELADO, Turno.ESTADO_PENDIENTE_PAGO))
         .order_by("inicio")
@@ -59,8 +59,9 @@ def generar(psicologo):
             f"DTEND:{_utc(turno.fin)}",
             f"SUMMARY:{_escapar(f'Turno {iniciales} ({turno.get_modalidad_display().lower()})')}",
         ]
-        if turno.link_sala:
-            lineas.append(f"LOCATION:{_escapar(turno.link_sala)}")
+        lugar = turno.link_sala or turno.lugar
+        if lugar:
+            lineas.append(f"LOCATION:{_escapar(lugar)}")
         lineas.append("END:VEVENT")
     lineas.append("END:VCALENDAR")
     return "\r\n".join(_plegar(linea) for linea in lineas) + "\r\n"

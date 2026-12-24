@@ -12,6 +12,7 @@
     {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
     <div class="ag-grid two">{% include "agenda/_campo.html" with field=form.fecha %}{% include "agenda/_campo.html" with field=form.hora %}</div>
     {% include "agenda/_campo.html" with field=form.modalidad %}
+    <div data-sede>{% include "agenda/_campo.html" with field=form.sede %}</div>
     {% include "agenda/_campo.html" with field=form.link_videollamada %}
     <div class="ag-actions" style="justify-content:flex-end">
       <a class="ag-btn light" href="{% url 'agenda:agenda' %}">Volver sin cambiar</a>
@@ -19,4 +20,5 @@
     </div>
   </form>
 </div>
+{% include "agenda/_sede_js.html" %}
 {% endblock %}

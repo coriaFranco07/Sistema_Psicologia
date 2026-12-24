@@ -76,8 +76,10 @@
       {% if panel_role != "paciente" %}
         <div class="psy-admin-actions">
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">Sobre mí</a>
-          <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio y horario</a>
+          {% if panel_role == "admin" %}
+          <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precios y horarios</a>
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
+          {% endif %}
           {% if psicologo.titulo %}
             <a class="psy-admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
           {% endif %}

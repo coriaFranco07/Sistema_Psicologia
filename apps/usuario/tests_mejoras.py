@@ -48,7 +48,7 @@ class AtencionPsicologoTests(TestCase):
         url = reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk])
         response = self.client.post(url, {"valor_sesion_base": "35000", "horario_respuesta": "Lun a vie 9 a 18"})
         self.assertRedirects(
-            response, reverse("usuario:psicologo_detail", args=[self.psicologo.pk]), fetch_redirect_response=False
+            response, reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk]), fetch_redirect_response=False
         )
         self.psicologo.refresh_from_db()
         self.assertEqual(self.psicologo.valor_sesion_base, Decimal("35000"))

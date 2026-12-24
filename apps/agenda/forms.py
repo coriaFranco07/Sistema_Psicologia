@@ -4,9 +4,9 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from apps.usuario.models import Psicologo, PsicologoPaciente
+from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 
-from .models import MODALIDAD_CHOICES, BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import MODALIDAD_CHOICES, MODALIDAD_PRESENCIAL, BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
 
 
 class ValorSesionForm(forms.ModelForm):
@@ -125,10 +125,40 @@ class CobroForm(forms.ModelForm):
         return cleaned
 
 
+class SedeField(forms.ModelChoiceField):
+    def label_from_instance(self, sede):
+        return sede.direccion
+
+
+def _sede_field(psicologo=None):
+    return SedeField(
+        queryset=PsicologoOficina.activas_de(psicologo) if psicologo else PsicologoOficina.objects.none(),
+        label="Sede",
+        required=False,
+        empty_label="Elegí la sede",
+        widget=forms.Select(attrs={"class": "app-select"}),
+        help_text="Solo para sesiones presenciales.",
+    )
+
+
+def _validar_sede(form, cleaned):
+    """Con sedes cargadas, una sesion presencial tiene que decir en cual es."""
+    sedes = form.fields["sede"].queryset
+    if cleaned.get("modalidad") != MODALIDAD_PRESENCIAL:
+        cleaned["sede"] = None
+    elif not cleaned.get("sede") and "sede" not in form.errors:
+        opciones = list(sedes[:2])
+        if len(opciones) == 1:
+            cleaned["sede"] = opciones[0]
+        elif opciones:
+            form.add_error("sede", "Elegí en qué sede es la sesión presencial.")
+    return cleaned
+
+
 class FranjaHorariaForm(forms.ModelForm):
     class Meta:
         model = FranjaHoraria
-        fields = ["dia_semana", "hora_inicio", "hora_fin", "modalidad"]
+        fields = ["dia_semana", "hora_inicio", "hora_fin", "modalidad", "sede"]
         widgets = {
             "dia_semana": forms.Select(attrs={"class": "app-select"}),
             "hora_inicio": forms.TimeInput(attrs={"class": "app-input", "type": "time"}, format="%H:%M"),
@@ -139,9 +169,10 @@ class FranjaHorariaForm(forms.ModelForm):
     def __init__(self, *args, psicologo=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.psicologo = psicologo
+        self.fields["sede"] = _sede_field(psicologo)
 
     def clean(self):
-        cleaned = super().clean()
+        cleaned = _validar_sede(self, super().clean())
         dia, inicio, fin = cleaned.get("dia_semana"), cleaned.get("hora_inicio"), cleaned.get("hora_fin")
         if dia is not None and inicio and fin and self.psicologo is not None:
             if fin <= inicio:
@@ -183,6 +214,8 @@ class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
         choices=MODALIDAD_CHOICES, label="Modalidad", widget=forms.Select(attrs={"class": "app-select"})
     )
 
+    sede = _sede_field()
+
     repetir = forms.ChoiceField(
         choices=(("", "No, es un solo turno"), ("1", "Todas las semanas"), ("2", "Cada dos semanas")),
         label="¿Se repite?",
@@ -210,12 +243,17 @@ class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
             .order_by("id_paciente__nombres")
         )
         self.fields["vinculo"].label_from_instance = lambda vinculo: vinculo.id_paciente.nombres
+        self.fields["sede"].queryset = PsicologoOficina.activas_de(psicologo)
+
+    def clean(self):
+        return _validar_sede(self, super().clean())
 
 
 class TurnoEditarForm(_FechaHoraMixin, forms.Form):
     fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     hora = forms.TimeField(label="Hora", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
     modalidad = forms.ChoiceField(choices=MODALIDAD_CHOICES, label="Modalidad")
+    sede = _sede_field()
     link_videollamada = forms.URLField(
         max_length=300,
         required=False,
@@ -223,6 +261,13 @@ class TurnoEditarForm(_FechaHoraMixin, forms.Form):
         label="Link de videollamada para este turno",
         help_text="Solo si es distinto al de tu sala.",
     )
+
+    def __init__(self, *args, psicologo=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sede"].queryset = PsicologoOficina.activas_de(psicologo)
+
+    def clean(self):
+        return _validar_sede(self, super().clean())
 
 
 class PagoExternoForm(forms.Form):

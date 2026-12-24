@@ -897,7 +897,13 @@
         .admin-nav{gap:4px!important;padding:6px 0 14px!important}
         .admin-nav-link,
         .admin-nav-submit{min-height:46px!important}
+        .admin-nav-section{margin:12px 0 2px;padding:0 14px;color:#9b92b4;font-size:.76rem;font-weight:900;letter-spacing:.02em}
         @media(max-height:1040px){
+            .admin-sidebar--long .admin-nav-link,
+            .admin-sidebar--long .admin-nav-submit{min-height:36px!important}
+            .admin-sidebar--long .admin-nav{gap:1px!important}
+            .admin-sidebar--long .admin-nav-icon{height:28px}
+            .admin-sidebar--long .admin-nav-section{margin:8px 0 0}
             .admin-sidebar--long .admin-sidebar-card{display:none}
         }
         @media(max-height:820px){
@@ -1400,7 +1406,7 @@
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Oficinas</span></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Sedes</span></span>
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-language"></i></span>
@@ -1418,6 +1424,7 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Inicio</span></span>
                 </a>
+                <p class="admin-nav-section">Mi agenda</p>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:agenda' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Agenda</span></span>
@@ -1426,12 +1433,13 @@
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Horarios</span></span>
                 </a>
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:cobros' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Cobros</span></span>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Sedes</span></span>
                 </a>
+                <p class="admin-nav-section">Pacientes</p>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_list' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mis pacientes</span></span>
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'clinica:inicio' %}">
@@ -1439,35 +1447,47 @@
                     <span class="admin-nav-copy"><span class="admin-nav-label">Historias clínicas</span></span>
                     {% if total_pendientes_clinica %}<span class="admin-nav-badge">{{ total_pendientes_clinica }}</span>{% endif %}
                 </a>
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_invitaciones' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Invitar paciente</span></span>
-                </a>
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Solicitudes</span><span class="admin-nav-legacy">Solicitudes pendientes</span></span>
-                    {% if total_pacientes_pendientes %}<span class="admin-nav-badge">{{ total_pacientes_pendientes }}</span>{% endif %}
-                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'chat:conversation_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mensajes</span></span>
                     {% if total_chat_no_leidos %}<span class="admin-nav-badge">{{ total_chat_no_leidos }}</span>{% endif %}
                 </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Solicitudes</span></span>
+                    {% if total_pacientes_pendientes %}<span class="admin-nav-badge">{{ total_pacientes_pendientes }}</span>{% endif %}
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_invitaciones' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Invitar paciente</span></span>
+                </a>
+                <p class="admin-nav-section">Precios y cobros</p>
+                {% if panel_profile %}
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_atencion_update' panel_profile.pk %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-tag"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Precios y horarios</span></span>
+                </a>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_cobertura_update' panel_profile.pk %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-hospital"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Obras sociales</span></span>
+                </a>
+                {% endif %}
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:cobros' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Cobros</span></span>
+                </a>
+                <p class="admin-nav-section">Mi perfil</p>
+                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}">
+                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mi perfil</span></span>
+                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_rama_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Ramas</span></span>
                 </a>
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_oficina_list' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Oficinas</span></span>
-                </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_idioma_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-language"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Idiomas</span></span>
-                </a>
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_mi_perfil' %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Mi perfil</span></span>
                 </a>
                 <form class="admin-nav-form" method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

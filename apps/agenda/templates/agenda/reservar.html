@@ -25,11 +25,11 @@
     {% for fecha, slots in dias %}
       <p class="ag-day">{{ fecha|date:"l d \d\e F" }}</p>
       <div class="ag-slots" style="margin-bottom:16px">
-        {% for inicio, modalidad in slots %}
+        {% for inicio, modalidad, sede in slots %}
           <form class="ag-inline" method="post" onsubmit="return confirm('¿{% if reprogramar %}Cambiar el turno al{% else %}Reservar el{% endif %} {{ inicio|date:"l d/m" }} a las {{ inicio|date:"H:i" }}?');">
             {% csrf_token %}
             <input type="hidden" name="inicio" value="{{ inicio.isoformat }}">
-            <button class="ag-slot" type="submit">{{ inicio|date:"H:i" }} <small>{% if modalidad == "PRESENCIAL" %}presencial{% else %}virtual{% endif %}</small></button>
+            <button class="ag-slot" type="submit">{{ inicio|date:"H:i" }} <small>{% if modalidad == "PRESENCIAL" %}presencial{% if sede %} · {{ sede.direccion }}{% endif %}{% else %}virtual{% endif %}</small></button>
           </form>
         {% endfor %}
       </div>

@@ -28,7 +28,7 @@
           <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
           <span class="ag-who">
             <strong class="ag-cap">{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
-            <small>{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · Sesión ${{ turno.monto_sesion|floatformat:0 }}{% endif %}</small>
+            <small>{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · Sesión ${{ turno.monto_sesion|floatformat:0 }}{% endif %}{% if turno.lugar %}<br>{{ turno.lugar }}{% endif %}</small>
           </span>
           <span class="ag-tags">
             {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>

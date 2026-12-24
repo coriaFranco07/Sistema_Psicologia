@@ -11,10 +11,16 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.usuario.models import PsicologoPaciente
+from apps.usuario.models import PsicologoOficina, PsicologoPaciente
 
 from . import mercadopago as mp
-from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import (
+    MODALIDAD_PRESENCIAL,
+    BloqueoAgenda,
+    ConfiguracionAgenda,
+    FranjaHoraria,
+    Turno,
+)
 from .notificaciones import (
     enviar_recordatorio,
     enviar_serie_cancelada,
@@ -125,7 +131,12 @@ def horarios_disponibles(psicologo, *, desde=None, dias=7, ahora=None, respetar_
     limite_fecha = hoy + timedelta(days=config.dias_a_futuro)
     minimo = ahora + timedelta(hours=config.anticipacion_horas) if respetar_anticipacion else ahora
 
-    franjas = list(FranjaHoraria.objects.filter(psicologo=psicologo, activa=True))
+    # Una franja presencial en una sede dada de baja no se ofrece.
+    franjas = list(
+        FranjaHoraria.objects.filter(psicologo=psicologo, activa=True).exclude(
+            modalidad=MODALIDAD_PRESENCIAL, sede__id_estado__dsc_estado__iexact="INACTIVO"
+        )
+    )
     if not franjas:
         return []
 
@@ -164,6 +175,45 @@ def es_horario_disponible(psicologo, inicio, ahora=None, excluir=None):
     return None
 
 
+def sede_para(psicologo, inicio, modalidad, elegida=None):
+    """Sede de una sesion presencial: la elegida; si no, la de la franja de ese
+    horario; si no, la unica que tenga. Las virtuales no llevan sede."""
+    if modalidad != MODALIDAD_PRESENCIAL:
+        return None
+    if elegida is not None:
+        if elegida.id_psicologo_id != psicologo.pk or not elegida.activa:
+            raise ValidationError("Esa sede no está disponible.")
+        return elegida
+    local = timezone.localtime(inicio)
+    franja = (
+        FranjaHoraria.objects.select_related("sede__id_estado", "sede__id_localidad")
+        .filter(
+            psicologo=psicologo, activa=True, modalidad=MODALIDAD_PRESENCIAL, dia_semana=local.weekday(),
+            hora_inicio__lte=local.time(), hora_fin__gt=local.time(),
+        )
+        .first()
+    )
+    if franja and franja.sede and franja.sede.activa:
+        return franja.sede
+    sedes = list(PsicologoOficina.activas_de(psicologo)[:2])
+    return sedes[0] if len(sedes) == 1 else None
+
+
+def horarios_con_sede(psicologo, dias):
+    """Agrega a cada horario libre su sede: [(fecha, [(inicio, modalidad, sede)])]."""
+    vistas, resultado = {}, []
+    for fecha, slots in dias:
+        fila = []
+        for inicio, modalidad in slots:
+            local = timezone.localtime(inicio)
+            clave = (local.weekday(), local.time(), modalidad)
+            if clave not in vistas:
+                vistas[clave] = sede_para(psicologo, inicio, modalidad)
+            fila.append((inicio, modalidad, vistas[clave]))
+        resultado.append((fecha, fila))
+    return resultado
+
+
 # --- Reservas ---------------------------------------------------------------
 
 def _validar_horario_del_psicologo(psicologo, inicio, fin, ahora, excluir=None):
@@ -178,7 +228,7 @@ def _validar_horario_del_psicologo(psicologo, inicio, fin, ahora, excluir=None):
 
 
 def reservar_turno(
-    *, psicologo, paciente, inicio, reservado_por, modalidad=None, ahora=None, serie=None, notificar=True
+    *, psicologo, paciente, inicio, reservado_por, modalidad=None, ahora=None, serie=None, notificar=True, sede=None
 ):
     """Crea el turno. Devuelve el Turno; lanza ValidationError si no se puede."""
     ahora = ahora or timezone.now()
@@ -194,7 +244,7 @@ def reservar_turno(
         modalidad_slot = es_horario_disponible(psicologo, inicio, ahora=ahora)
         if modalidad_slot is None:
             raise ValidationError("Ese horario ya no está disponible. Elegí otro.")
-        modalidad = modalidad_slot
+        modalidad, sede = modalidad_slot, None
     else:
         _validar_horario_del_psicologo(psicologo, inicio, fin, ahora)
         modalidad = modalidad or Turno._meta.get_field("modalidad").default
@@ -208,6 +258,7 @@ def reservar_turno(
         inicio=inicio,
         fin=fin,
         modalidad=modalidad,
+        sede=sede_para(psicologo, inicio, modalidad, sede),
         monto_sesion=precio,
         reservado_por=reservado_por,
         serie=serie,
@@ -231,7 +282,7 @@ def reservar_turno(
     return turno
 
 
-def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cantidad):
+def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cantidad, sede=None):
     """Turnos fijos. Las fechas ocupadas o bloqueadas se saltean y se informan.
 
     Devuelve (turnos creados, [(fecha, motivo), ...] salteadas).
@@ -250,6 +301,7 @@ def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cant
                     inicio=fecha,
                     reservado_por=Turno.POR_PSICOLOGO,
                     modalidad=modalidad,
+                    sede=sede,
                     serie=serie,
                     notificar=False,
                 )
@@ -262,7 +314,7 @@ def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cant
     return turnos, salteadas
 
 
-def reprogramar_turno(turno, *, inicio, por, modalidad=None, ahora=None):
+def reprogramar_turno(turno, *, inicio, por, modalidad=None, ahora=None, sede=None):
     """Mueve el turno sin perder el pago. El paciente tiene el mismo plazo que para cancelar."""
     ahora = ahora or timezone.now()
     if turno.estado != Turno.ESTADO_CONFIRMADO:
@@ -285,10 +337,15 @@ def reprogramar_turno(turno, *, inicio, por, modalidad=None, ahora=None):
     anterior = turno.inicio
     turno.inicio, turno.fin = inicio, fin
     turno.modalidad = modalidad or turno.modalidad
+    if por == Turno.POR_PACIENTE:
+        sede = None
+    elif sede is None and turno.modalidad == MODALIDAD_PRESENCIAL:
+        sede = turno.sede
+    turno.sede = sede_para(turno.psicologo, inicio, turno.modalidad, sede)
     turno.recordatorio_enviado_en = None
     try:
         with transaction.atomic():
-            turno.save(update_fields=["inicio", "fin", "modalidad", "recordatorio_enviado_en", "actualizado_en"])
+            turno.save(update_fields=["inicio", "fin", "modalidad", "sede", "recordatorio_enviado_en", "actualizado_en"])
     except IntegrityError as exc:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro.") from exc
     enviar_turno_reprogramado(turno, anterior=anterior, por=por)

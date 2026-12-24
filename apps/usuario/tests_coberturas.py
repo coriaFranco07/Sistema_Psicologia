@@ -51,7 +51,7 @@ class CoberturasTests(TestCase):
         self.client.force_login(self.user_laura)
         url = reverse("usuario:psicologo_cobertura_update", args=[self.laura.pk])
         response = self.client.post(url, {"atiende_particular": "on", "acepta_reintegro": "on", "obras_sociales": [self.ioma.pk]})
-        self.assertRedirects(response, reverse("usuario:psicologo_detail", args=[self.laura.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("usuario:psicologo_cobertura_update", args=[self.laura.pk]), fetch_redirect_response=False)
         self.laura.refresh_from_db()
         self.assertTrue(self.laura.acepta_reintegro)
         self.assertEqual(list(self.laura.obras_sociales.all()), [self.ioma])

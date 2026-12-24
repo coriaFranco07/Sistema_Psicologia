@@ -18,7 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
-from apps.usuario.models import Psicologo, PsicologoPaciente
+from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 from apps.usuario.views import PacienteRequiredMixin
 
 from . import mercadopago as mp
@@ -80,7 +80,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
         config = ConfiguracionAgenda.para(psicologo)
 
         proximos = (
-            Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda")
+            Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda", "sede__id_localidad")
             .filter(psicologo=psicologo, inicio__gte=ahora - timedelta(hours=2))
             .exclude(estado=Turno.ESTADO_CANCELADO)
             .order_by("inicio")[:200]
@@ -133,7 +133,10 @@ class HorariosView(PsicologoActivoRequiredMixin, View):
                 "psicologo": psicologo,
                 "config": ConfiguracionAgenda.para(psicologo),
                 "franja_form": franja_form,
-                "franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True),
+                "franjas": FranjaHoraria.objects.select_related("sede__id_localidad", "sede__id_estado").filter(
+                    psicologo=psicologo, activa=True
+                ),
+                "tiene_sedes": PsicologoOficina.activas_de(psicologo).exists(),
                 "bloqueo_form": bloqueo_form or BloqueoForm(),
                 "bloqueos": BloqueoAgenda.objects.filter(psicologo=psicologo, hasta__gt=timezone.now()),
             },
@@ -295,6 +298,7 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
                 "paciente": datos["vinculo"].id_paciente,
                 "inicio": form.get_inicio(),
                 "modalidad": datos["modalidad"],
+                "sede": datos["sede"],
             }
             try:
                 if datos["repetir"]:
@@ -354,10 +358,12 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
             return redirect("agenda:agenda")
         inicio = timezone.localtime(turno.inicio)
         form = TurnoEditarForm(
+            psicologo=turno.psicologo,
             initial={
                 "fecha": inicio.date(),
                 "hora": inicio.time(),
                 "modalidad": turno.modalidad,
+                "sede": turno.sede_id,
                 "link_videollamada": turno.link_videollamada,
             }
         )
@@ -365,15 +371,18 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
 
     def post(self, request, pk):
         turno, _ = self._turno_editable(pk)
-        form = TurnoEditarForm(request.POST)
+        form = TurnoEditarForm(request.POST, psicologo=turno.psicologo)
         if form.is_valid():
             link, modalidad, inicio = form.cleaned_data["link_videollamada"], form.cleaned_data["modalidad"], form.get_inicio()
-            cambia = (inicio, modalidad) != (turno.inicio, turno.modalidad)
+            sede = form.cleaned_data["sede"]
+            cambia = (inicio, modalidad) != (turno.inicio, turno.modalidad) or (sede and sede.pk != turno.sede_id)
             link_anterior = turno.link_videollamada
             turno.link_videollamada = link
             try:
                 if cambia:
-                    services.reprogramar_turno(turno, inicio=inicio, por=Turno.POR_PSICOLOGO, modalidad=modalidad)
+                    services.reprogramar_turno(
+                        turno, inicio=inicio, por=Turno.POR_PSICOLOGO, modalidad=modalidad, sede=sede
+                    )
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
@@ -626,7 +635,7 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
         paciente = self.get_logged_paciente()
         services.liberar_reservas_vencidas()
         ahora = timezone.now()
-        turnos = Turno.objects.select_related("psicologo__config_agenda").filter(paciente=paciente) if paciente else Turno.objects.none()
+        turnos = Turno.objects.select_related("psicologo__config_agenda", "sede__id_localidad").filter(paciente=paciente) if paciente else Turno.objects.none()
         proximos = list(turnos.filter(inicio__gte=ahora).exclude(estado=Turno.ESTADO_CANCELADO).order_by("inicio"))
         for turno in proximos:
             turno.cancelable = turno.puede_cancelar_paciente(ahora)
@@ -671,7 +680,7 @@ class ReservarTurnoView(PacienteRequiredMixin, View):
                 "psicologo": psicologo,
                 "vinculo": vinculo,
                 "config": config,
-                "dias": dias,
+                "dias": services.horarios_con_sede(psicologo, dias),
                 "semana": semana,
                 "hay_mas": (semana + 1) * self.DIAS_POR_PAGINA <= config.dias_a_futuro,
                 "precio": precio,
@@ -735,10 +744,14 @@ class TurnoReprogramarPacienteView(PacienteRequiredMixin, View):
                 "reprogramar": turno,
                 "psicologo": turno.psicologo,
                 "config": config,
-                "dias": services.horarios_disponibles(
+                "dias": services.horarios_con_sede(
                     turno.psicologo,
-                    desde=timezone.localdate() + timedelta(days=semana * self.DIAS_POR_PAGINA),
-                    dias=self.DIAS_POR_PAGINA,
+                    services.horarios_disponibles(
+                        turno.psicologo,
+                        desde=timezone.localdate() + timedelta(days=semana * self.DIAS_POR_PAGINA),
+                        dias=self.DIAS_POR_PAGINA,
+                        excluir=turno,
+                    ),
                 ),
                 "semana": semana,
                 "hay_mas": (semana + 1) * self.DIAS_POR_PAGINA <= config.dias_a_futuro,

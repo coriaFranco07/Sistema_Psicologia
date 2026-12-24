@@ -21,6 +21,8 @@ def _detalle(turno):
     lineas = [f"Cuándo: {_cuando(turno)}", f"Modalidad: {turno.get_modalidad_display()}"]
     if turno.pago_estado == turno.PAGO_ONLINE and turno.monto_online:
         lineas.append(f"Pagado por Mercado Pago: ${turno.monto_online:,.0f}".replace(",", "."))
+    if turno.lugar:
+        lineas.append(f"Lugar: {turno.lugar} (tel. {turno.sede.telefono})")
     if turno.link_sala:
         lineas.append(f"Videollamada: {turno.link_sala}")
     return lineas

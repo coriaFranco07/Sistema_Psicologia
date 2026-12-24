@@ -57,7 +57,7 @@
             <span class="ag-time">{{ turno.inicio|date:"H:i" }}</span>
             <span class="ag-who">
               <strong>{{ turno.paciente.nombres }}</strong>
-              <small>{{ turno.get_modalidad_display }} · hasta {{ turno.fin|date:"H:i" }}{% if turno.reservado_por == "PACIENTE" %} · reservó el paciente{% endif %}{% if turno.serie %} · turno fijo{% endif %}</small>
+              <small>{{ turno.get_modalidad_display }} · hasta {{ turno.fin|date:"H:i" }}{% if turno.reservado_por == "PACIENTE" %} · reservó el paciente{% endif %}{% if turno.serie %} · turno fijo{% endif %}{% if turno.lugar %}<br><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ turno.lugar }}{% endif %}</small>
             </span>
             <span class="ag-tags">
               {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Esperando pago</span>

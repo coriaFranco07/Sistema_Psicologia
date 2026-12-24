@@ -13,7 +13,7 @@
     {% for error in form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
     {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes vinculados. Invitalos desde "Invitar paciente".</p>{% endif %}
     {% for field in form %}
-      <div class="ag-field"{% if field.name == "cantidad" %} data-cantidad{% endif %}>
+      <div class="ag-field"{% if field.name == "cantidad" %} data-cantidad{% elif field.name == "sede" %} data-sede{% endif %}>
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
         {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
@@ -33,4 +33,5 @@
     repetir.addEventListener("change", ver); ver();
   })();
 </script>
+{% include "agenda/_sede_js.html" %}
 {% endblock %}

@@ -29,6 +29,8 @@ def link_recordatorio(turno):
     inicio = timezone.localtime(turno.inicio)
     nombre = (turno.paciente.nombres.split() or [""])[0].title()
     texto = f"Hola {nombre}! Te recuerdo nuestro encuentro del {inicio:%d/%m} a las {inicio:%H:%M} h."
+    if turno.lugar:
+        texto += f" Te espero en {turno.lugar}."
     if turno.link_sala:
         texto += f" Nos conectamos acá: {turno.link_sala}"
     texto += " Si no podés, avisame. ¡Gracias!"

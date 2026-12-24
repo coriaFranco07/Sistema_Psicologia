@@ -174,6 +174,10 @@ class FranjaHoraria(models.Model):
         max_length=10, choices=MODALIDAD_CHOICES, default=MODALIDAD_VIRTUAL, verbose_name="Modalidad"
     )
     activa = models.BooleanField(default=True)
+    sede = models.ForeignKey(
+        "usuario.PsicologoOficina", on_delete=models.SET_NULL, null=True, blank=True, related_name="franjas",
+        verbose_name="Sede",
+    )
 
     class Meta:
         ordering = ("dia_semana", "hora_inicio")
@@ -277,6 +281,10 @@ class Turno(models.Model):
     # Los turnos fijos (semanales o quincenales) comparten la misma serie.
     serie = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
     link_videollamada = models.URLField(max_length=300, blank=True, default="")
+    sede = models.ForeignKey(
+        "usuario.PsicologoOficina", on_delete=models.SET_NULL, null=True, blank=True, related_name="turnos",
+        verbose_name="Sede",
+    )
     recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
@@ -301,6 +309,13 @@ class Turno(models.Model):
     @property
     def es_activo(self):
         return self.estado in self.ESTADOS_ACTIVOS
+
+    @property
+    def lugar(self):
+        """Direccion de la sede, solo en sesiones presenciales."""
+        if self.modalidad != MODALIDAD_PRESENCIAL or self.sede is None:
+            return ""
+        return self.sede.direccion
 
     @property
     def link_sala(self):

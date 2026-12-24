@@ -1076,6 +1076,24 @@ class PsicologoOficina(models.Model):
 
     def __str__(self):
         return f"{self.id_psicologo.nombres} - {self.domicilio}"
+
+    @property
+    def direccion(self):
+        """Como se le muestra al paciente donde es la sesion."""
+        return f"{self.domicilio}, {self.id_localidad.dsc_localidad}"
+
+    @property
+    def activa(self):
+        return self.id_estado.dsc_estado.strip().upper() != "INACTIVO"
+
+    @classmethod
+    def activas_de(cls, psicologo):
+        return (
+            cls.objects.select_related("id_localidad", "id_estado")
+            .filter(id_psicologo=psicologo)
+            .exclude(id_estado__dsc_estado__iexact="INACTIVO")
+            .order_by("domicilio")
+        )
     
 
 

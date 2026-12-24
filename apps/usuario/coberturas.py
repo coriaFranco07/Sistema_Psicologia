@@ -26,7 +26,10 @@ class PsicologoCoberturaUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView)
     context_object_name = "psicologo"
 
     def get_success_url(self):
-        return reverse("usuario:psicologo_detail", kwargs={"pk": self.object.pk})
+        # El psicologo llega desde el menu: se queda en la pantalla. El staff vuelve a la ficha.
+        es_staff = self.request.user.is_staff or self.request.user.is_superuser
+        destino = "usuario:psicologo_detail" if es_staff else "usuario:psicologo_cobertura_update"
+        return reverse(destino, kwargs={"pk": self.object.pk})
 
     def form_valid(self, form):
         messages.success(self.request, "Coberturas actualizadas correctamente.")

@@ -21,7 +21,7 @@
 @media(max-width:640px){.at-card{padding:20px}.at-actions{display:grid;grid-template-columns:1fr 1fr}}
 {% endblock %}
 
-{% block back_url %}{% url 'usuario:psicologo_detail' psicologo.pk %}{% endblock %}
+{% block back_url %}{% if panel_role == "admin" %}{% url 'usuario:psicologo_detail' psicologo.pk %}{% else %}{% url 'panel_psicologo' %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="at-page">
@@ -50,7 +50,7 @@
     <p class="at-note">¿Falta tu obra social? Pedile al administrador que la agregue.</p>
 
     <div class="at-actions">
-      <a class="at-btn light" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Cancelar</a>
+      <a class="at-btn light" href="{% if panel_role == "admin" %}{% url 'usuario:psicologo_detail' psicologo.pk %}{% else %}{% url 'panel_psicologo' %}{% endif %}">Cancelar</a>
       <button type="submit" class="at-btn">Guardar</button>
     </div>
   </form>

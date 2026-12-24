@@ -370,7 +370,7 @@
       <a href="{% url 'agenda:agenda' %}"><strong>{{ total_turnos_semana }}</strong><span>Turnos esta semana</span></a>
       <a href="{% url 'usuario:psicologo_paciente_list' %}"><strong>{{ total_pacientes_activos }}</strong><span>Pacientes activos</span></a>
       <a href="{% url 'usuario:psicologo_paciente_pendiente_list' %}"><strong>{{ total_pacientes_pendientes }}</strong><span>Solicitudes pendientes</span></a>
-      <a href="{% url 'usuario:psicologo_oficina_list' %}"><strong>{{ total_consultorios }}</strong><span>Consultorios activos</span></a>
+      <a href="{% url 'usuario:psicologo_oficina_list' %}"><strong>{{ total_consultorios }}</strong><span>Sedes activas</span></a>
     </div>
   </section>
 
@@ -425,7 +425,7 @@
     </a>
     <a class="quick-card" href="{% url 'usuario:psicologo_oficina_list' %}">
       <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
-      <strong>Mis consultorios</strong>
+      <strong>Mis sedes</strong>
       <small>Cargar o editar tus lugares de atención.</small>
     </a>
   </section>
