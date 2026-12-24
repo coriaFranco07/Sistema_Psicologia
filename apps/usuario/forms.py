@@ -375,6 +375,9 @@ class PsicologoForm(MatriculaFormMixin, UsuarioBaseForm):
         return psicologo
 
         
+FOTOS_IDENTIDAD = ("dni_frente", "dni_dorso", "foto_identidad")
+
+
 class PsicologoPendienteForm(MatriculaFormMixin, AceptaTerminosMixin, UsuarioBaseForm):
     ramas = forms.ModelMultipleChoiceField(
         queryset=Rama.objects.none(),
@@ -385,10 +388,14 @@ class PsicologoPendienteForm(MatriculaFormMixin, AceptaTerminosMixin, UsuarioBas
 
     class Meta(UsuarioBaseForm.Meta):
         model = PsicologoPendiente
-        fields = USUARIO_BASE_FIELDS + ["titulo"] + MATRICULA_FIELDS
+        fields = USUARIO_BASE_FIELDS + ["titulo", *FOTOS_IDENTIDAD] + MATRICULA_FIELDS
         widgets = {
             **UsuarioBaseForm.Meta.widgets,
             **MATRICULA_WIDGETS,
+            **{
+                nombre: forms.FileInput(attrs={"class": "app-input", "accept": "image/jpeg,image/png,image/webp"})
+                for nombre in FOTOS_IDENTIDAD
+            },
             "titulo": forms.ClearableFileInput(
                 attrs={"class": "app-input", "accept": "application/pdf,.pdf"}
             ),
@@ -414,7 +421,15 @@ class PsicologoPendienteForm(MatriculaFormMixin, AceptaTerminosMixin, UsuarioBas
         self.preparar_matricula(requerida=True)
         self.fields["titulo"].help_text = "Adjunta el titulo profesional en formato PDF. Es obligatorio para enviar la solicitud."
         self.fields["sobre_mi"].label = "Sobre mí"
-        
+        self.fields["foto"].help_text = "La foto es opcional: podes dejarla vacia. Es la que ven los pacientes en tu perfil."
+        for nombre in FOTOS_IDENTIDAD:
+            self.fields[nombre].required = True
+        self.fields["dni_frente"].help_text = "Que se lean todos los datos, sin reflejos."
+        self.fields["dni_dorso"].help_text = "Que se lean todos los datos, sin reflejos."
+        self.fields["foto_identidad"].help_text = (
+            "Una selfie tuya sosteniendo el DNI. No se muestra en tu perfil: solo la ve el administrador."
+        )
+
 
     @staticmethod
     def get_active_solicitudes():

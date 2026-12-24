@@ -3,6 +3,7 @@
 Nunca se sirven como archivos publicos:
 - Titulos (PDF): solo el staff y el propio psicologo (o quien lo subio en su
   solicitud).
+- Fotos de DNI y de identidad de las solicitudes: solo staff.
 - Fotos de perfil: cualquier usuario logueado.
 - Archivos del chat: solo las dos personas de la conversacion, ni siquiera el
   staff, porque pueden ser estudios o informes de salud.

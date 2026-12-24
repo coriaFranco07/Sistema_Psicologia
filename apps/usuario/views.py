@@ -468,6 +468,11 @@ class PsicologoPendienteDetailView(StaffRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["mostrar_boton_observacion"] = bool(self.object.observacion_rechazo)
+        context["fotos_identidad"] = [
+            (self.object.dni_frente, "DNI, frente"),
+            (self.object.dni_dorso, "DNI, dorso"),
+            (self.object.foto_identidad, "Foto de identidad"),
+        ]
         return context
 
 
@@ -1082,6 +1087,17 @@ class PsicologoFormView(View):
                 "fields": perfil_fields,
             },
         ]
+
+        if "dni_frente" in form.fields:
+            steps.insert(
+                -1,
+                {
+                    "slug": "identidad",
+                    "title": "Verificacion de identidad",
+                    "description": "Fotos para comprobar que sos vos. No se muestran en tu perfil.",
+                    "fields": [form["dni_frente"], form["dni_dorso"], form["foto_identidad"]],
+                },
+            )
 
         for index, step in enumerate(steps, start=1):
             step["index"] = index

@@ -16,6 +16,8 @@
                             <i class="fa-regular fa-envelope"></i>
                         {% elif step.slug == "ubicacion" %}
                             <i class="fa-solid fa-location-dot"></i>
+                        {% elif step.slug == "identidad" %}
+                            <i class="fa-regular fa-id-card"></i>
                         {% else %}
                             <i class="fa-regular fa-clipboard"></i>
                         {% endif %}
@@ -86,6 +88,8 @@
                                     <i class="fa-regular fa-envelope"></i>
                                 {% elif step.slug == "ubicacion" %}
                                     <i class="fa-solid fa-location-dot"></i>
+                                {% elif step.slug == "identidad" %}
+                                    <i class="fa-regular fa-id-card"></i>
                                 {% else %}
                                     <i class="fa-regular fa-clipboard"></i>
                                 {% endif %}
@@ -99,7 +103,7 @@
 
                     <div class="form-grid">
                         {% for field in step.fields %}
-                            <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' or field.name == 'ramas' or field.name == 'titulo' or field.name == 'acepta_terminos' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
+                            <div class="field-group{% if field.name == 'domicilio' or field.name == 'foto' or field.name == 'sobre_mi' or field.name == 'ramas' or field.name == 'titulo' or field.name == 'acepta_terminos' or field.name == 'dni_frente' or field.name == 'dni_dorso' or field.name == 'foto_identidad' %} field-group-full{% endif %}{% if field.errors %} has-error{% endif %}">
                                 <label class="field-label" for="{{ field.id_for_label }}">
                                     {% if field.name == "nombres" %}
                                         Nombre completo
@@ -131,7 +135,7 @@
                                             <i class="fa-solid fa-briefcase"></i>
                                         {% elif field.name == "id_grado_estudio" %}
                                             <i class="fa-solid fa-graduation-cap"></i>
-                                        {% elif field.name == "foto" %}
+                                        {% elif field.name == "foto" or field.name == "dni_frente" or field.name == "dni_dorso" or field.name == "foto_identidad" %}
                                             <i class="fa-regular fa-image"></i>
                                         {% elif field.name == "sobre_mi" %}
                                             <i class="fa-regular fa-pen-to-square"></i>

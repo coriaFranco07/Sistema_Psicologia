@@ -23,7 +23,7 @@ from apps.parametro.models import (
     Zona,
 )
 
-from .forms import PacienteForm, PsicologoForm, PsicologoPacientePendienteForm
+from .forms import PacienteForm, PsicologoForm, PsicologoPacientePendienteForm, PsicologoPendienteForm
 from .models import (
     Paciente,
     PacientePendiente,
@@ -1122,6 +1122,8 @@ class PsicologoCreateViewTests(TestCase):
         }
         if include_titulo:
             payload["titulo"] = titulo_pdf_upload()
+        for nombre in ("dni_frente", "dni_dorso", "foto_identidad"):
+            payload[nombre] = foto_upload(f"{nombre}.png")
         if include_foto:
             payload["foto"] = foto_upload()
         return payload
@@ -2550,3 +2552,21 @@ class UsuarioListPaginationTests(TestCase):
         self.assert_export_responses(reverse("usuario:psicologo_oficina_list"), "Consultorio 00")
         self.assert_export_responses(reverse("usuario:psicologo_rama_list"), "RAMA 00")
         self.assert_export_responses(reverse("usuario:psicologo_idioma_list"), "IDIOMA 00")
+
+
+@override_settings(STORAGES=TEST_STORAGES)
+class FotosDeIdentidadTests(TestCase):
+    def test_el_registro_las_pide_y_el_perfil_no_las_usa(self):
+        form = PsicologoPendienteForm(data={}, files={})
+        for nombre in ("dni_frente", "dni_dorso", "foto_identidad"):
+            self.assertIn(nombre, form.errors)
+        self.assertNotIn("foto", form.errors)
+        response = self.client.get(reverse("usuario:psicologo_create"))
+        for nombre in ("dni_frente", "dni_dorso", "foto_identidad"):
+            self.assertContains(response, f'name="{nombre}"')
+
+    def test_solo_el_administrador_puede_verlas(self):
+        url = reverse("media_protegida", args=["psicologos/identidad/dni.png"])
+        usuario = get_user_model().objects.create_user(username="30999888", password="ClaveSegura123")
+        self.client.force_login(usuario)
+        self.assertEqual(self.client.get(url).status_code, 404)

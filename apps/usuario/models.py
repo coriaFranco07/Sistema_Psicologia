@@ -432,6 +432,25 @@ class PsicologoPendiente(MatriculaMixin, AceptacionTerminosMixin, EstadoSolicitu
         verbose_name="Titulo",
         validators=[FileExtensionValidator(["pdf"])],
     )
+    # Para que el administrador verifique quien manda la solicitud: solo las ve el staff.
+    dni_frente = models.FileField(
+        upload_to="psicologos/identidad/",
+        blank=True,
+        verbose_name="Foto del DNI, frente",
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]), validate_photo_size],
+    )
+    dni_dorso = models.FileField(
+        upload_to="psicologos/identidad/",
+        blank=True,
+        verbose_name="Foto del DNI, dorso",
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]), validate_photo_size],
+    )
+    foto_identidad = models.FileField(
+        upload_to="psicologos/identidad/",
+        blank=True,
+        verbose_name="Foto para verificar tu identidad",
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]), validate_photo_size],
+    )
     sobre_mi = models.TextField(
         blank=True,
         default="",
