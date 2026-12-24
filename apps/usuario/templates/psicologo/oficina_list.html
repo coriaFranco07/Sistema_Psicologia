@@ -1,6 +1,6 @@
 {% extends "usuario/base.html" %}
 {% load querystring %}
-{% block title %}Sedes{% endblock %}
+{% block title %}Oficinas{% endblock %}
 
 {% block extra_styles %}
 {% include "includes/psy_table_styles.html" %}
@@ -13,14 +13,14 @@
       <div class="psy-list-title-row">
         <span class="psy-list-hero-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
         <div>
-          <h1>Sedes</h1>
-          <p>Administra tus sedes y mantene tu informacion actualizada.</p>
+          <h1>Oficinas</h1>
+          <p>Administra tus oficinas y mantene tu informacion actualizada.</p>
         </div>
       </div>
     </div>
     <a class="psy-list-add" href="{% url 'usuario:psicologo_oficina_create' %}">
       <i class="fa-solid fa-plus" aria-hidden="true"></i>
-      <span>Nueva sede</span>
+      <span>Nueva oficina</span>
     </a>
   </section>
 
@@ -65,7 +65,7 @@
         <thead>
           <tr>
             {% if mostrar_columna_psicologo %}<th>Psicologo</th>{% endif %}
-            <th>Sede</th>
+            <th>Oficina</th>
             <th>Telefono</th>
             <th>Ubicacion</th>
             <th>Estado</th>
@@ -122,7 +122,7 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="{% if mostrar_columna_psicologo %}6{% else %}5{% endif %}" class="psy-empty">No hay sedes cargadas todavia.</td></tr>
+            <tr><td colspan="{% if mostrar_columna_psicologo %}6{% else %}5{% endif %}" class="psy-empty">No hay oficinas cargadas todavia.</td></tr>
           {% endfor %}
         </tbody>
       </table>

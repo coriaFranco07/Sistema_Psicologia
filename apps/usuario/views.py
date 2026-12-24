@@ -2150,8 +2150,8 @@ class PsicologoOficinaListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin
     template_name = "psicologo/oficina_list.html"
     context_object_name = "oficinas"
     paginate_by = 10
-    export_filename = "sedes"
-    export_title = "Listado de sedes"
+    export_filename = "oficinas"
+    export_title = "Listado de oficinas"
 
     def get_queryset(self):
         queryset = PsicologoOficina.objects.select_related(
@@ -2190,7 +2190,7 @@ class PsicologoOficinaListView(TableListSupportMixin, PsicologoOwnerOrStaffMixin
             columns.append(("Psicologo", lambda oficina: oficina.id_psicologo.nombres))
         columns.extend(
             [
-                ("Sede", lambda oficina: oficina.domicilio),
+                ("Oficina", lambda oficina: oficina.domicilio),
                 ("Telefono", lambda oficina: oficina.telefono or ""),
                 (
                     "Ubicacion",
@@ -2218,7 +2218,7 @@ class PsicologoOficinaCreateView(PsicologoOwnerOrStaffMixin, CreateView):
     success_url = reverse_lazy("usuario:psicologo_oficina_list")
 
     def form_valid(self, form):
-        messages.success(self.request, "Sede creada correctamente.")
+        messages.success(self.request, "Oficina creada correctamente.")
         return super().form_valid(form)
 
 
@@ -2233,7 +2233,7 @@ class PsicologoOficinaUpdateView(PsicologoOwnerOrStaffMixin, UpdateView):
         return self.get_owner_filtered_queryset(queryset)
 
     def form_valid(self, form):
-        messages.success(self.request, "Sede actualizada correctamente.")
+        messages.success(self.request, "Oficina actualizada correctamente.")
         return super().form_valid(form)
 
 
@@ -2310,8 +2310,8 @@ class PsicologoOficinaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, 
     template_name = "psicologo/oficina_confirm_delete.html"
     context_object_name = "oficina"
     success_url = reverse_lazy("usuario:psicologo_oficina_list")
-    activate_success_message = "Sede activada correctamente."
-    deactivate_success_message = "Sede dada de baja correctamente."
+    activate_success_message = "Oficina activada correctamente."
+    deactivate_success_message = "Oficina dada de baja correctamente."
 
     def get_queryset(self):
         queryset = PsicologoOficina.objects.select_related("id_psicologo")

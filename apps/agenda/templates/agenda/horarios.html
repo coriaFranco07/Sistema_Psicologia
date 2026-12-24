@@ -21,7 +21,7 @@
             <tr>
               <td>{{ franja.get_dia_semana_display }}</td>
               <td>{{ franja.hora_inicio|time:"H:i" }} a {{ franja.hora_fin|time:"H:i" }}</td>
-              <td>{{ franja.get_modalidad_display }}{% if franja.modalidad == "PRESENCIAL" and franja.sede %}<br><small>{{ franja.sede.direccion }}</small>{% if not franja.sede.activa %} <span class="ag-badge bad">Sede dada de baja: no se ofrece</span>{% endif %}{% endif %}</td>
+              <td>{{ franja.get_modalidad_display }}{% if franja.modalidad == "PRESENCIAL" and franja.sede %}<br><small>{{ franja.sede.direccion }}</small>{% if not franja.sede.activa %} <span class="ag-badge bad">Oficina dada de baja: no se ofrece</span>{% endif %}{% endif %}</td>
               <td><form class="ag-inline" method="post" action="{% url 'agenda:franja_eliminar' franja.pk %}" onsubmit="return confirm('¿Eliminar este horario?');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Eliminar</button></form></td>
             </tr>
           {% endfor %}
@@ -35,7 +35,7 @@
   <form method="post" class="ag-card">
     {% csrf_token %}
     <h2>Agregar horario</h2>
-    {% if not tiene_sedes %}<p class="ag-lead">¿Atendés presencial? <a href="{% url 'usuario:psicologo_oficina_create' %}">Cargá tu sede</a> para que el paciente sepa dónde ir.</p>{% endif %}
+    {% if not tiene_sedes %}<p class="ag-lead">¿Atendés presencial? <a href="{% url 'usuario:psicologo_oficina_create' %}">Cargá tu oficina</a> para que el paciente sepa dónde ir.</p>{% endif %}
     {% for error in franja_form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
     <div class="ag-grid">
       {% for field in franja_form %}

@@ -204,7 +204,7 @@ class FranjaHoraria(models.Model):
     activa = models.BooleanField(default=True)
     sede = models.ForeignKey(
         "usuario.PsicologoOficina", on_delete=models.SET_NULL, null=True, blank=True, related_name="franjas",
-        verbose_name="Sede",
+        verbose_name="Oficina",
     )
 
     class Meta:
@@ -314,7 +314,7 @@ class Turno(models.Model):
     google_event_id = models.CharField(max_length=128, blank=True, default="", editable=False)
     sede = models.ForeignKey(
         "usuario.PsicologoOficina", on_delete=models.SET_NULL, null=True, blank=True, related_name="turnos",
-        verbose_name="Sede",
+        verbose_name="Oficina",
     )
     recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)

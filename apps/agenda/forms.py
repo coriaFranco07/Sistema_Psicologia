@@ -140,9 +140,9 @@ class SedeField(forms.ModelChoiceField):
 def _sede_field(psicologo=None):
     return SedeField(
         queryset=PsicologoOficina.activas_de(psicologo) if psicologo else PsicologoOficina.objects.none(),
-        label="Sede",
+        label="Oficina",
         required=False,
-        empty_label="Elegí la sede",
+        empty_label="Elegí la oficina",
         widget=forms.Select(attrs={"class": "app-select"}),
         help_text="Solo para sesiones presenciales.",
     )
@@ -158,7 +158,7 @@ def _validar_sede(form, cleaned):
         if len(opciones) == 1:
             cleaned["sede"] = opciones[0]
         elif opciones:
-            form.add_error("sede", "Elegí en qué sede es la sesión presencial.")
+            form.add_error("sede", "Elegí en qué oficina es la sesión presencial.")
     return cleaned
 
 

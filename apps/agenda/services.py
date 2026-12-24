@@ -183,7 +183,7 @@ def sede_para(psicologo, inicio, modalidad, elegida=None):
         return None
     if elegida is not None:
         if elegida.id_psicologo_id != psicologo.pk or not elegida.activa:
-            raise ValidationError("Esa sede no está disponible.")
+            raise ValidationError("Esa oficina no está disponible.")
         return elegida
     local = timezone.localtime(inicio)
     franja = (

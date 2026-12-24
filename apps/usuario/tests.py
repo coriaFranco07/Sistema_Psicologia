@@ -1571,7 +1571,7 @@ class PsicologoOficinaListViewTests(TestCase):
         response = self.client.get(reverse("usuario:psicologo_oficina_delete", args=[self.oficina.pk]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Activar sede")
+        self.assertContains(response, "Activar oficina")
         self.assertContains(response, "volvera a activar")
 
 
