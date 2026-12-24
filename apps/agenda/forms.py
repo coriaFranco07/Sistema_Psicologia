@@ -145,6 +145,12 @@ class ReglasAgendaForm(forms.ModelForm):
         }
 
 
+class AusenciasForm(forms.ModelForm):
+    class Meta:
+        model = ConfiguracionAgenda
+        fields = ["ausencia_horas", "ausencia_porcentaje"]
+
+
 class WhatsAppForm(forms.ModelForm):
     class Meta:
         model = ConfiguracionAgenda

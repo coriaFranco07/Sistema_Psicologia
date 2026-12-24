@@ -28,6 +28,14 @@
     <button class="ag-btn" type="submit">Guardar reglas</button>
   </form>
 
+  <form method="post" class="ag-card">
+    {% csrf_token %}<input type="hidden" name="accion" value="ausencias">
+    <h2>Cobrar ausencias</h2>
+    <p class="ag-lead">Si el paciente falta o avisa tarde, se suma solo a lo que te debe. Cada paciente tiene que aceptar la regla antes de reservar, y si la cambiás la acepta de nuevo. Siempre podés elegir no cobrar una ausencia.</p>
+    <div class="ag-grid two">{% for field in ausencias_form %}{% include "agenda/_campo.html" %}{% endfor %}</div>
+    <button class="ag-btn" type="submit">Guardar</button>
+  </form>
+
   <section class="ag-card">
     <h2>Recordatorio por WhatsApp</h2>
     {% if whatsapp_configurado %}

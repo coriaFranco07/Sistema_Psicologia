@@ -1,0 +1,16 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Regla de cancelación{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}.au-regla{font-size:1.15rem;font-weight:700;line-height:1.5;margin:0 0 14px}{% endblock %}
+{% block back_url %}{% url 'agenda:mis_turnos' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>Antes de reservar con {{ psicologo.nombres }}</h2>
+    <p class="au-regla">{{ regla }}</p>
+    <p class="ag-lead">Se suma a lo que debés y lo ves en Mis turnos. Vale para las sesiones que empiecen después de que aceptes. Si no estás de acuerdo o tenés dudas, <a href="{% url 'chat:conversation_list' %}">escribile por el chat</a>.</p>
+    <input type="hidden" name="horas" value="{{ config.ausencia_horas }}"><input type="hidden" name="porcentaje" value="{{ config.ausencia_porcentaje }}">
+    <button class="ag-btn" type="submit">Acepto</button>
+  </form>
+</div>
+{% endblock %}

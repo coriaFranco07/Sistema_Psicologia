@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import DecimalField, F, OuterRef, Prefetch, Subquery, Sum, Value
+from django.db.models import Case, DecimalField, F, OuterRef, Prefetch, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -24,7 +24,7 @@ def pesos(monto):
 
 
 def con_cobrado(turnos):
-    """Agrega `cobrado`: lo pagado de cada turno, sin contar lo devuelto."""
+    """Agrega `cobrado`, lo pagado sin contar lo devuelto, y `total`, como `Turno.a_cobrar`."""
     suma = (
         Cobro.objects.filter(turno=OuterRef("pk"), devuelto_en__isnull=True)
         .order_by()
@@ -32,14 +32,23 @@ def con_cobrado(turnos):
         .annotate(total=Sum("monto"))
         .values("total")
     )
-    return turnos.annotate(cobrado=Coalesce(Subquery(suma, output_field=_PLATA), Value(CERO), output_field=_PLATA))
+    total = Case(
+        When(estado=Turno.ESTADO_CANCELADO, then=Coalesce("cargo_ausencia", Value(CERO), output_field=_PLATA)),
+        When(estado=Turno.ESTADO_AUSENTE, cargo_ausencia__isnull=False, then=F("cargo_ausencia")),
+        default=F("monto_sesion"),
+        output_field=_PLATA,
+    )
+    return turnos.annotate(
+        cobrado=Coalesce(Subquery(suma, output_field=_PLATA), Value(CERO), output_field=_PLATA), total=total
+    )
 
 
 def turnos_con_deuda(psicologo, paciente=None):
-    """Sesiones realizadas que no estan pagas del todo, de la mas vieja a la mas nueva."""
-    turnos = con_cobrado(Turno.objects.filter(psicologo=psicologo, estado=Turno.ESTADO_REALIZADO)).filter(
-        monto_sesion__gt=F("cobrado")
-    )
+    """Sesiones realizadas y ausencias que se cobran, sin pagar del todo, de la mas vieja a la mas nueva."""
+    ausencia = Q(estado__in=(Turno.ESTADO_AUSENTE, Turno.ESTADO_CANCELADO), cargo_ausencia__gt=0)
+    turnos = con_cobrado(
+        Turno.objects.filter(Q(estado=Turno.ESTADO_REALIZADO) | ausencia, psicologo=psicologo)
+    ).filter(total__gt=F("cobrado"))
     if paciente is not None:
         turnos = turnos.filter(paciente=paciente)
     return turnos.order_by("inicio")
@@ -52,13 +61,13 @@ def deudores(psicologo):
         fila = filas.setdefault(
             turno.paciente_id, {"paciente": turno.paciente, "deuda": CERO, "sesiones": 0, "desde": turno.inicio}
         )
-        fila["deuda"] += turno.monto_sesion - turno.cobrado
+        fila["deuda"] += turno.total - turno.cobrado
         fila["sesiones"] += 1
     return sorted(filas.values(), key=lambda f: (-f["deuda"], f["paciente"].nombres.lower()))
 
 
 def deuda_de(psicologo, paciente):
-    return sum((t.monto_sesion - t.cobrado for t in turnos_con_deuda(psicologo, paciente)), CERO)
+    return sum((t.total - t.cobrado for t in turnos_con_deuda(psicologo, paciente)), CERO)
 
 
 def cobros_del_periodo(psicologo, desde, hasta):
@@ -102,7 +111,7 @@ def registrar_pago_externo(turno, *, medio, monto=None, fecha=None):
     _validar_medio(medio)
     fecha = _validar_fecha(fecha)
     bloqueado = Turno.objects.select_for_update().get(pk=turno.pk)
-    if bloqueado.estado == Turno.ESTADO_CANCELADO:
+    if bloqueado.estado == Turno.ESTADO_CANCELADO and not bloqueado.cargo_ausencia:
         raise ValidationError("El turno está cancelado.")
     if bloqueado.estado == Turno.ESTADO_PENDIENTE_PAGO:
         raise ValidationError("Este turno está esperando el pago por Mercado Pago.")
@@ -136,12 +145,12 @@ def registrar_pago_del_paciente(psicologo, paciente, *, medio, monto, fecha=None
         Turno.objects.filter(
             psicologo=psicologo, paciente=paciente, estado=Turno.ESTADO_CONFIRMADO, inicio__gt=timezone.now()
         )
-    ).filter(monto_sesion__gt=F("cobrado")).order_by("inicio")
+    ).filter(total__gt=F("cobrado")).order_by("inicio")
     resto, cobros = Decimal(monto), []
     for turno in [*turnos_con_deuda(psicologo, paciente), *proximos]:
         if resto <= 0:
             break
-        parte = min(resto, turno.monto_sesion - turno.cobrado)
+        parte = min(resto, turno.total - turno.cobrado)
         cobros.append(registrar_pago_externo(turno, medio=medio, monto=parte, fecha=fecha))
         resto -= parte
     if resto > 0:
@@ -174,18 +183,35 @@ def borrar_cobro(cobro):
 
 @transaction.atomic
 def marcar_devuelto(turno):
-    """La plata de un turno cancelado ya se devolvio: deja de contar como cobrada."""
-    if turno.estado != Turno.ESTADO_CANCELADO:
+    """Ya se devolvio lo que sobraba de un turno que no se hizo: deja de contar como cobrado.
+    Si se cobra la ausencia, esa parte queda."""
+    if turno.estado != Turno.ESTADO_CANCELADO and not (
+        turno.estado == Turno.ESTADO_AUSENTE and turno.cargo_ausencia is not None
+    ):
         raise ValidationError("Solo se devuelven los pagos de turnos cancelados.")
-    turno.cobros.filter(devuelto_en__isnull=True).update(devuelto_en=timezone.now())
+    ahora, queda = timezone.now(), turno.a_cobrar
+    for cobro in turno.cobros.filter(devuelto_en__isnull=True).order_by("fecha", "pk"):
+        if cobro.monto <= queda and queda:
+            queda -= cobro.monto
+            continue
+        if queda:
+            Cobro.objects.create(
+                turno=turno, monto=cobro.monto - queda, medio=cobro.medio, fecha=cobro.fecha, devuelto_en=ahora
+            )
+            cobro.monto, queda = queda, CERO
+        else:
+            cobro.devuelto_en = ahora
+        cobro.save(update_fields=["monto", "devuelto_en"])
     _actualizar_estado(turno)
 
 
 def pagos_a_devolver(psicologo):
     cobros = Cobro.objects.filter(devuelto_en__isnull=True)
+    no_se_hizo = Q(estado=Turno.ESTADO_CANCELADO) | Q(estado=Turno.ESTADO_AUSENTE, cargo_ausencia__isnull=False)
     return (
-        Turno.objects.select_related("paciente")
-        .filter(psicologo=psicologo, estado=Turno.ESTADO_CANCELADO, cobros__in=cobros)
+        con_cobrado(Turno.objects.select_related("paciente"))
+        .filter(no_se_hizo, psicologo=psicologo, cobros__in=cobros)
+        .filter(Q(cobrado__gt=F("total")) | Q(cobrado=0))
         .prefetch_related(Prefetch("cobros"))
         .distinct()
     )

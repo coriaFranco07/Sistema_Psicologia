@@ -16,9 +16,9 @@ from django.views import View
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Paciente
 
-from . import cobranza, facturas, precios
+from . import ausencias, cobranza, facturas, precios
 from .forms import MontoTurnoForm, PagoExternoForm
-from .models import Cobro, Turno
+from .models import Cobro, ConfiguracionAgenda, Turno
 from .views import _parse_mes, _rango_mes, _TurnoPsicologoAccionView
 
 
@@ -69,10 +69,11 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
         deuda = cobranza.deuda_de(psicologo, paciente)
         turnos = facturas.agregar_facturas(
             Turno.objects.filter(psicologo=psicologo, paciente=paciente)
-            .exclude(estado=Turno.ESTADO_CANCELADO)
+            .exclude(Q(estado=Turno.ESTADO_CANCELADO) & ~Q(cargo_ausencia__gt=0))
             .prefetch_related("cobros")
             .order_by("-inicio")[: self.TURNOS]
         )
+        config = ConfiguracionAgenda.para(psicologo)
         if form is None:
             form = PagoExternoForm(
                 initial={"monto": f"{deuda:.2f}".removesuffix(".00") if deuda else None, "fecha": timezone.localdate()}
@@ -87,6 +88,8 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
                 "form": form,
                 "se_puede_pagar": deuda > 0 or any(t.puede_registrar_pago and t.monto_sesion for t in turnos),
                 "medios_pago": Turno.MEDIO_CHOICES,
+                "regla_ausencias": ausencias.texto_regla(config) if config.ausencia_porcentaje else "",
+                "aceptacion": ausencias.aceptacion(psicologo, paciente, config),
                 "puede_facturar": facturas.puede_facturar(psicologo),
             },
         )

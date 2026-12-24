@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.usuario.models import PsicologoOficina, PsicologoPaciente
 
-from . import google_meet
+from . import ausencias, google_meet
 from . import mercadopago as mp
 from .cobranza import registrar_pago_externo, registrar_pago_online  # noqa: F401
 from .precios import precio_para
@@ -355,6 +355,8 @@ def registrar_sesiones_pasadas(
             sede=sede_para(psicologo, fecha, modalidad, sede), monto_sesion=monto, estado=estado,
             reservado_por=Turno.POR_PSICOLOGO,
         )
+        if estado == Turno.ESTADO_AUSENTE:
+            _anotar_ausencia(turno)
         if medio and monto:
             registrar_pago_externo(turno, medio=medio, fecha=timezone.localtime(fecha).date())
         turnos.append(turno)
@@ -429,6 +431,18 @@ def cancelar_serie_desde(turno, *, motivo=""):
     return turnos
 
 
+def _anotar_ausencia(turno):
+    turno.cargo_ausencia = ausencias.cargo_por_faltar(turno)
+    turno.save(update_fields=["cargo_ausencia", "actualizado_en"])
+
+
+def cancelar_por_aviso_tarde(turno):
+    """El paciente le aviso tarde al psicologo: se cancela a su nombre y se cobra la ausencia."""
+    if not turno.es_futuro or ausencias.cargo_por_cancelar(turno) is None:
+        raise ValidationError("A este turno no le corresponde el cobro por ausencia.")
+    return _cancelar(turno, por=Turno.POR_PACIENTE, motivo="Avisó tarde.")
+
+
 def cancelar_turno(turno, *, por, motivo=""):
     if not turno.es_activo:
         raise ValidationError("Este turno ya no se puede cancelar.")
@@ -437,11 +451,16 @@ def cancelar_turno(turno, *, por, motivo=""):
         raise ValidationError(
             f"Solo podés cancelar hasta {config.cancelacion_horas} horas antes. Escribile a tu psicólogo por el chat."
         )
+    return _cancelar(turno, por=por, motivo=motivo)
+
+
+def _cancelar(turno, *, por, motivo):
     estaba_confirmado = turno.estado == Turno.ESTADO_CONFIRMADO
+    turno.cargo_ausencia = ausencias.cargo_por_cancelar(turno) if por == Turno.POR_PACIENTE else None
     turno.estado = Turno.ESTADO_CANCELADO
     turno.cancelado_por = por
     turno.motivo_cancelacion = (motivo or "")[:200]
-    turno.save(update_fields=["estado", "cancelado_por", "motivo_cancelacion", "actualizado_en"])
+    turno.save(update_fields=["estado", "cancelado_por", "motivo_cancelacion", "cargo_ausencia", "actualizado_en"])
     google_meet.sincronizar(turno)
     if estaba_confirmado:
         enviar_turno_cancelado(turno)
@@ -472,8 +491,13 @@ def marcar_asistencia(turno, *, estado):
         raise ValidationError("Solo se puede marcar la asistencia de un turno confirmado.")
     if turno.inicio > timezone.now():
         raise ValidationError("Todavía no llegó la hora de este turno.")
-    turno.estado = estado
-    turno.save(update_fields=["estado", "actualizado_en"])
+    if turno.estado == estado:
+        return turno
+    cargo = ausencias.cargo_por_faltar(turno) if estado == Turno.ESTADO_AUSENTE else None
+    if cargo != turno.cargo_ausencia and turno.facturado:
+        raise ValidationError("Esta sesión ya tiene factura y cambia lo que se cobra. Primero anulala en Facturas.")
+    turno.estado, turno.cargo_ausencia = estado, cargo
+    turno.save(update_fields=["estado", "cargo_ausencia", "actualizado_en"])
     return turno
 
 

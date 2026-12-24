@@ -1,3 +1,3 @@
-{% if turno.tiene_pagos %}{% if turno.saldo %}<span class="ag-badge warn">Pagó ${{ turno.monto_pagado|floatformat:"-2g" }} de ${{ turno.monto_sesion|floatformat:"-2g" }}</span>
+{% if turno.tiene_pagos %}{% if turno.saldo %}<span class="ag-badge warn">Pagó ${{ turno.monto_pagado|floatformat:"-2g" }} de ${{ turno.a_cobrar|floatformat:"-2g" }}</span>
 {% else %}<span class="ag-badge ok">Pagó{% if turno.monto_pagado %} ${{ turno.monto_pagado|floatformat:"-2g" }}{% endif %} ({% for pago in turno.pagos %}{{ pago.get_medio_display }}{% if not forloop.last %} y {% endif %}{% endfor %})</span>{% endif %}
-{% elif turno.estado == "REALIZADO" and turno.saldo %}<span class="ag-badge bad">Debe ${{ turno.saldo|floatformat:"-2g" }}</span>{% endif %}
+{% elif turno.es_deuda %}<span class="ag-badge bad">Debe ${{ turno.saldo|floatformat:"-2g" }}</span>{% endif %}

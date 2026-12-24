@@ -137,6 +137,8 @@ def cambiar_monto(turno, monto):
         raise ValidationError("No se puede cambiar el monto de un turno cancelado o que está esperando el pago.")
     if turno.facturado:
         raise ValidationError("Esta sesión ya tiene factura. Para cambiar el precio, primero anulala en Facturas.")
+    if turno.estado == Turno.ESTADO_AUSENTE and turno.cargo_ausencia is not None:
+        raise ValidationError("En una ausencia se cobra lo que dice tu regla. Si no querés cobrarla, elegí No cobrar.")
     if monto < turno.monto_pagado:
         raise ValidationError("El monto no puede ser menor a lo que ya pagó.")
     turno.monto_sesion = monto

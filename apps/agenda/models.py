@@ -90,6 +90,19 @@ class ConfiguracionAgenda(models.Model):
         verbose_name="Porcentaje de la seña",
     )
 
+    # Cobro de ausencias (ver ausencias.py). Con 0 no se cobran.
+    ausencia_porcentaje = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(100)],
+        verbose_name="Porcentaje de la sesión que se cobra",
+        help_text="Con 0 no se cobran las ausencias.",
+    )
+    ausencia_horas = models.PositiveSmallIntegerField(
+        default=24,
+        validators=[MinValueValidator(1), MaxValueValidator(24 * 14)],
+        verbose_name="Si avisa con menos de (horas)",
+    )
+
     link_videollamada = models.URLField(
         max_length=300,
         blank=True,
@@ -302,6 +315,8 @@ class Turno(models.Model):
     monto_online = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, help_text="Seña o total cobrado por Mercado Pago."
     )
+    # Lo que se cobra por faltar o cancelar tarde: None si no corresponde, 0 si se perdono.
+    cargo_ausencia = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     pago_estado = models.CharField(max_length=15, choices=PAGO_CHOICES, default=PAGO_NO_APLICA)
     medio_pago_externo = models.CharField(max_length=15, choices=MEDIO_CHOICES, blank=True, default="")
     vence_pago_en = models.DateTimeField(null=True, blank=True)
@@ -379,16 +394,34 @@ class Turno(models.Model):
         return sum((c.monto for c in self.pagos), Decimal("0"))
 
     @property
+    def a_cobrar(self):
+        """El precio de la sesion o, si no se hizo, lo que se cobra por la ausencia."""
+        if self.estado == self.ESTADO_CANCELADO:
+            return self.cargo_ausencia or Decimal("0")
+        if self.estado == self.ESTADO_AUSENTE and self.cargo_ausencia is not None:
+            return self.cargo_ausencia
+        return self.monto_sesion
+
+    @property
     def saldo(self):
         """Lo que falta pagar de la sesion."""
-        if self.estado == self.ESTADO_CANCELADO or self.monto_sesion is None:
-            return Decimal("0")
-        return max(self.monto_sesion - self.monto_pagado, Decimal("0"))
+        return max((self.a_cobrar or Decimal("0")) - self.monto_pagado, Decimal("0"))
+
+    @property
+    def es_deuda(self):
+        """La sesion ya se hizo, o es una ausencia que se cobra, y falta pagarla."""
+        return self.saldo > 0 and (self.estado == self.ESTADO_REALIZADO or bool(self.cargo_ausencia))
+
+    @property
+    def a_devolver(self):
+        return self.monto_pagado - (self.a_cobrar or Decimal("0"))
 
     @property
     def puede_registrar_pago(self):
-        if self.estado in (self.ESTADO_CANCELADO, self.ESTADO_PENDIENTE_PAGO):
+        if self.estado == self.ESTADO_PENDIENTE_PAGO:
             return False
+        if self.estado == self.ESTADO_CANCELADO:
+            return self.saldo > 0
         return self.saldo > 0 or (self.monto_sesion is None and not self.tiene_pagos)
 
     @property
@@ -439,6 +472,26 @@ class Cobro(models.Model):
 
     def __str__(self):
         return f"{self.get_medio_display()} {self.monto} ({self.fecha:%d/%m/%Y})"
+
+
+class AceptacionAusencias(models.Model):
+    """El paciente acepto la regla de ausencias, con el texto que leyo (ver ausencias.py)."""
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="aceptaciones_ausencias")
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="aceptaciones_ausencias")
+    horas = models.PositiveSmallIntegerField()
+    porcentaje = models.PositiveSmallIntegerField()
+    texto = models.TextField()
+    aceptado_por = models.CharField(max_length=10, choices=Turno.ACTOR_CHOICES, default=Turno.POR_PACIENTE)
+    aceptado_en = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("aceptado_en",)
+        verbose_name = "aceptación de la regla de ausencias"
+        verbose_name_plural = "aceptaciones de la regla de ausencias"
+
+    def __str__(self):
+        return f"{self.porcentaje}% con menos de {self.horas} h ({self.aceptado_en:%d/%m/%Y})"
 
 
 class AumentoPrecio(models.Model):

@@ -6,6 +6,8 @@ from django.utils import timezone
 
 from apps.core.notifications import send_branded_email
 
+from .cobranza import pesos
+
 
 def _absolute(path):
     return (getattr(settings, "SITE_URL", "") or "http://localhost:8000").rstrip("/") + path
@@ -64,6 +66,8 @@ def enviar_turno_cancelado(turno):
     lineas = [f"Era el {_cuando(turno)}.", f"Lo canceló: {quien}."]
     if turno.motivo_cancelacion:
         lineas.append(f"Motivo: {turno.motivo_cancelacion}")
+    if turno.cargo_ausencia:
+        lineas.append(f"Se avisó fuera de término: se cobran {pesos(turno.cargo_ausencia)}, según la regla aceptada.")
     if turno.pago_estado == turno.PAGO_ONLINE:
         lineas.append("Había un pago por Mercado Pago: coordiná la devolución o el uso en otro turno.")
     for email, nombre in ((turno.paciente.email_contacto, turno.paciente.nombres), (turno.psicologo.email, turno.psicologo.nombres)):

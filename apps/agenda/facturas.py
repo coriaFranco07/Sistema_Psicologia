@@ -59,8 +59,9 @@ def agregar_facturas(turnos):
 
 
 def se_puede_facturar(turno):
-    cobrable = turno.estado != Turno.ESTADO_CANCELADO and (turno.tiene_pagos or turno.estado == Turno.ESTADO_REALIZADO)
-    return bool(cobrable and turno.monto_sesion)
+    """Una sesion hecha, una ausencia que se cobra o un pago adelantado."""
+    cobrable = turno.estado == Turno.ESTADO_REALIZADO or turno.cargo_ausencia or turno.tiene_pagos
+    return bool(cobrable and turno.a_cobrar)
 
 
 def probar_conexion(datos):
@@ -112,7 +113,7 @@ def emitir(turno, *, nombre, doc_nro=0, condicion_iva=CONSUMIDOR_FINAL):
             turno.psicologo,
             turno,
             tipo=arca.FACTURA_C,
-            importe=turno.monto_sesion,
+            importe=turno.a_cobrar,
             receptor_nombre=nombre,
             receptor_doc_tipo=doc_tipo,
             receptor_doc_nro=doc_nro or 0,

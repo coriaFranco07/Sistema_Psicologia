@@ -25,7 +25,7 @@
     <div class="ag-card">
       <h2>Pagos para devolver</h2>
       {% for turno in a_devolver %}
-        <div class="ag-item"><span class="ag-who"><strong>{{ turno.paciente.nombres }}</strong><small>Turno cancelado del {{ turno.inicio|date:"d/m H:i" }}{% for pago in turno.pagos %} · pagó ${{ pago.monto|floatformat:"-2g" }} ({{ pago.get_medio_display }}){% endfor %}</small></span>{% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge warn">Se devuelve desde tu Mercado Pago</span>{% endif %}
+        <div class="ag-item"><span class="ag-who"><strong>{{ turno.paciente.nombres }}</strong><small>{% if turno.estado == "AUSENTE" %}Faltó el{% else %}Turno cancelado del{% endif %} {{ turno.inicio|date:"d/m H:i" }}{% for pago in turno.pagos %} · pagó ${{ pago.monto|floatformat:"-2g" }} ({{ pago.get_medio_display }}){% endfor %}{% if turno.cargo_ausencia %} · por la ausencia se cobran ${{ turno.cargo_ausencia|floatformat:"-2g" }}: devolvé ${{ turno.a_devolver|floatformat:"-2g" }}{% endif %}</small></span>{% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge warn">Se devuelve desde tu Mercado Pago</span>{% endif %}
           <form class="ag-inline" method="post" action="{% url 'agenda:turno_devuelto' turno.pk %}">{% csrf_token %}<button class="ag-btn small light" type="submit">Ya lo devolví</button></form></div>
       {% endfor %}
     </div>
@@ -96,6 +96,7 @@
               {% if turno.estado == "CONFIRMADO" %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}?volver=agenda">Cambiar precio</a>{% endif %}
               {% if turno.es_activo %}
                 <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar{% if turno.serie %} solo este{% endif %}</button></form>
+              {% if turno.cargo_tarde %}<form class="ag-inline" method="post" action="{% url 'agenda:cancelo_tarde' turno.pk %}" onsubmit="return confirm('¿El paciente avisó tarde? Se cancela el turno y se le cobran ${{ turno.cargo_tarde|floatformat:'-2g' }}.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Avisó tarde: cancelar y cobrar</button></form>{% endif %}
               {% if turno.serie %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno y todos los que siguen de la serie?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<input type="hidden" name="alcance" value="siguientes"><button class="ag-btn small danger" type="submit">Cancelar este y los que siguen</button></form>{% endif %}
               {% endif %}
               </div></details>

@@ -28,9 +28,10 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import google_meet
 from . import mercadopago as mp
 from . import services
-from . import calendario, cobranza, facturas, pdfs, precios, whatsapp
+from . import ausencias, calendario, cobranza, facturas, pdfs, precios, whatsapp
 from .forms import (
     AumentoForm,
+    AusenciasForm,
     BloqueoForm,
     CobroForm,
     FranjaHorariaForm,
@@ -132,6 +133,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
             turno.en_sesion = turno.inicio <= ahora and turno.estado == Turno.ESTADO_CONFIRMADO
             turno.whatsapp = next((m for m in turno.mensajes_whatsapp.all() if m.inicio == turno.inicio), None)
             turno.whatsapp_url = "" if turno.en_sesion else whatsapp.link_recordatorio(turno)
+            turno.cargo_tarde = None if turno.en_sesion else ausencias.cargo_por_cancelar(turno, ahora)
             por_dia.setdefault(timezone.localtime(turno.inicio).date(), []).append(turno)
 
         sin_marcar = (
@@ -313,7 +315,7 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
 class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
     template_name = "agenda/reglas.html"
 
-    def _render(self, request, form=None, link_form=None):
+    def _render(self, request, form=None, link_form=None, ausencias_form=None):
         config = ConfiguracionAgenda.para(self.get_psicologo())
         calendario_url = ""
         if config.calendario_token:
@@ -328,6 +330,7 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
                 "calendario_url": calendario_url,
                 "config": config,
                 "google_configurado": google_meet.esta_configurado(),
+                "ausencias_form": ausencias_form or AusenciasForm(instance=config),
                 "whatsapp_configurado": whatsapp.esta_configurado(),
                 "whatsapp_form": WhatsAppForm(instance=config),
                 "whatsapp_usados": whatsapp.usados_este_mes(config.psicologo),
@@ -353,6 +356,19 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
                 messages.success(request, "Link de videollamada guardado.")
                 return redirect("agenda:reglas")
             return self._render(request, link_form=link_form)
+        if accion == "ausencias":
+            ausencias_form = AusenciasForm(request.POST, instance=config)
+            if not ausencias_form.is_valid():
+                return self._render(request, ausencias_form=ausencias_form)
+            ausencias_form.save()
+            if not config.ausencia_porcentaje:
+                aviso = "Listo: no se cobran las ausencias."
+            elif ausencias_form.has_changed():
+                aviso = "Regla guardada. Vale para cada paciente desde que la acepta."
+            else:
+                aviso = "La regla sigue igual."
+            messages.success(request, aviso)
+            return redirect("agenda:reglas")
         if accion == "whatsapp":
             if whatsapp.esta_configurado():
                 activo = WhatsAppForm(request.POST, instance=config).save().whatsapp_automatico
@@ -537,7 +553,13 @@ class TurnoAsistenciaView(_TurnoPsicologoAccionView):
         estado = request.POST.get("estado", "")
         try:
             services.marcar_asistencia(turno, estado=estado)
-            messages.success(request, "Asistencia registrada.")
+            cargo = turno.cargo_ausencia
+            messages.success(
+                request,
+                f"Asistencia registrada. Sumamos {cobranza.pesos(cargo)} a lo que debe, según tu regla de ausencias."
+                if cargo
+                else "Asistencia registrada.",
+            )
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         else:
@@ -833,6 +855,7 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
         proximos = list(turnos.filter(inicio__gte=ahora).exclude(estado=Turno.ESTADO_CANCELADO).order_by("inicio"))
         for turno in proximos:
             turno.cancelable = turno.puede_cancelar_paciente(ahora)
+            turno.cargo_tarde = ausencias.cargo_por_cancelar(turno, ahora) if turno.cancelable else None
         pasados = turnos.filter(Q(inicio__lt=ahora) | Q(estado=Turno.ESTADO_CANCELADO)).order_by("-inicio")[:30]
         vinculos = (
             PsicologoPaciente.objects.select_related("id_psicologo")
@@ -840,6 +863,9 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
             if paciente
             else []
         )
+        vinculos = list(vinculos)
+        for vinculo in vinculos:
+            vinculo.falta_aceptar = ausencias.falta_aceptar(vinculo.id_psicologo, paciente)
         facturas.agregar_facturas(proximos)
         pasados = facturas.agregar_facturas(pasados)
         context.update({"proximos": proximos, "pasados": pasados, "vinculos": vinculos, "paciente": paciente})
@@ -861,6 +887,8 @@ class ReservarTurnoView(PacienteRequiredMixin, View):
         if vinculo is None:
             messages.error(request, "Para reservar un turno primero tenés que estar vinculado con este psicólogo.")
             return redirect("usuario:psicologo_detail", pk=psicologo.pk)
+        if ausencias.falta_aceptar(psicologo, paciente):
+            return redirect("agenda:aceptar_ausencias", psicologo_pk=psicologo.pk)
         try:
             semana = max(int(request.GET.get("semana", 0)), 0)
         except ValueError:
@@ -893,6 +921,8 @@ class ReservarTurnoView(PacienteRequiredMixin, View):
         paciente, psicologo, vinculo = self._get_contexto(request, psicologo_pk)
         if vinculo is None:
             raise Http404
+        if ausencias.falta_aceptar(psicologo, paciente):
+            return redirect("agenda:aceptar_ausencias", psicologo_pk=psicologo.pk)
         inicio = _parse_inicio(request)
         if inicio is None:
             return HttpResponseBadRequest("Horario inválido")

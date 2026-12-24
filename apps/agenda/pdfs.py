@@ -82,7 +82,8 @@ def recibo_pdf(turno):
         filas.append(["Total", "", _pesos(turno.monto_pagado)])
     doc.tabla(["Fecha de pago", "Medio de pago", "Importe"], filas, anchos=[34, 40, 26])
     if parcial:
-        doc.parrafo(f"Valor de la sesión: {_pesos(turno.monto_sesion)}. Resta abonar {_pesos(turno.saldo)}.")
+        concepto = "Cobro por la ausencia" if turno.cargo_ausencia else "Valor de la sesión"
+        doc.parrafo(f"{concepto}: {_pesos(turno.a_cobrar)}. Resta abonar {_pesos(turno.saldo)}.")
     doc.aviso("Comprobante interno: no es válido como factura.")
     return _firma(doc, psicologo)
 
@@ -159,10 +160,11 @@ def factura_pdf(factura):
         ]
     )
     importe = f"$ {factura.importe:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    concepto = "ausencia a la sesión del" if factura.turno.cargo_ausencia else "sesión del"
     doc.tabla(
         ["Cantidad", "Descripción", "Precio unitario", "Subtotal"],
         [
-            ["1", f"Honorarios profesionales, sesión del {factura.servicio_fecha:%d/%m/%Y}", importe, importe],
+            ["1", f"Honorarios profesionales, {concepto} {factura.servicio_fecha:%d/%m/%Y}", importe, importe],
             ["", "Total", "", importe],
         ],
         anchos=[12, 52, 18, 18],

@@ -85,12 +85,12 @@ def _hoja_pacientes(psicologo, pacientes):
 
 
 def _hoja_turnos(psicologo):
-    filas = [["Fecha", "Paciente", "Modalidad", "Estado", "Precio", "Pagado", "Saldo", "Motivo de cancelación"]]
+    filas = [["Fecha", "Paciente", "Modalidad", "Estado", "Precio", "Cobro por ausencia", "Pagado", "Saldo", "Motivo de cancelación"]]
     turnos = Turno.objects.filter(psicologo=psicologo).select_related("paciente").prefetch_related("cobros")
     for t in turnos.order_by("inicio"):
         filas.append([
             _local(t.inicio), t.paciente.nombres, t.get_modalidad_display(), t.get_estado_display(), t.monto_sesion,
-            t.monto_pagado, t.saldo, t.motivo_cancelacion,
+            t.cargo_ausencia, t.monto_pagado, t.saldo, t.motivo_cancelacion,
         ])
     return filas
 
@@ -180,7 +180,7 @@ def armar_zip(psicologo, usuario):
                 detalle = f"{_local(e.completada_en):%Y-%m-%d}-{slugify(e.cuestionario.nombre)}-{e.pk}"
                 z.writestr(_nombre("evaluaciones", e.paciente, detalle), pdfs.evaluacion_pdf(e).bytes())
             facturas = Factura.objects.filter(psicologo=psicologo, estado=Factura.APROBADA, prueba=False)
-            for factura in facturas.select_related("asociada"):
+            for factura in facturas.select_related("asociada", "turno"):
                 z.writestr(f"facturas/{slugify(factura.get_tipo_display())}-{factura.numero_completo}.pdf", factura_pdf(factura).bytes())
             _chats(z, psicologo)
     except Exception:
