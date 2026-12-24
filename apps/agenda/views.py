@@ -36,6 +36,7 @@ from .forms import (
     LinkVideollamadaForm,
     PagoExternoForm,
     ReglasAgendaForm,
+    SesionPasadaForm,
     TurnoEditarForm,
     TurnoPsicologoForm,
     ValorSesionForm,
@@ -403,6 +404,42 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
             else:
                 return redirect("agenda:agenda")
         return render(request, self.template_name, {"form": form, "psicologo": psicologo})
+
+
+class SesionPasadaView(PsicologoActivoRequiredMixin, View):
+    """Carga sesiones ya hechas. El paciente no recibe ningun aviso."""
+
+    template_name = "agenda/sesion_pasada.html"
+
+    def get(self, request):
+        vinculo = request.GET.get("vinculo", "")
+        initial = {"vinculo": int(vinculo)} if vinculo.isdigit() else {}
+        return self._render(request, SesionPasadaForm(psicologo=self.get_psicologo(), initial=initial))
+
+    def _render(self, request, form):
+        return render(request, self.template_name, {"form": form})
+
+    def post(self, request):
+        psicologo = self.get_psicologo()
+        form = SesionPasadaForm(request.POST, psicologo=psicologo)
+        if not form.is_valid():
+            return self._render(request, form)
+        datos = form.cleaned_data
+        try:
+            turnos, salteadas = services.registrar_sesiones_pasadas(
+                psicologo=psicologo, paciente=datos["vinculo"].id_paciente, inicio=form.get_inicio(),
+                cada_semanas=int(datos["repetir"] or 0),
+                **{campo: datos[campo] for campo in ("estado", "modalidad", "sede", "monto", "medio", "hasta")},
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+            return self._render(request, form)
+        cargadas = f"Cargamos {len(turnos)} sesiones." if len(turnos) > 1 else "Sesión cargada."
+        messages.success(request, f"{cargadas} No le avisamos al paciente.")
+        if salteadas:
+            fechas = ", ".join(f"{timezone.localtime(f):%d/%m}" for f in salteadas)
+            messages.warning(request, f"Salteamos estas fechas porque ya tenías un turno: {fechas}.")
+        return redirect("agenda:historial")
 
 
 class _TurnoPsicologoAccionView(PsicologoActivoRequiredMixin, View):

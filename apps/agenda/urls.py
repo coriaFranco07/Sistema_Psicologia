@@ -14,6 +14,7 @@ urlpatterns = [
     path("cobros/", views.CobrosView.as_view(), name="cobros"),
     path("reglas/", views.ReglasAgendaView.as_view(), name="reglas"),
     path("turnos/nuevo/", views.TurnoNuevoPsicologoView.as_view(), name="turno_nuevo"),
+    path("turnos/pasados/", views.SesionPasadaView.as_view(), name="sesion_pasada"),
     path("bloqueos/<int:pk>/eliminar/", views.BloqueoEliminarView.as_view(), name="bloqueo_eliminar"),
     path("turnos/<int:pk>/editar/", views.TurnoEditarView.as_view(), name="turno_editar"),
     path("turnos/<int:pk>/recibo/", views.ReciboPagoView.as_view(), name="recibo"),

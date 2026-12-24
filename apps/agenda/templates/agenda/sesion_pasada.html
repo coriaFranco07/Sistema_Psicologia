@@ -1,0 +1,27 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Cargar sesiones pasadas{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}{% endblock %}
+{% block back_url %}{% url 'agenda:historial' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>Cargar sesiones pasadas</h2>
+    <p class="ag-lead">Para tener al día la historia y las cuentas. Al paciente no le llega ningún aviso; si tiene cuenta, las ve en su historial.</p>
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes. <a href="{% url 'usuario:ficha_nueva' %}">Agregá el primero</a>.</p>{% endif %}
+    {% for field in form %}
+      <div{% if field.name == "hasta" %} data-hasta{% elif field.name == "sede" %} data-sede{% endif %}>{% include "agenda/_campo.html" %}</div>
+    {% endfor %}
+    <div class="ag-actions" style="justify-content:flex-end"><button class="ag-btn" type="submit">Cargar</button></div>
+  </form>
+</div>
+<script>
+  (function () {
+    var repetir = document.querySelector("[name=repetir]"), hasta = document.querySelector("[data-hasta]");
+    function ver() { hasta.style.display = repetir.value ? "" : "none"; }
+    repetir.addEventListener("change", ver); ver();
+  })();
+</script>
+{% include "agenda/_sede_js.html" %}
+{% endblock %}

@@ -9,7 +9,7 @@
   <form method="post" class="ag-card">
     {% csrf_token %}
     <h2>Agendar un turno</h2>
-    <p class="ag-lead">Para uno de tus pacientes. Si tiene mail cargado, le llega la confirmación. Desde acá no se cobra online.</p>
+    <p class="ag-lead">Para uno de tus pacientes. Si tiene mail cargado, le llega la confirmación. Desde acá no se cobra online. ¿La sesión ya pasó? <a href="{% url 'agenda:sesion_pasada' %}">Cargala acá</a> y no le avisamos.</p>
     {% for error in form.non_field_errors %}<p class="ag-error">{{ error }}</p>{% endfor %}
     {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes. <a href="{% url 'usuario:ficha_nueva' %}">Agregá el primero</a> con su nombre y teléfono.</p>{% endif %}
     {% for field in form %}

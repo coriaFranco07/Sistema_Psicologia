@@ -288,6 +288,42 @@ class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
         return _validar_sede(self, super().clean())
 
 
+class SesionPasadaForm(TurnoPsicologoForm):
+    """Sesiones que ya se hicieron, para arrancar con la historia al dia."""
+
+    cantidad = None
+    estado = forms.ChoiceField(
+        label="¿Cómo fue?", choices=((Turno.ESTADO_REALIZADO, "Se hizo"), (Turno.ESTADO_AUSENTE, "El paciente faltó"))
+    )
+    monto = forms.DecimalField(
+        label="Precio de cada sesión ($)", required=False, min_value=0, max_digits=10, decimal_places=2,
+        help_text="Si lo dejás vacío usamos el precio actual del paciente.",
+    )
+    medio = forms.ChoiceField(
+        label="¿Ya la pagó?", required=False, choices=(("", "Todavía no"), *((v, f"Sí, {t.lower()}") for v, t in Turno.MEDIO_CHOICES))
+    )
+    repetir = forms.ChoiceField(
+        choices=(("", "No, fue una sola sesión"), ("1", "Todas las semanas"), ("2", "Cada dos semanas")),
+        label="¿Se repitió?", required=False,
+    )
+    hasta = forms.DateField(
+        label="Hasta el día", required=False, widget=forms.DateInput(attrs={"type": "date"}),
+        help_text="Cargamos una sesión por fecha. Vacío es hasta hoy.",
+    )
+
+    field_order = ["vinculo", "fecha", "hora", "modalidad", "sede", "estado", "monto", "medio", "repetir", "hasta"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["fecha"].widget.attrs["max"] = timezone.localdate().isoformat()
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("repetir") and cleaned.get("hasta") and cleaned.get("fecha") and cleaned["hasta"] < cleaned["fecha"]:
+            self.add_error("hasta", "Tiene que ser posterior a la primera sesión.")
+        return cleaned
+
+
 class TurnoEditarForm(_FechaHoraMixin, forms.Form):
     fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     hora = forms.TimeField(label="Hora", widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))

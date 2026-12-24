@@ -36,6 +36,8 @@ from .notificaciones import (
 
 logger = logging.getLogger(__name__)
 
+MAX_SESIONES_PASADAS = 110  # dos anios de sesiones semanales
+
 
 def site_url():
     return (getattr(settings, "SITE_URL", "") or "http://localhost:8000").rstrip("/")
@@ -309,6 +311,55 @@ def reservar_serie(*, psicologo, paciente, inicio, modalidad, cada_semanas, cant
     if not turnos:
         raise ValidationError(f"No se pudo agendar ninguna fecha. {salteadas[0][1]}")
     enviar_serie_confirmada(turnos)
+    return turnos, salteadas
+
+
+@transaction.atomic
+def registrar_sesiones_pasadas(
+    *, psicologo, paciente, inicio, estado, modalidad, sede=None, monto=None, medio="", cada_semanas=0, hasta=None, ahora=None
+):
+    """Sesiones que ya se hicieron. No manda mails, avisos ni crea eventos de Google.
+
+    Con `cada_semanas` carga una por fecha hasta `hasta` (incluido) o hasta hoy.
+    Devuelve (turnos creados, fechas salteadas porque ya habia un turno).
+    """
+    ahora = ahora or timezone.now()
+    vinculo = vinculo_activo(psicologo, paciente)
+    if vinculo is None:
+        raise ValidationError("Solo podés cargar sesiones de tus pacientes activos.")
+    if estado not in (Turno.ESTADO_REALIZADO, Turno.ESTADO_AUSENTE):
+        raise ValidationError("Indicá si la sesión se hizo o si el paciente faltó.")
+    duracion = timedelta(minutes=ConfiguracionAgenda.para(psicologo).duracion_minutos)
+    if inicio + duracion > ahora:
+        raise ValidationError("Esta sesión todavía no terminó. Agendala desde Nuevo turno.")
+    if monto is None:
+        monto = precio_para(psicologo, vinculo)
+    tz = timezone.get_current_timezone()
+    local = timezone.localtime(inicio).replace(tzinfo=None)
+    fechas = [inicio]
+    while cada_semanas:
+        siguiente = timezone.make_aware(local + timedelta(weeks=cada_semanas * len(fechas)), tz)
+        if siguiente + duracion > ahora or (hasta and timezone.localtime(siguiente).date() > hasta):
+            break
+        if len(fechas) == MAX_SESIONES_PASADAS:
+            raise ValidationError(f"Podés cargar hasta {MAX_SESIONES_PASADAS} sesiones por vez.")
+        fechas.append(siguiente)
+    turnos, salteadas = [], []
+    for fecha in fechas:
+        ocupado = Turno.objects.filter(psicologo=psicologo, inicio__lt=fecha + duracion, fin__gt=fecha)
+        if ocupado.exclude(estado=Turno.ESTADO_CANCELADO).exists():
+            salteadas.append(fecha)
+            continue
+        turno = Turno.objects.create(
+            psicologo=psicologo, paciente=paciente, inicio=fecha, fin=fecha + duracion, modalidad=modalidad,
+            sede=sede_para(psicologo, fecha, modalidad, sede), monto_sesion=monto, estado=estado,
+            reservado_por=Turno.POR_PSICOLOGO,
+        )
+        if medio and monto:
+            registrar_pago_externo(turno, medio=medio, fecha=timezone.localtime(fecha).date())
+        turnos.append(turno)
+    if not turnos:
+        raise ValidationError("Ya tenés un turno cargado en ese horario.")
     return turnos, salteadas
 
 
