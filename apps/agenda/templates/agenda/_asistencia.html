@@ -1,0 +1,10 @@
+{# Quien vino: desde que empieza la sesion hasta que el psicologo la marca. #}
+{% if turno.grupo_id %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}"{% if turno.en_sesion %} onsubmit="return confirm('La sesión sigue en curso. ¿La marcás como terminada?');"{% endif %}>{% csrf_token %}
+  <span class="ag-checks" role="group" aria-label="¿Quiénes vinieron?">{% for parte in turno.partes %}<label><input type="checkbox" name="vino" value="{{ parte.paciente_id }}"{% if not parte.aviso_no_va_en %} checked{% endif %}> {{ parte.paciente.nombres }}</label>{% endfor %}</span>
+  <button class="ag-btn small ok" type="submit">Guardar quiénes vinieron</button>
+  <button class="ag-btn small" type="submit" name="anotar" value="1">Guardar y anotar</button>
+</form>{% else %}<span class="ag-actions">
+  <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}"{% if turno.en_sesion %} onsubmit="return confirm('La sesión sigue en curso. ¿La marcás como terminada?');"{% endif %}>{% csrf_token %}<input type="hidden" name="estado" value="REALIZADO"><button class="ag-btn small ok" type="submit">{% if turno.en_sesion %}Ya terminó{% else %}Vino{% endif %}</button></form>
+  <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}"{% if turno.en_sesion %} onsubmit="return confirm('La sesión sigue en curso. ¿La marcás como terminada?');"{% endif %}>{% csrf_token %}<input type="hidden" name="estado" value="REALIZADO"><input type="hidden" name="anotar" value="1"><button class="ag-btn small" type="submit">{% if turno.en_sesion %}Terminó y anotar{% else %}Vino y anotar{% endif %}</button></form>
+  <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}"{% if turno.en_sesion %} onsubmit="return confirm('La sesión todavía no terminó. ¿Marcar que faltó?');"{% endif %}>{% csrf_token %}<input type="hidden" name="estado" value="AUSENTE"><button class="ag-btn small danger" type="submit">Faltó</button></form>
+</span>{% endif %}

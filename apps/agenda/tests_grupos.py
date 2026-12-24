@@ -403,3 +403,32 @@ class GrupoPantallasTests(ConTurno):
         texto = calendario.generar(self.psicologo)
         self.assertIn("M.P. y J.S.", texto)
         self.assertNotIn("Marina", texto)
+
+
+class TerminarAntesTests(ConTurno):
+    """Desde que empieza la sesion se puede marcar, sin esperar a la hora de fin."""
+
+    def individual(self, horas):
+        inicio = timezone.now() + timedelta(hours=horas)
+        return Turno.objects.create(
+            psicologo=self.psicologo, paciente=self.ana, inicio=inicio, fin=inicio + timedelta(minutes=50)
+        )
+
+    def test_en_curso_se_puede_marcar(self):
+        for turno, datos, estado in (
+            (self.individual(-0.5), {"estado": "REALIZADO"}, "REALIZADO"),
+            (self.individual(-0.4), {"estado": "AUSENTE"}, "AUSENTE"),
+            (self.turno(-0.5), {"vino": [self.ana.pk]}, "REALIZADO"),
+        ):
+            url = reverse("agenda:turno_asistencia", args=[turno.pk])
+            self.assertContains(self.client.get(reverse("agenda:agenda")), url)
+            self.client.post(url, datos)
+            self.assertEqual(Turno.objects.get(pk=turno.pk).estado, estado)
+            self.assertNotContains(self.client.get(reverse("agenda:agenda")), url)
+
+    def test_antes_de_empezar_no(self):
+        for turno, datos in ((self.individual(1), {"estado": "REALIZADO"}), (self.turno(3), {"vino": [self.ana.pk]})):
+            url = reverse("agenda:turno_asistencia", args=[turno.pk])
+            self.assertNotContains(self.client.get(reverse("agenda:agenda")), url)
+            self.client.post(url, datos)
+            self.assertEqual(Turno.objects.get(pk=turno.pk).estado, Turno.ESTADO_CONFIRMADO)

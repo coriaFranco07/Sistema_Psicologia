@@ -57,15 +57,7 @@
           <div class="ag-item">
             <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
             <span class="ag-who"><strong>{{ turno.nombre_visible }}</strong><small>{{ turno.inicio|date:"H:i" }} h · {{ turno.get_modalidad_display }}</small></span>
-            {% if turno.grupo_id %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}">{% csrf_token %}
-              <span class="ag-checks" role="group" aria-label="¿Quiénes vinieron?">{% for parte in turno.partes %}<label><input type="checkbox" name="vino" value="{{ parte.paciente_id }}"{% if not parte.aviso_no_va_en %} checked{% endif %}> {{ parte.paciente.nombres }}</label>{% endfor %}</span>
-              <button class="ag-btn small ok" type="submit">Guardar quiénes vinieron</button>
-              <button class="ag-btn small" type="submit" name="anotar" value="1">Guardar y anotar</button>
-            </form>{% else %}<span class="ag-actions">
-              <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="REALIZADO"><button class="ag-btn small ok" type="submit">Vino</button></form>
-              <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="REALIZADO"><input type="hidden" name="anotar" value="1"><button class="ag-btn small" type="submit">Vino y anotar</button></form>
-              <form class="ag-inline" method="post" action="{% url 'agenda:turno_asistencia' turno.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="AUSENTE"><button class="ag-btn small danger" type="submit">Faltó</button></form>
-            </span>{% endif %}
+            {% include "agenda/_asistencia.html" %}
           </div>
         {% endfor %}
       </div>
@@ -108,6 +100,7 @@
               {% include "agenda/_pago.html" %}
               {% if turno.whatsapp %}<span class="ag-badge {% if turno.whatsapp.estado == 'FALLO' %}warn{% else %}muted{% endif %}">WhatsApp: {{ turno.whatsapp.get_estado_display|lower }}</span>{% endif %}
             </span>
+            {% if turno.en_sesion %}{% include "agenda/_asistencia.html" %}{% endif %}
             <span class="ag-actions">
               {% if turno.es_activo and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Videollamada</a>{% endif %}
               {% if not turno.grupo_id %}{% for persona, link in turno.recordar %}<a class="ag-btn small light" href="{{ link }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Recordar</a>{% endfor %}{% endif %}
