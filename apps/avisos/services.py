@@ -53,6 +53,8 @@ def avisar_usuarios(usuarios, titulo, url="", cuerpo=CUERPO, etiqueta=""):
 
 def avisar_persona(persona, titulo, url="", **extra):
     """Avisa a un Paciente o Psicologo (su usuario es el DNI)."""
+    if persona.dni is None:  # paciente sin cuenta
+        return
     avisar_usuarios(get_user_model().objects.filter(username=str(persona.dni)), titulo, url, **extra)
 
 

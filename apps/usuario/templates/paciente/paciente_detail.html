@@ -380,13 +380,17 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
             <h1>{{ paciente.nombres }}</h1>
             <p class="patient-hero-subtitle">{% if es_mi_psicologo %}Datos personales y de contacto del paciente.{% else %}Tus datos personales y de contacto.{% endif %}</p>
             <div class="patient-hero-chips">
-                <span class="patient-chip"><i class="fa-regular fa-id-card" aria-hidden="true"></i>DNI {{ paciente.dni }}</span>
-                <span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} años</span>
+                {% if paciente.sin_cuenta %}<span class="patient-chip"><i class="fa-regular fa-user" aria-hidden="true"></i>Sin cuenta</span>{% endif %}
+                {% if paciente.dni_contacto %}<span class="patient-chip"><i class="fa-regular fa-id-card" aria-hidden="true"></i>DNI {{ paciente.dni_contacto }}</span>{% endif %}
+                {% if paciente.edad is not None %}<span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} años</span>{% endif %}
                 {% if not es_mi_psicologo %}{% else %}<span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>{% endif %}
             </div>
         </div>
         {% if es_mi_psicologo %}
             <div class="patient-hero-actions">
+                {% if paciente.sin_cuenta %}<a class="patient-action" href="{% url 'usuario:ficha_editar' paciente.pk %}">
+                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><span>Editar datos</span>
+                </a>{% endif %}
                 <a class="patient-action primary" href="{% url 'clinica:historia' paciente.pk %}">
                     <i class="fa-solid fa-notes-medical" aria-hidden="true"></i><span>Historia clínica</span>
                 </a>
@@ -437,9 +441,9 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                     </div>
                     <div class="patient-field-grid">
                         <div class="patient-field"><span class="patient-label">Nombre completo</span><span class="patient-value">{{ paciente.nombres }}</span></div>
-                        <div class="patient-field"><span class="patient-label">DNI</span><span class="patient-value">{{ paciente.dni }}</span></div>
+                        <div class="patient-field"><span class="patient-label">DNI</span><span class="patient-value">{{ paciente.dni_contacto|default:"Sin cargar" }}</span></div>
                         <div class="patient-field"><span class="patient-label">CUIL</span><span class="patient-value">{{ paciente.cuil|default:"Sin cargar" }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Fecha de nacimiento</span><span class="patient-value">{{ paciente.fch_nacimiento|date:"d/m/Y" }}</span></div>
+                        <div class="patient-field"><span class="patient-label">Fecha de nacimiento</span><span class="patient-value">{{ paciente.fch_nacimiento|date:"d/m/Y"|default:"Sin cargar" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Estado civil</span><span class="patient-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
                         <div class="patient-field"><span class="patient-label">Sexo</span><span class="patient-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
                     </div>
@@ -451,8 +455,8 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                         <h2 class="patient-card-title">Contacto</h2>
                     </div>
                     <div class="patient-field-grid">
-                        <div class="patient-field wide"><span class="patient-label">Correo</span><span class="patient-value">{{ paciente.email }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Telefono</span><span class="patient-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
+                        <div class="patient-field wide"><span class="patient-label">Correo</span><span class="patient-value">{{ paciente.email_contacto|default:"Sin cargar" }}</span></div>
+                        <div class="patient-field"><span class="patient-label">Telefono</span><span class="patient-value">{{ paciente.telefono_contacto|default:"Sin cargar" }}</span></div>
                         <div class="patient-field wide"><span class="patient-label">Domicilio</span><span class="patient-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
                     </div>
                 </article>

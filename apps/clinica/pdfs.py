@@ -10,7 +10,12 @@ def _fecha(valor, con_hora=True):
 
 
 def _dni(numero):
-    return f"{numero:,}".replace(",", ".")
+    return f"{numero:,}".replace(",", ".") if numero else ""
+
+
+def _quien(paciente):
+    dni = _dni(paciente.dni_contacto)
+    return f"{paciente.nombres}, DNI {dni}" if dni else paciente.nombres
 
 
 def _datos_paciente(paciente):
@@ -23,9 +28,9 @@ def _datos_paciente(paciente):
         responsable = f"{paciente.responsable_nombre} ({paciente.responsable_relacion}), {paciente.responsable_telefono}"
     return [
         ("Paciente", paciente.nombres),
-        ("DNI", _dni(paciente.dni)),
+        ("DNI", _dni(paciente.dni_contacto)),
         ("Nacimiento", f"{paciente.fch_nacimiento:%d/%m/%Y} ({paciente.edad} años)" if paciente.fch_nacimiento else ""),
-        ("Teléfono", datos.telefono if datos else ""),
+        ("Teléfono", paciente.telefono_contacto),
         ("Domicilio", datos.domicilio if datos else ""),
         ("Contacto de emergencia", emergencia),
         ("Adulto responsable", responsable),
@@ -40,7 +45,7 @@ def historia_pdf(historia, *, consentimiento=None, evaluaciones=()):
     paciente, psicologo = historia.paciente, historia.psicologo
     doc = Documento(
         "Historia clínica",
-        subtitulo=f"{paciente.nombres}, DNI {_dni(paciente.dni)}",
+        subtitulo=_quien(paciente),
         etiqueta="Confidencial",
         pie="Historia clínica confidencial (Ley 26.529).",
     )
@@ -97,7 +102,7 @@ def consentimiento_pdf(registro):
     paciente = registro.paciente
     doc = Documento(
         "Consentimiento informado",
-        subtitulo=f"{paciente.nombres}, DNI {_dni(paciente.dni)}",
+        subtitulo=_quien(paciente),
         etiqueta="Revocado" if registro.revocado_en else "Aceptado",
     )
     for bloque in registro.texto.split("\n\n"):
@@ -121,7 +126,7 @@ def evaluacion_pdf(evaluacion):
     cuestionario = evaluacion.cuestionario
     doc = Documento(
         f"{cuestionario.nombre}: {cuestionario.tema.lower()}",
-        subtitulo=f"{evaluacion.paciente.nombres}, DNI {_dni(evaluacion.paciente.dni)}",
+        subtitulo=_quien(evaluacion.paciente),
         etiqueta="Confidencial",
     )
     doc.datos(

@@ -78,7 +78,7 @@ class InicioView(PsicologoClinicaMixin, View):
         buscado = request.GET.get("q", "").strip()
         lista = sorted(filas.values(), key=lambda f: (not f["activo"], f["paciente"].nombres.lower()))
         if buscado:
-            lista = [f for f in lista if buscado.lower() in f["paciente"].nombres.lower() or buscado in str(f["paciente"].dni)]
+            lista = [f for f in lista if buscado.lower() in f["paciente"].nombres.lower() or buscado in str(f["paciente"].dni_contacto or "")]
         contexto = {"filas": lista, "q": buscado, **services.pendientes_del_psicologo(psicologo)}
         return render(request, "clinica/inicio.html", contexto)
 

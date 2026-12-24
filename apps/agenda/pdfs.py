@@ -7,7 +7,7 @@ from apps.core.pdf import Documento
 
 
 def _dni(numero):
-    return f"{numero:,}".replace(",", ".")
+    return f"{numero:,}".replace(",", ".") if numero else ""
 
 
 def _pesos(monto):
@@ -29,7 +29,7 @@ def constancia_pdf(vinculo, mes, turnos):
     doc.datos(
         [
             ("Paciente", paciente.nombres),
-            ("DNI", _dni(paciente.dni)),
+            ("DNI", _dni(paciente.dni_contacto)),
             ("Obra social", vinculo.obra_social.dsc_obra_social if vinculo.obra_social else ""),
             ("N.º de afiliado", vinculo.nro_afiliado),
             ("Profesional", psicologo.nombres),
@@ -67,7 +67,7 @@ def recibo_pdf(turno):
     doc.datos(
         [
             ("Recibido de", paciente.nombres),
-            ("DNI", _dni(paciente.dni)),
+            ("DNI", _dni(paciente.dni_contacto)),
             ("Medio de pago", medio),
             ("Profesional", psicologo.nombres),
             ("CUIL", psicologo.cuil),
@@ -105,7 +105,7 @@ def resumen_obras_sociales_pdf(psicologo, mes, grupos):
             [
                 [
                     fila["vinculo"].id_paciente.nombres,
-                    _dni(fila["vinculo"].id_paciente.dni),
+                    _dni(fila["vinculo"].id_paciente.dni_contacto),
                     fila["vinculo"].nro_afiliado,
                     fila["vinculo"].plan_cobertura,
                     len(fila["fechas"]),

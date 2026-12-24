@@ -18,7 +18,7 @@
   </div>
   <section class="ag-card">
     <h2>{{ paciente.nombres }}</h2>
-    <p class="ag-lead">DNI {{ paciente.dni }}{% if vinculo.obra_social %}, {{ vinculo.obra_social }}{% if vinculo.nro_afiliado %} n.º {{ vinculo.nro_afiliado }}{% endif %}{% endif %}. Atendido por {{ psicologo.nombres }}{% if psicologo.matricula_nro %}. {{ psicologo.matricula_texto }}{% endif %}.</p>
+    <p class="ag-lead">{% if paciente.dni_contacto %}DNI {{ paciente.dni_contacto }}{% else %}Sin DNI cargado{% endif %}{% if vinculo.obra_social %}, {{ vinculo.obra_social }}{% if vinculo.nro_afiliado %} n.º {{ vinculo.nro_afiliado }}{% endif %}{% endif %}. Atendido por {{ psicologo.nombres }}{% if psicologo.matricula_nro %}. {{ psicologo.matricula_texto }}{% endif %}.</p>
     {% if turnos %}
       <table class="ag-table">
         <thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Modalidad</th></tr></thead>

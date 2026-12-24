@@ -17,11 +17,12 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 
 from apps.avisos.services import avisar_persona
+from apps.agenda.whatsapp import normalizar_telefono
 from apps.core.notifications import send_patient_invitation_email
 from principal.auth_utils import get_panel_role_for_user
 
 from .forms import DatosPersonalesSolicitudForm, PacientePendienteForm
-from .models import InvitacionPaciente, Psicologo, sync_psicologo_paciente_activo
+from .models import InvitacionPaciente, Paciente, Psicologo, sync_psicologo_paciente_activo
 from .views import PacienteCreateView, crear_paciente_desde_solicitud
 
 
@@ -63,16 +64,36 @@ def build_invite_url(request, invitacion):
     )
 
 
+def invitar(request, psicologo, *, email="", ficha=None):
+    """Crea el link, lo manda por mail si hay direccion y deja el mensaje en pantalla."""
+    invitacion = InvitacionPaciente.crear(psicologo=psicologo, email_destino=email, ficha=ficha)
+    if not invitacion.email_destino:
+        messages.success(request, "Link creado. Copialo o compartilo por WhatsApp.")
+        return invitacion
+    enviado = send_patient_invitation_email(
+        to_email=invitacion.email_destino,
+        psychologist_name=psicologo.nombres,
+        invite_url=build_invite_url(request, invitacion),
+        dias_vigencia=InvitacionPaciente.DIAS_VIGENCIA,
+    )
+    if enviado:
+        messages.success(request, f"Invitación enviada a {invitacion.email_destino}.")
+    else:
+        messages.warning(request, "Creamos el link, pero no pudimos enviar el email. Copialo y mandalo vos.")
+    return invitacion
+
+
 class PsicologoInvitacionesView(PsicologoActivoRequiredMixin, View):
     template_name = "psicologo/invitaciones.html"
 
     def get_context(self, request, form):
         psicologo = self.get_psicologo()
-        invitaciones = list(psicologo.invitaciones_pacientes.select_related("paciente")[:30])
+        invitaciones = list(psicologo.invitaciones_pacientes.select_related("paciente", "ficha")[:30])
         nueva_id = request.GET.get("nueva")
         for invitacion in invitaciones:
             invitacion.url = build_invite_url(request, invitacion)
-            invitacion.whatsapp_url = "https://wa.me/?text=" + quote(
+            numero = normalizar_telefono(invitacion.ficha.contacto_telefono) if invitacion.ficha else ""
+            invitacion.whatsapp_url = f"https://wa.me/{numero}?text=" + quote(
                 f"Hola! Te invito a registrarte en MenteClara para que trabajemos juntos: {invitacion.url}"
             )
             invitacion.es_nueva = nueva_id == str(invitacion.pk)
@@ -92,26 +113,7 @@ class PsicologoInvitacionesView(PsicologoActivoRequiredMixin, View):
         if not form.is_valid():
             return render(request, self.template_name, self.get_context(request, form))
 
-        psicologo = self.get_psicologo()
-        invitacion = InvitacionPaciente.crear(
-            psicologo=psicologo, email_destino=form.cleaned_data["email"]
-        )
-        if invitacion.email_destino:
-            enviado = send_patient_invitation_email(
-                to_email=invitacion.email_destino,
-                psychologist_name=psicologo.nombres,
-                invite_url=build_invite_url(request, invitacion),
-                dias_vigencia=InvitacionPaciente.DIAS_VIGENCIA,
-            )
-            if enviado:
-                messages.success(request, f"Invitación enviada a {invitacion.email_destino}.")
-            else:
-                messages.warning(
-                    request,
-                    "Creamos el link, pero no pudimos enviar el email. Copialo y mandalo vos.",
-                )
-        else:
-            messages.success(request, "Link creado. Copialo o compartilo por WhatsApp.")
+        invitacion = invitar(request, self.get_psicologo(), email=form.cleaned_data["email"])
         return redirect(f"{reverse('usuario:psicologo_invitaciones')}?nueva={invitacion.pk}")
 
 
@@ -151,9 +153,13 @@ class PacienteInvitacionRegistroView(InvitacionInvalidaMixin, PacienteCreateView
         return context
 
     def get(self, request, *args, **kwargs):
-        initial = {"email": self.invitacion.email_destino} if self.invitacion.email_destino else None
-        form = PacientePendienteForm(initial=initial)
-        datos_form = DatosPersonalesSolicitudForm()
+        ficha = self.invitacion.ficha
+        form = PacientePendienteForm(
+            initial={"email": self.invitacion.email_destino, "nombres": ficha.nombres if ficha else ""}
+        )
+        datos_form = DatosPersonalesSolicitudForm(
+            initial={"telefono": ficha.contacto_telefono if ficha else ""}
+        )
         return render(request, self.template_name, self.get_context(form, datos_form, None))
 
     def post(self, request, *args, **kwargs):
@@ -169,13 +175,14 @@ class PacienteInvitacionRegistroView(InvitacionInvalidaMixin, PacienteCreateView
                 for field_name, value in datos_form.cleaned_data.items():
                     setattr(solicitud, field_name, value)
                 solicitud.save()
-                paciente = crear_paciente_desde_solicitud(solicitud)
+                paciente = crear_paciente_desde_solicitud(solicitud, ficha=self.invitacion.ficha)
                 if not self.invitacion.marcar_usada(paciente):
                     # Otro registro consumio el link primero: deshacemos todo.
                     raise _InvitacionYaUsada()
-                sync_psicologo_paciente_activo(
-                    psicologo=self.invitacion.id_psicologo, paciente=paciente
-                )
+                if self.invitacion.ficha is None:  # la ficha ya estaba vinculada
+                    sync_psicologo_paciente_activo(
+                        psicologo=self.invitacion.id_psicologo, paciente=paciente
+                    )
         except _InvitacionYaUsada:
             return self.render_invalida(request)
         except IntegrityError:
@@ -194,6 +201,47 @@ class PacienteInvitacionRegistroView(InvitacionInvalidaMixin, PacienteCreateView
             f"¡Listo! Tu cuenta está creada y ya estás vinculado con {self.invitacion.id_psicologo.nombres}.",
         )
         return redirect(self.success_url)
+
+
+class InvitacionAceptarView(InvitacionInvalidaMixin, LoginRequiredMixin, View):
+    """Para el que ya tenia cuenta (por ejemplo, con otro psicologo): entra y acepta."""
+
+    def dispatch(self, request, *args, **kwargs):
+        self.invitacion = InvitacionPaciente.vigente_por_token(kwargs["token"])
+        if self.invitacion is None:
+            return self.render_invalida(request)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_cuenta(self):
+        if get_panel_role_for_user(self.request.user) != "paciente":
+            return None
+        return Paciente.objects.filter(dni=int(self.request.user.username)).first()
+
+    def _render(self, cuenta):
+        return render(
+            self.request,
+            "paciente/invitacion_aceptar.html",
+            {"psicologo": self.invitacion.id_psicologo, "cuenta": cuenta, "invitacion": self.invitacion},
+        )
+
+    def get(self, request, token):
+        return self._render(self.get_cuenta())
+
+    def post(self, request, token):
+        from .fichas import aceptar_con_cuenta
+
+        cuenta = self.get_cuenta()
+        if cuenta is None:
+            return self._render(None)
+        if not aceptar_con_cuenta(self.invitacion, cuenta):
+            return self.render_invalida(request)
+        avisar_persona(
+            self.invitacion.id_psicologo,
+            f"{cuenta.nombres} aceptó tu invitación",
+            reverse("usuario:psicologo_paciente_list"),
+        )
+        messages.success(request, f"¡Listo! Ya estás vinculado con {self.invitacion.id_psicologo.nombres}.")
+        return redirect("panel_paciente")
 
 
 class _InvitacionYaUsada(Exception):

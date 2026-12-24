@@ -48,6 +48,10 @@ class StyledLoginView(LoginView):
         user = self.request.user
         panel_role = get_panel_role_for_user(user)
 
+        # El que ya tenia cuenta entra para aceptar la invitacion de un psicologo.
+        siguiente = self.get_redirect_url()
+        if siguiente.startswith("/invitacion/"):
+            return siguiente
         if panel_role == "admin":
             return reverse_lazy("panel_admin")
         if panel_role == "psicologo":

@@ -8,7 +8,7 @@
     <img src="{{ paciente.foto_url }}" alt="">
     <div class="cl-grow">
       <h1>{{ paciente.nombres }}</h1>
-      <p>{% if paciente.edad %}{{ paciente.edad }} años, {% endif %}DNI {{ paciente.dni }}{% if historia.alta_en %}. Alta el {{ historia.alta_en|date:"d/m/Y" }}{% endif %}</p>
+      <p>{% if paciente.edad %}{{ paciente.edad }} años{% if paciente.dni_contacto %}, {% endif %}{% endif %}{% if paciente.dni_contacto %}DNI {{ paciente.dni_contacto }}{% elif not paciente.edad %}Paciente sin cuenta{% endif %}{% if historia.alta_en %}. Alta el {{ historia.alta_en|date:"d/m/Y" }}{% endif %}</p>
     </div>
     <div class="ag-actions">
       <a class="ag-btn" href="{% url 'clinica:nota_nueva' paciente.pk %}">Escribir nota</a>
@@ -58,7 +58,7 @@
         {% if consentimiento %}
         <p class="cl-text"><span class="ag-badge ok">Aceptado</span> el {{ consentimiento.aceptado_en|date:"d/m/Y" }} por {{ consentimiento.firmante_nombre }}{% if consentimiento.responsable_relacion %} ({{ consentimiento.responsable_relacion }}){% endif %}.</p>
         <a class="ag-btn small light" style="margin-top:12px" href="{% url 'clinica:consentimiento_pdf' consentimiento.pk %}">Descargar PDF</a>
-        {% else %}<p class="cl-text"><span class="ag-badge warn">Pendiente</span> El paciente lo acepta desde Mi salud, con su cuenta.</p>{% endif %}
+        {% else %}<p class="cl-text"><span class="ag-badge warn">Pendiente</span> {% if paciente.sin_cuenta %}Lo acepta desde la app cuando se registre con tu invitación.{% else %}El paciente lo acepta desde Mi salud, con su cuenta.{% endif %}</p>{% endif %}
       </section>
 
       <section class="ag-card">
@@ -69,7 +69,7 @@
             {% else %}<span><strong>{{ e.cuestionario.nombre }}</strong> <span class="cl-small">pedido el {{ e.pedida_en|date:"d/m/Y" }}, sin responder</span></span>{% endif %}
           </li>{% endfor %}
         </ul>{% endif %}
-        {% if vinculo %}<form method="post" class="stack" action="{% url 'clinica:evaluacion_pedir' paciente.pk %}">{% csrf_token %}
+        {% if paciente.sin_cuenta %}<p class="cl-text">Los responde desde la app, con su cuenta.</p>{% elif vinculo %}<form method="post" class="stack" action="{% url 'clinica:evaluacion_pedir' paciente.pk %}">{% csrf_token %}
           <label for="{{ evaluacion_form.tipo.id_for_label }}">Pedirle que complete</label>{{ evaluacion_form.tipo }}
           <button class="ag-btn small light" type="submit">Enviar cuestionario</button>
         </form>{% endif %}

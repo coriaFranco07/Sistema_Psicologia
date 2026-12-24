@@ -54,6 +54,10 @@ def _parse_mes(valor):
         return date(hoy.year, hoy.month, 1)
 
 
+def _aviso_mail(paciente):
+    return " Le avisamos al paciente por mail." if paciente.email_contacto else ""
+
+
 def _parse_inicio(request):
     try:
         inicio = datetime.fromisoformat(request.POST.get("inicio", ""))
@@ -359,13 +363,13 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
                     turnos, salteadas = services.reservar_serie(
                         cada_semanas=int(datos["repetir"]), cantidad=datos["cantidad"] or 12, **comunes
                     )
-                    messages.success(request, f"Agendamos {len(turnos)} turnos. Le avisamos al paciente en un solo mail.")
+                    messages.success(request, f"Agendamos {len(turnos)} turnos.{_aviso_mail(turnos[0].paciente)}")
                     if salteadas:
                         fechas = ", ".join(f"{timezone.localtime(fecha):%d/%m}" for fecha, _ in salteadas)
                         messages.warning(request, f"No pudimos agendar estas fechas porque están ocupadas o bloqueadas: {fechas}.")
                 else:
                     services.reservar_turno(reservado_por=Turno.POR_PSICOLOGO, **comunes)
-                    messages.success(request, "Turno agendado. Le avisamos al paciente por mail.")
+                    messages.success(request, f"Turno agendado.{_aviso_mail(form.cleaned_data['vinculo'].id_paciente)}")
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
@@ -385,10 +389,10 @@ class TurnoCancelarPsicologoView(_TurnoPsicologoAccionView):
         try:
             if request.POST.get("alcance") == "siguientes":
                 cancelados = services.cancelar_serie_desde(turno, motivo=motivo)
-                messages.success(request, f"Cancelamos {len(cancelados)} turnos. Le avisamos al paciente por mail.")
+                messages.success(request, f"Cancelamos {len(cancelados)} turnos.{_aviso_mail(turno.paciente)}")
                 return redirect("agenda:agenda")
             services.cancelar_turno(turno, por=Turno.POR_PSICOLOGO, motivo=motivo)
-            messages.success(request, "Turno cancelado. Le avisamos al paciente por mail.")
+            messages.success(request, f"Turno cancelado.{_aviso_mail(turno.paciente)}")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("agenda:agenda")
@@ -444,7 +448,7 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
                     turno.save(update_fields=["link_videollamada", "actualizado_en"])
                     google_meet.sincronizar(turno)
                 messages.success(
-                    request, "Turno cambiado. Le avisamos al paciente por mail." if cambia else "Cambios guardados."
+                    request, f"Turno cambiado.{_aviso_mail(turno.paciente)}" if cambia else "Cambios guardados."
                 )
                 return redirect("agenda:agenda")
         return render(request, self.template_name, {"turno": self.get_turno(pk), "form": form})
@@ -535,7 +539,7 @@ class ResumenObrasSocialesView(PsicologoActivoRequiredMixin, View):
                         [
                             obra,
                             v.id_paciente.nombres,
-                            v.id_paciente.dni,
+                            v.id_paciente.dni_contacto or "",
                             v.nro_afiliado,
                             v.plan_cobertura,
                             len(fila["fechas"]),

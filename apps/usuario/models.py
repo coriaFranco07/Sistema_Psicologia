@@ -630,21 +630,48 @@ class PsicologoPendienteRama(models.Model):
 
 
 class Paciente(UsuarioBase):
+    """Un paciente con cuenta, o la ficha que cargo su psicologo ("sin cuenta").
+
+    La ficha sin cuenta no tiene DNI (que es el usuario de acceso). Lo que escribio
+    el psicologo va en los campos contacto_*, que no son unicos: asi no choca con
+    la cuenta de otra persona ni revela que existe. Al registrarse con la invitacion,
+    la cuenta se une a la ficha (ver fichas.py).
+    """
+
+    # Obligatorios para el que se registra (blank=False), vacios en la ficha sin cuenta.
+    email = models.EmailField(max_length=50, unique=True, null=True)
+    dni = models.PositiveBigIntegerField(
+        unique=True,
+        null=True,
+        validators=[MinValueValidator(1_000_000), MaxValueValidator(99_999_999)],
+    )
+    fch_nacimiento = models.DateField(null=True, verbose_name="Fecha de nacimiento")
+    contacto_telefono = models.CharField(max_length=25, blank=True, default="", verbose_name="Teléfono")
+    contacto_email = models.EmailField(max_length=50, blank=True, default="", verbose_name="Email")
+    contacto_dni = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1_000_000), MaxValueValidator(99_999_999)],
+        verbose_name="DNI",
+    )
     id_ocupacion = models.ForeignKey(
         Ocupacion,
         on_delete=models.RESTRICT,
+        null=True,
         related_name="pacientes",
         verbose_name="Ocupacion",
     )
     id_ciclo_vida = models.ForeignKey(
         CicloVida,
         on_delete=models.RESTRICT,
+        null=True,
         related_name="pacientes",
         verbose_name="Ciclo de vida",
     )
     id_grado_estudio = models.ForeignKey(
         GradoEstudio,
         on_delete=models.RESTRICT,
+        null=True,
         related_name="pacientes",
         verbose_name="Grado de estudio",
     )
@@ -668,6 +695,26 @@ class Paciente(UsuarioBase):
     class Meta(UsuarioBase.Meta):
         verbose_name = "Paciente"
         verbose_name_plural = "Pacientes"
+
+    def __str__(self):
+        return f"{self.nombres} (sin cuenta)" if self.sin_cuenta else super().__str__()
+
+    @property
+    def sin_cuenta(self):
+        return self.dni is None
+
+    @property
+    def dni_contacto(self):
+        return self.dni or self.contacto_dni
+
+    @property
+    def email_contacto(self):
+        return self.email or self.contacto_email
+
+    @property
+    def telefono_contacto(self):
+        datos = self.datos_personales_rel
+        return (datos.telefono if datos else "") or self.contacto_telefono
 
     @property
     def es_menor(self):
@@ -1172,6 +1219,14 @@ class InvitacionPaciente(models.Model):
         blank=True,
         related_name="invitaciones_usadas",
     )
+    ficha = models.ForeignKey(
+        Paciente,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="invitaciones",
+        verbose_name="Ficha sin cuenta a la que se une",
+    )
 
     class Meta:
         db_table = "invitacion_paciente"
@@ -1183,18 +1238,19 @@ class InvitacionPaciente(models.Model):
         return f"Invitacion de {self.id_psicologo} ({self.estado})"
 
     @classmethod
-    def crear(cls, *, psicologo, email_destino="", dias=None):
+    def crear(cls, *, psicologo, email_destino="", dias=None, ficha=None):
         return cls.objects.create(
             id_psicologo=psicologo,
             token=secrets.token_urlsafe(32),
             email_destino=(email_destino or "").strip(),
+            ficha=ficha,
             fch_expira=timezone.now() + timedelta(days=dias or cls.DIAS_VIGENCIA),
         )
 
     @classmethod
     def vigente_por_token(cls, token):
         invitacion = (
-            cls.objects.select_related("id_psicologo", "id_psicologo__id_estado")
+            cls.objects.select_related("id_psicologo", "id_psicologo__id_estado", "ficha")
             .filter(token=token)
             .first()
         )
@@ -1207,6 +1263,8 @@ class InvitacionPaciente(models.Model):
         if self.revocada or self.fch_uso is not None:
             return False
         if self.fch_expira <= timezone.now():
+            return False
+        if self.ficha is not None and not self.ficha.sin_cuenta:
             return False
         estado = self.id_psicologo.id_estado
         return bool(estado and estado.dsc_estado.upper() == "ACTIVO" and estado.flg_activo)

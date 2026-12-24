@@ -1,0 +1,16 @@
+{% extends "registration/auth_base.html" %}
+{% block title %}Aceptar invitación{% endblock %}
+{% block content %}
+{% if cuenta %}
+<h1 class="auth-title">{{ psicologo.nombres }} te invitó a trabajar juntos</h1>
+<p class="auth-text">Entraste como {{ cuenta.nombres }}. Si aceptás, vas a poder reservar turnos y chatear con {{ psicologo.nombres }} desde tu cuenta.</p>
+<form method="post" class="login-form">{% csrf_token %}
+  <button class="login-submit" type="submit">Aceptar invitación</button>
+</form>
+<p class="auth-links"><a href="{% url 'panel_paciente' %}">Ahora no</a></p>
+{% else %}
+<h1 class="auth-title">Esta invitación es para un paciente</h1>
+<p class="auth-text">Entraste con otro tipo de cuenta. Cerrá la sesión y volvé a abrir el link con tu cuenta de paciente.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="login-submit" type="submit">Cerrar sesión</button></form>
+{% endif %}
+{% endblock %}

@@ -75,7 +75,7 @@
                     </div>
                     <div class="patient-link-main">
                       <strong>{{ relacion.id_paciente.nombres }}</strong>
-                      <span>DNI {{ relacion.id_paciente.dni }}</span>
+                      <span>{% if relacion.id_paciente.sin_cuenta %}Sin cuenta{% else %}DNI {{ relacion.id_paciente.dni }}{% endif %}</span>
                     </div>
                   </div>
                 </td>
@@ -105,7 +105,7 @@
             <div class="patient-link-profile-body">
               <div class="patient-link-card-top">
                 <h3 class="patient-link-card-name">{{ relacion.id_paciente.nombres }}</h3>
-                <p class="patient-link-card-meta">DNI {{ relacion.id_paciente.dni }}</p>
+                <p class="patient-link-card-meta">{% if relacion.id_paciente.dni_contacto %}DNI {{ relacion.id_paciente.dni_contacto }}{% endif %}</p>
               </div>
 
               <p class="patient-link-card-summary">
@@ -200,7 +200,7 @@
                     <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</a>
                   {% endif %}
                   {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
-                    <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros y se le avisa por mail.');">
+                    <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros{% if relacion.id_paciente.email_contacto %} y se le avisa por mail{% endif %}.');">
                       {% csrf_token %}
                       <button class="patient-link-action danger" type="submit">Cancelar vinculo</button>
                     </form>
@@ -225,9 +225,7 @@
       <h1>Mis pacientes</h1>
       <p>Gestiona y realiza el seguimiento de tus pacientes de forma simple.</p>
     </div>
-    <span class="patient-board-icon" aria-hidden="true">
-      <i class="fa-solid fa-user-group"></i>
-    </span>
+    <a class="patient-link-btn" style="gap:8px;white-space:nowrap" href="{% url 'usuario:ficha_nueva' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar paciente</a>
   </header>
 
   <form method="get" class="patient-board-toolbar">
@@ -300,10 +298,10 @@
           <div class="patient-link-profile-body">
             <div class="patient-link-card-top">
               <h3 class="patient-link-card-name">{{ relacion.id_paciente.nombres }}</h3>
-              <p class="patient-link-card-meta">DNI {{ relacion.id_paciente.dni }}</p>
+              <p class="patient-link-card-meta">{% if relacion.id_paciente.sin_cuenta %}Sin cuenta{% if relacion.id_paciente.contacto_telefono %} · {{ relacion.id_paciente.contacto_telefono }}{% endif %}{% else %}DNI {{ relacion.id_paciente.dni }}{% endif %}</p>
             </div>
 
-            <div class="patient-link-card-tags">
+            {% if not relacion.id_paciente.sin_cuenta %}<div class="patient-link-card-tags">
               <span class="patient-link-tag">
                 <i class="fa-solid fa-globe" aria-hidden="true"></i>
                 Pais:
@@ -332,7 +330,7 @@
                 {% endif %}
               </span>
 
-            </div>
+            </div>{% endif %}
 
             <div class="patient-link-card-stats">
               <div class="patient-link-stat-row">
@@ -368,9 +366,22 @@
                     <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                     <span>Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</span>
                   </a>
+                  {% if relacion.id_paciente.sin_cuenta %}
+                  <a class="patient-link-action" href="{% url 'usuario:ficha_editar' relacion.id_paciente.pk %}">
+                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                    <span>Editar datos</span>
+                  </a>
+                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:ficha_invitar' relacion.id_paciente.pk %}">
+                    {% csrf_token %}
+                    <button class="patient-link-action" type="submit">
+                      <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                      <span>Invitar a crear su cuenta</span>
+                    </button>
+                  </form>
+                  {% endif %}
                 {% endif %}
                 {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
-                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros y se le avisa por mail.');">
+                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros{% if relacion.id_paciente.email_contacto %} y se le avisa por mail{% endif %}.');">
                     {% csrf_token %}
                     <button class="patient-link-action danger" type="submit">
                       <i class="fa-solid fa-link-slash" aria-hidden="true"></i>
@@ -385,7 +396,7 @@
           </div>
         </article>
       {% empty %}
-        <div class="patient-board-empty">Aun no tienes pacientes vinculados para mostrar.</div>
+        <div class="patient-board-empty">Todavía no hay pacientes para mostrar. Agregá el primero con su nombre y teléfono.</div>
       {% endfor %}
     </div>
   </div>

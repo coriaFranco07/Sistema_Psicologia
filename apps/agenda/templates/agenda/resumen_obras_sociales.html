@@ -28,7 +28,7 @@
           {% for fila in pacientes.values %}
             <tr>
               <td>{{ fila.vinculo.id_paciente.nombres }}</td>
-              <td>{{ fila.vinculo.id_paciente.dni }}</td>
+              <td>{{ fila.vinculo.id_paciente.dni_contacto|default:"Sin cargar" }}</td>
               <td>{{ fila.vinculo.nro_afiliado|default:"—" }}</td>
               <td>{{ fila.vinculo.plan_cobertura|default:"—" }}</td>
               <td>{{ fila.fechas|length }}</td>

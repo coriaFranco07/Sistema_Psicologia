@@ -1,0 +1,21 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}{% if ficha %}Editar paciente{% else %}Agregar paciente{% endif %}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}{% endblock %}
+{% block back_url %}{% if ficha %}{% url 'usuario:paciente_detail' ficha.pk %}{% else %}{% url 'usuario:psicologo_paciente_list' %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">
+    {% csrf_token %}
+    <h2>{% if ficha %}Datos de {{ ficha.nombres }}{% else %}Agregar un paciente{% endif %}</h2>
+    <p class="ag-lead">{% if ficha %}Estos datos los cargás vos hasta que el paciente cree su cuenta.{% else %}No hace falta que se registre: con el nombre y el teléfono ya podés usar la agenda, la historia clínica y los cobros. Si más adelante lo invitás, su cuenta se une a lo que ya cargaste.{% endif %}</p>
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <div class="ag-actions" style="justify-content:flex-end">
+      {% if ficha %}<button class="ag-btn" type="submit">Guardar</button>
+      {% else %}<button class="ag-btn light" type="submit" name="agendar" value="1">Agregar y agendar turno</button>
+      <button class="ag-btn" type="submit">Agregar paciente</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

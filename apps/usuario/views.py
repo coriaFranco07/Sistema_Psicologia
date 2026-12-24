@@ -4,7 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import CharField, Prefetch, Q
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.encoding import force_str
@@ -48,6 +48,7 @@ from .forms import (
 )
 
 from .models import (
+    InvitacionPaciente,
     Paciente,
     PacientePendiente,
     Psicologo,
@@ -371,13 +372,14 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             id_estado__dsc_estado__iexact=PsicologoPendiente.ESTADO_PENDIENTE,
             id_estado__flg_activo=True,
         ).count()
-        context["total_pacientes"] = Paciente.objects.count()
+        con_cuenta = Paciente.objects.filter(dni__isnull=False)
+        context["total_pacientes"] = con_cuenta.count()
         context["ultimos_psicologos"] = Psicologo.objects.select_related(
             "id_estado"
         ).prefetch_related(
             get_psicologo_ramas_prefetch()
         ).order_by("-fch_creacion")[:5]
-        context["ultimos_pacientes"] = Paciente.objects.select_related(
+        context["ultimos_pacientes"] = con_cuenta.select_related(
             "id_estado", "id_ocupacion", "id_ciclo_vida"
         ).order_by("-fch_creacion")[:5]
         return context
@@ -671,8 +673,10 @@ class PacienteListView(TableListSupportMixin, StaffRequiredMixin, ListView):
     export_title = "Listado de pacientes"
 
     def get_queryset(self):
+        # Las fichas sin cuenta son de cada psicologo: no van al listado del administrador.
         queryset = (
-            Paciente.objects.select_related(
+            Paciente.objects.filter(dni__isnull=False)
+            .select_related(
                 "id_estado",
                 "datos_personales",
                 "id_ocupacion",
@@ -740,7 +744,7 @@ class PacienteDetailView(PacienteDetailAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["datos_personales"] = self.object.datos_personales_rel
-        context["mostrar_acciones_edicion"] = (
+        context["mostrar_acciones_edicion"] = not self.object.sin_cuenta and (
             self.request.user.is_staff
             or self.request.user.is_superuser
             or str(self.request.user.username) == str(self.object.dni)
@@ -1509,25 +1513,22 @@ class PacientePendienteDetailView(StaffRequiredMixin, DetailView):
         return context
 
 
-def crear_paciente_desde_solicitud(solicitud, estado_activo=None):
+def crear_paciente_desde_solicitud(solicitud, estado_activo=None, ficha=None):
     """Da de alta el Paciente, sus datos personales y su usuario a partir de una
     solicitud PENDIENTE y la marca APROBADA. Lo usan la aprobacion del admin y el
-    registro por invitacion de un psicologo. Debe llamarse tras validar conflictos."""
+    registro por invitacion de un psicologo. Debe llamarse tras validar conflictos.
+
+    Con `ficha` (un paciente sin cuenta) no crea otro paciente: completa esa ficha."""
     estado_activo = estado_activo or PacienteForm.get_default_estado()
     with transaction.atomic():
-        paciente = Paciente.objects.create(
-            nombres=solicitud.nombres,
-            email=solicitud.email,
-            dni=solicitud.dni,
-            cuil=solicitud.cuil,
-            fch_nacimiento=solicitud.fch_nacimiento,
-            foto=solicitud.foto,
-            sobre_mi=solicitud.sobre_mi,
-            id_estado=estado_activo,
-            id_ocupacion=solicitud.id_ocupacion,
-            id_ciclo_vida=solicitud.id_ciclo_vida,
-            id_grado_estudio=solicitud.id_grado_estudio,
-        )
+        paciente = ficha or Paciente()
+        for campo in (
+            "nombres", "email", "dni", "cuil", "fch_nacimiento", "foto", "sobre_mi",
+            "id_ocupacion", "id_ciclo_vida", "id_grado_estudio",
+        ):
+            setattr(paciente, campo, getattr(solicitud, campo))
+        paciente.id_estado = estado_activo
+        paciente.save()
         DatosPersonales.objects.create(
             paciente=paciente,
             telefono=solicitud.telefono,
@@ -1681,7 +1682,8 @@ class PacienteFormView(View):
     success_action = "guardado"
 
     def get_paciente_queryset(self):
-        return Paciente.objects.select_related(
+        # Una ficha sin cuenta la edita su psicologo desde fichas.py.
+        return Paciente.objects.filter(dni__isnull=False).select_related(
             "id_estado",
             "id_ocupacion",
             "id_ciclo_vida",
@@ -1886,7 +1888,9 @@ class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixi
             )
             .annotate(
                 psicologo_dni_text=Cast("id_psicologo__dni", output_field=CharField()),
-                paciente_dni_text=Cast("id_paciente__dni", output_field=CharField()),
+                paciente_dni_text=Cast(
+                    Coalesce("id_paciente__dni", "id_paciente__contacto_dni"), output_field=CharField()
+                ),
             )
             .order_by("-fecha_inicio", "id_psicologo__nombres", "id_paciente__nombres")
         )
@@ -1912,6 +1916,7 @@ class PsicologoPacienteListView(TableListSupportMixin, PsicologoOwnerOrStaffMixi
                 | Q(id_paciente__nombres__icontains=query)
                 | Q(psicologo_dni_text__icontains=query)
                 | Q(paciente_dni_text__icontains=query)
+                | Q(id_paciente__contacto_telefono__icontains=query)
                 | Q(id_estado__dsc_estado__icontains=query)
             )
 
@@ -1977,12 +1982,18 @@ class PsicologoPacienteDeactivateView(PsicologoOwnerOrStaffMixin, View):
         else:
             relacion.save(update_fields=["id_estado"])
 
+        # El link que se le habia mandado ya no tiene que unir nada.
+        InvitacionPaciente.objects.filter(
+            id_psicologo=relacion.id_psicologo, ficha=relacion.id_paciente, fch_uso__isnull=True
+        ).update(revocada=True)
+
         from apps.agenda.services import cancelar_turnos_del_vinculo
 
         cancelados, pagados = cancelar_turnos_del_vinculo(relacion.id_psicologo, relacion.id_paciente)
         messages.success(request, "Vinculo cancelado correctamente.")
         if cancelados:
-            messages.info(request, f"Turnos futuros cancelados: {cancelados}. Le avisamos al paciente por mail.")
+            aviso = " Le avisamos al paciente por mail." if relacion.id_paciente.email_contacto else ""
+            messages.info(request, f"Turnos futuros cancelados: {cancelados}.{aviso}")
         if pagados:
             messages.warning(request, f"Turnos que ya estaban pagados: {pagados}. Acordate de devolver ese dinero.")
         return redirect("usuario:psicologo_paciente_list")

@@ -28,16 +28,21 @@ def _detalle(turno):
     return lineas
 
 
+def _pie_paciente(turno, pie, ruta="agenda:mis_turnos"):
+    """Sin cuenta no hay "Mis turnos" ni chat: que le avise directo a su psicologo."""
+    if turno.paciente.sin_cuenta:
+        return {"footer_note": f"Si no podés asistir, avisale a {turno.psicologo.nombres} lo antes posible."}
+    return {"footer_note": pie, "cta_label": "Ver mis turnos", "cta_url": _absolute(reverse(ruta))}
+
+
 def enviar_turno_confirmado(turno):
     ok_paciente = send_branded_email(
-        to_email=turno.paciente.email,
+        to_email=turno.paciente.email_contacto,
         subject="Tu turno está confirmado",
         heading="Turno confirmado",
         intro=f"Hola {turno.paciente.nombres}, tu turno con {turno.psicologo.nombres} quedó confirmado.",
         body_lines=_detalle(turno),
-        footer_note="Si no podés asistir, cancelalo desde Mis turnos con anticipación.",
-        cta_label="Ver mis turnos",
-        cta_url=_absolute(reverse("agenda:mis_turnos")),
+        **_pie_paciente(turno, "Si no podés asistir, cancelalo desde Mis turnos con anticipación."),
     )
     send_branded_email(
         to_email=turno.psicologo.email,
@@ -61,7 +66,7 @@ def enviar_turno_cancelado(turno):
         lineas.append(f"Motivo: {turno.motivo_cancelacion}")
     if turno.pago_estado == turno.PAGO_ONLINE:
         lineas.append("Había un pago por Mercado Pago: coordiná la devolución o el uso en otro turno.")
-    for email, nombre in ((turno.paciente.email, turno.paciente.nombres), (turno.psicologo.email, turno.psicologo.nombres)):
+    for email, nombre in ((turno.paciente.email_contacto, turno.paciente.nombres), (turno.psicologo.email, turno.psicologo.nombres)):
         send_branded_email(
             to_email=email,
             subject="Turno cancelado",
@@ -74,18 +79,14 @@ def enviar_turno_cancelado(turno):
 
 def _a_los_dos(turno, **mail):
     """El mismo aviso al paciente y al psicologo, cada uno con su link."""
+    paciente, psicologo = turno.paciente, turno.psicologo
+    agenda = {"cta_label": "Ver agenda", "cta_url": _absolute(reverse("agenda:agenda"))}
     destinos = (
-        (turno.paciente, "Ver mis turnos", "agenda:mis_turnos"),
-        (turno.psicologo, "Ver agenda", "agenda:agenda"),
+        (paciente.nombres, paciente.email_contacto, _pie_paciente(turno, mail["footer_note"])),
+        (psicologo.nombres, psicologo.email, agenda),
     )
-    for persona, boton, ruta in destinos:
-        send_branded_email(
-            to_email=persona.email,
-            intro=f"Hola {persona.nombres}, {mail['intro']}",
-            cta_label=boton,
-            cta_url=_absolute(reverse(ruta)),
-            **{clave: valor for clave, valor in mail.items() if clave != "intro"},
-        )
+    for nombre, email, propio in destinos:
+        send_branded_email(to_email=email, **{**mail, "intro": f"Hola {nombre}, {mail['intro']}", **propio})
 
 
 def enviar_turno_reprogramado(turno, *, anterior, por):
@@ -140,14 +141,15 @@ def enviar_serie_cancelada(turnos):
 def enviar_recordatorio(turno):
     lineas = _detalle(turno)
     if turno.modalidad == "VIRTUAL" and not turno.link_sala:
-        lineas.append("Tu psicólogo te va a pasar el link de la videollamada por el chat.")
+        lineas.append(
+            "Tu psicólogo te va a pasar el link de la videollamada"
+            + ("." if turno.paciente.sin_cuenta else " por el chat.")
+        )
     return send_branded_email(
-        to_email=turno.paciente.email,
+        to_email=turno.paciente.email_contacto,
         subject=f"Recordatorio: turno con {turno.psicologo.nombres}",
         heading="Te recordamos tu turno",
         intro=f"Hola {turno.paciente.nombres}, te esperamos el {_cuando(turno)}.",
         body_lines=lineas,
-        footer_note="Si no podés asistir, avisá lo antes posible desde Mis turnos o por el chat.",
-        cta_label="Ver mis turnos",
-        cta_url=_absolute(reverse("agenda:mis_turnos")),
+        **_pie_paciente(turno, "Si no podés asistir, avisá lo antes posible desde Mis turnos o por el chat."),
     )

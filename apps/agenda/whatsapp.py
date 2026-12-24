@@ -22,8 +22,7 @@ def normalizar_telefono(telefono):
 
 
 def link_recordatorio(turno):
-    datos = getattr(turno.paciente, "datos_personales_rel", None)
-    numero = normalizar_telefono(datos.telefono) if datos else ""
+    numero = normalizar_telefono(turno.paciente.telefono_contacto)
     if not numero or not turno.es_activo:
         return ""
     inicio = timezone.localtime(turno.inicio)

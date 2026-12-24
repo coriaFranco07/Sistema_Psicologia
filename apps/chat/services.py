@@ -87,6 +87,7 @@ def get_active_relationships_for_user(user):
         .filter(
             id_estado__dsc_estado__iexact="ACTIVO",
             id_estado__flg_activo=True,
+            id_paciente__dni__isnull=False,  # sin cuenta no hay con quien chatear
         )
         .order_by("-fecha_inicio", "id_paciente__nombres", "id_psicologo__nombres")
     )

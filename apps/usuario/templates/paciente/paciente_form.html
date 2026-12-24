@@ -29,6 +29,7 @@
     <div class="wizard-hero-copy">
         <h2>{{ psicologo_invitante.nombres }} te invitó a MenteClara.</h2>
         <p>Completá tus datos y quedás vinculado con tu psicólogo/a al instante, sin esperar ninguna aprobación.</p>
+        <p>¿Ya tenés cuenta en MenteClara? <a href="{% url 'usuario:invitacion_aceptar' invitacion.token %}">Ingresá y aceptá la invitación</a>.</p>
     </div>
 </section>
 {% else %}

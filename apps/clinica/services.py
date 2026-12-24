@@ -37,6 +37,34 @@ def historia_para(psicologo, paciente):
     return historia
 
 
+@transaction.atomic
+def unir_historias(origen, destino):
+    """Pasa las historias de una ficha sin cuenta a la cuenta del paciente. Si con ese
+    psicologo ya habia una, se juntan: no se pierde ninguna nota ni version."""
+    for vieja in HistoriaClinica.objects.filter(paciente=origen):
+        historia = HistoriaClinica.objects.filter(psicologo=vieja.psicologo, paciente=destino).first()
+        if historia is None:
+            HistoriaClinica.objects.filter(pk=vieja.pk).update(paciente=destino)
+            continue
+        vieja.notas.update(historia=historia)
+        vieja.accesos.update(historia=historia)
+        base = historia.versiones.count()
+        for version in vieja.versiones.order_by("numero"):
+            base += 1
+            HistoriaVersion.objects.filter(pk=version.pk).update(historia=historia, numero=base)
+        for campo in historia.CAMPOS:
+            textos = [t for t in (getattr(historia, campo), getattr(vieja, campo)) if t]
+            setattr(historia, campo, "\n\n".join(dict.fromkeys(textos)))
+        historia.abierta_en = min(historia.abierta_en, vieja.abierta_en)
+        historia.alta_en = vieja.alta_en
+        historia.save()
+        if vieja.secciones:
+            HistoriaVersion.objects.create(
+                historia=historia, numero=base + 1, **{campo: getattr(historia, campo) for campo in historia.CAMPOS}
+            )
+        vieja.delete()
+
+
 def registrar_acceso(historia, usuario, accion):
     """Guarda quien entro. Recargar la misma pantalla no llena el registro."""
     if accion == AccesoHistoria.VER:
@@ -203,6 +231,8 @@ def revocar_consentimiento(registro):
 def pedir_evaluacion(psicologo, paciente, tipo):
     if vinculo_activo(psicologo, paciente) is None:
         raise ValidationError("El vínculo con este paciente ya no está activo.")
+    if paciente.sin_cuenta:
+        raise ValidationError("Para responder cuestionarios el paciente necesita su cuenta: mandale la invitación.")
     if Evaluacion.objects.filter(
         psicologo=psicologo, paciente=paciente, tipo=tipo, completada_en__isnull=True
     ).exists():

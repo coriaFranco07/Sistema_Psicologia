@@ -613,7 +613,7 @@ class PsicologoPacientePendienteForm(forms.ModelForm):
         )
 
         self.fields["id_psicologo"].queryset = Psicologo.objects.order_by("nombres", "dni")
-        self.fields["id_paciente"].queryset = Paciente.objects.order_by("nombres", "dni")
+        self.fields["id_paciente"].queryset = Paciente.objects.filter(dni__isnull=False).order_by("nombres", "dni")
         self.fields["id_estado"].queryset = (
             PsicologoPacientePendiente.get_estado_queryset().order_by("dsc_estado")
         )

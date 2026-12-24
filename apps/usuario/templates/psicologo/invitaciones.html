@@ -28,6 +28,7 @@
   <section class="inv-card">
     <h1>Invitar a un paciente</h1>
     <p>Generá un link personal y mandáselo por WhatsApp o email. Tu paciente se registra en pocos minutos, queda vinculado a vos al instante y no hace falta que ningún administrador lo apruebe. Cada link se usa una sola vez y vence a los {{ dias_vigencia }} días.</p>
+    <p>Si todavía no quiere registrarse, <a href="{% url 'usuario:ficha_nueva' %}">agregalo con su nombre y teléfono</a> y empezá a usar la agenda, la historia y los cobros. Lo invitás cuando quieras desde Mis pacientes.</p>
     <form method="post" class="inv-form">
       {% csrf_token %}
       <div>
@@ -45,7 +46,7 @@
       <article class="inv-row{% if inv.es_nueva %} nueva{% endif %}">
         <div class="inv-top">
           <span><span class="inv-badge {{ inv.estado }}">{{ inv.estado }}</span>
-            &nbsp;Creada el {{ inv.fch_creacion|date:"d/m/Y H:i" }}{% if inv.email_destino %} · {{ inv.email_destino }}{% endif %}</span>
+            &nbsp;Creada el {{ inv.fch_creacion|date:"d/m/Y H:i" }}{% if inv.ficha %} · Para {{ inv.ficha.nombres }}{% endif %}{% if inv.email_destino %} · {{ inv.email_destino }}{% endif %}</span>
           <span>{% if inv.paciente %}Paciente: {{ inv.paciente.nombres }}{% elif inv.activa %}Vence el {{ inv.fch_expira|date:"d/m/Y" }}{% endif %}</span>
         </div>
         {% if inv.activa %}

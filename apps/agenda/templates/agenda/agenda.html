@@ -89,7 +89,7 @@
               {% if turno.whatsapp_url %}<a class="ag-btn small light" href="{{ turno.whatsapp_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Recordar</a>{% endif %}
               {% if turno.estado == "CONFIRMADO" and turno.es_futuro %}<a class="ag-btn small light" href="{% url 'agenda:turno_editar' turno.pk %}">Cambiar</a>{% endif %}
               <details class="ag-more"><summary class="ag-btn small light">Más</summary><div>
-              <a class="ag-btn small light" href="{% url 'chat:conversation_list' %}">Chat</a>
+              {% if not turno.paciente.sin_cuenta %}<a class="ag-btn small light" href="{% url 'chat:conversation_list' %}">Chat</a>{% endif %}
               {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo en PDF</a>{% endif %}
               {% if turno.pago_estado == "NO_APLICA" and turno.estado != "PENDIENTE_PAGO" %}
                 <form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}
@@ -98,8 +98,8 @@
                 </form>
               {% endif %}
               {% if turno.es_activo %}
-                <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno? Le avisamos al paciente por mail.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar{% if turno.serie %} solo este{% endif %}</button></form>
-              {% if turno.serie %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno y todos los que siguen de la serie? Le avisamos al paciente por mail.');">{% csrf_token %}<input type="hidden" name="alcance" value="siguientes"><button class="ag-btn small danger" type="submit">Cancelar este y los que siguen</button></form>{% endif %}
+                <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar{% if turno.serie %} solo este{% endif %}</button></form>
+              {% if turno.serie %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno y todos los que siguen de la serie?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<input type="hidden" name="alcance" value="siguientes"><button class="ag-btn small danger" type="submit">Cancelar este y los que siguen</button></form>{% endif %}
               {% endif %}
               </div></details>
             </span>
