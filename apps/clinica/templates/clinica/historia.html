@@ -24,13 +24,13 @@
   {% endif %}
   {% if not vinculo %}<div class="ag-alert info">El vínculo con este paciente ya terminó. Conservás la historia porque la ley pide guardarla 10 años.</div>{% endif %}
 
-  <div class="cl-cols">
-    <div class="cl-col">
+  <div class="cl-col">
       <section class="ag-card">
         <div class="cl-title"><h2>Ficha clínica</h2><a class="ag-btn small light" href="{% url 'clinica:ficha' paciente.pk %}">{% if historia.secciones %}Editar ficha{% else %}Completar ficha{% endif %}</a></div>
-        {% for titulo, texto in historia.secciones %}
-        <div class="cl-sec"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>
-        {% empty %}<p class="ag-empty">Cargá el motivo de consulta, los antecedentes, la impresión diagnóstica y el plan.</p>{% endfor %}
+        {% if historia.secciones %}<div class="cl-secs">
+          {% for titulo, texto in historia.secciones %}<div class="cl-sec"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>{% endfor %}
+        </div>
+        {% else %}<p class="ag-empty">Cargá el motivo de consulta, los antecedentes, la impresión diagnóstica y el plan.</p>{% endif %}
       </section>
 
       <section class="ag-card">
@@ -51,9 +51,8 @@
         </ol>
         {% else %}<p class="ag-empty">Todavía no hay notas. Escribí la primera después de la sesión.</p>{% endif %}
       </section>
-    </div>
 
-    <aside class="cl-col cl-side">
+    <div class="cl-cards cl-side">
       <section class="ag-card">
         <h2>Consentimiento informado</h2>
         {% if consentimiento %}
@@ -96,7 +95,7 @@
         {% if vinculo %}<p class="cl-small"><a href="{% url 'agenda:constancia' vinculo.pk %}">Constancia de sesiones en PDF</a></p>{% endif %}
         <p class="cl-small"><a href="{% url 'clinica:accesos' paciente.pk %}">Ver quién entró a esta historia</a></p>
       </section>
-    </aside>
+    </div>
   </div>
 </div>
 {% endblock %}
