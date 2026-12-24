@@ -203,3 +203,53 @@
         </form>
     </section>
 </section>
+
+<script>
+    // Achica las fotos grandes antes de subirlas (las del celular suelen superar los 5 MB).
+    (function () {
+        var MAX_LADO = 1800;
+        var MAX_PESO = 1024 * 1024;
+
+        document.querySelectorAll("form input[type='file']").forEach(function (input) {
+            input.addEventListener("change", function () {
+                var archivo = input.files && input.files[0];
+                if (!archivo || !/^image\/(jpeg|png|webp)$/.test(archivo.type) || !window.DataTransfer) {
+                    return;
+                }
+                var url = URL.createObjectURL(archivo);
+                var imagen = new Image();
+                var botones = input.form.querySelectorAll("button[type='submit']");
+                var liberar = function () {
+                    URL.revokeObjectURL(url);
+                    botones.forEach(function (boton) { boton.disabled = false; });
+                };
+                botones.forEach(function (boton) { boton.disabled = true; });
+                imagen.onerror = liberar;
+                imagen.onload = function () {
+                    var escala = Math.min(1, MAX_LADO / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+                    if (escala === 1 && archivo.size <= MAX_PESO) {
+                        liberar();
+                        return;
+                    }
+                    var lienzo = document.createElement("canvas");
+                    lienzo.width = Math.round(imagen.naturalWidth * escala);
+                    lienzo.height = Math.round(imagen.naturalHeight * escala);
+                    var dibujo = lienzo.getContext("2d");
+                    dibujo.fillStyle = "#fff";
+                    dibujo.fillRect(0, 0, lienzo.width, lienzo.height);
+                    dibujo.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+                    lienzo.toBlob(function (blob) {
+                        if (blob && blob.size < archivo.size && input.files[0] === archivo) {
+                            var nombre = archivo.name.replace(/\.[^.]*$/, "") + ".jpg";
+                            var lista = new DataTransfer();
+                            lista.items.add(new File([blob], nombre, { type: "image/jpeg" }));
+                            input.files = lista.files;
+                        }
+                        liberar();
+                    }, "image/jpeg", 0.85);
+                };
+                imagen.src = url;
+            });
+        });
+    })();
+</script>

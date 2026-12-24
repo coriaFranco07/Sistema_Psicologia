@@ -424,6 +424,8 @@ class PsicologoPendienteForm(MatriculaFormMixin, AceptaTerminosMixin, UsuarioBas
         self.fields["foto"].help_text = "La foto es opcional: podes dejarla vacia. Es la que ven los pacientes en tu perfil."
         for nombre in FOTOS_IDENTIDAD:
             self.fields[nombre].required = True
+        # En el celular abre la camara frontal; en la computadora se ignora.
+        self.fields["foto_identidad"].widget.attrs["capture"] = "user"
         self.fields["dni_frente"].help_text = "Que se lean todos los datos, sin reflejos."
         self.fields["dni_dorso"].help_text = "Que se lean todos los datos, sin reflejos."
         self.fields["foto_identidad"].help_text = (

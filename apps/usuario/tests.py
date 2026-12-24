@@ -2555,6 +2555,14 @@ class UsuarioListPaginationTests(TestCase):
 
 
 @override_settings(STORAGES=TEST_STORAGES)
+class CamaraEnSelfieTests(TestCase):
+    def test_solo_la_selfie_abre_la_camara(self):
+        form = PsicologoPendienteForm()
+        self.assertEqual(form.fields["foto_identidad"].widget.attrs.get("capture"), "user")
+        self.assertNotIn("capture", form.fields["dni_frente"].widget.attrs)
+        self.assertNotIn("capture", form.fields["dni_dorso"].widget.attrs)
+
+
 class FotosDeIdentidadTests(TestCase):
     def test_el_registro_las_pide_y_el_perfil_no_las_usa(self):
         form = PsicologoPendienteForm(data={}, files={})
