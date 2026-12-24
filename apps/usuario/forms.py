@@ -970,7 +970,7 @@ class PsicologoIdiomaForm(forms.ModelForm):
 class PsicologoSobreMiForm(forms.ModelForm):
     class Meta:
         model = Psicologo
-        fields = ["sobre_mi"]
+        fields = ["sobre_mi", "atiende_parejas", "atiende_familias"]
         widgets = {
             "sobre_mi": forms.Textarea(
                 attrs={

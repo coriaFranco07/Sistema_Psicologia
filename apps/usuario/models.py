@@ -277,6 +277,9 @@ class Psicologo(MatriculaMixin, AceptacionTerminosMixin, UsuarioBase):
         verbose_name="Doy factura o recibo para reintegro",
         help_text="El paciente paga la sesion y despues pide el reintegro a su prepaga.",
     )
+    # Lo ven los pacientes en el buscador y habilita Parejas y familias en el menu.
+    atiende_parejas = models.BooleanField(default=False, verbose_name="Atiendo parejas")
+    atiende_familias = models.BooleanField(default=False, verbose_name="Atiendo familias")
     obras_sociales = models.ManyToManyField(
         ObraSocial,
         blank=True,
@@ -287,6 +290,12 @@ class Psicologo(MatriculaMixin, AceptacionTerminosMixin, UsuarioBase):
     class Meta(UsuarioBase.Meta):
         verbose_name = "Psicologo"
         verbose_name_plural = "Psicologos"
+
+    @property
+    def atiende_a(self):
+        """"Personas, parejas y familias", segun lo que eligio en su perfil."""
+        extra = [n for n, si in (("parejas", self.atiende_parejas), ("familias", self.atiende_familias)) if si]
+        return " y ".join(filter(None, [", ".join(["Personas", *extra[:-1]]), *extra[-1:]]))
 
     def __init__(self, *args, **kwargs):
         self._pending_id_rama = kwargs.pop("id_rama", None)

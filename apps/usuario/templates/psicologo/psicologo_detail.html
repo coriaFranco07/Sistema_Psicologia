@@ -74,7 +74,7 @@
       </div>
       {% if panel_role != "paciente" %}
         <div class="psy-admin-actions">
-          <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">Sobre mí</a>
+          <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">Presentación y a quién atiendo</a>
           {% if panel_role == "admin" %}
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio de la sesión</a>
           <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
@@ -149,6 +149,10 @@
         <div class="psy-side-note">
           <strong>Modalidad</strong>
           <span>{% if psicologo.oficinas_activas %}Sesiones virtuales y presenciales{% else %}Sesiones virtuales{% endif %}</span>
+        </div>
+        <div class="psy-side-note">
+          <strong>Atiende</strong>
+          <span>{{ psicologo.atiende_a }}</span>
         </div>
         <div class="psy-side-note">
           <strong>Idiomas</strong>

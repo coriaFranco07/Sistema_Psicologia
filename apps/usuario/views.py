@@ -857,6 +857,12 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         elif cobertura == "particular":
             queryset = queryset.filter(atiende_particular=True)
 
+        para = self.request.GET.get("para", "").strip()
+        if para == "pareja":
+            queryset = queryset.filter(atiende_parejas=True)
+        elif para == "familia":
+            queryset = queryset.filter(atiende_familias=True)
+
         if rama.isdigit():
             queryset = queryset.filter(
                 ramas__id_rama_id=int(rama),
@@ -911,6 +917,7 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
         context["modalidad_seleccionada"] = self.request.GET.get("modalidad", "").strip()
         context["provincia_seleccionada"] = self.request.GET.get("provincia", "").strip()
         context["cobertura_seleccionada"] = self.request.GET.get("cobertura", "").strip()
+        context["para_seleccionado"] = self.request.GET.get("para", "").strip()
         context["obras_sociales"] = ObraSocial.objects.filter(flg_activo=True).order_by("dsc_obra_social")
         context["ramas"] = Rama.objects.filter(flg_activo=True).order_by("dsc_rama")
         context["provincias"] = Provincia.objects.filter(flg_activo=True).order_by("dsc_provincia")
@@ -2608,9 +2615,9 @@ class PsicologoSobreMiUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
         return reverse_lazy("usuario:psicologo_detail", kwargs={"pk": self.object.pk})
 
     def form_valid(self, form):
-        messages.success(self.request, "Sobre mí actualizado correctamente.")
+        messages.success(self.request, "Tu presentación quedó guardada.")
         return super().form_valid(form)
-    
+
 
 class PsicologoAtencionUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
     """Precio base de la sesion. Lo usa el staff; el psicologo lo carga en Cobros."""

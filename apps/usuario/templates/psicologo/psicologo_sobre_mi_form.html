@@ -99,6 +99,10 @@
     line-height:1.6;
     font-size:.9rem;
 }
+.about-atiendo{display:grid;gap:10px;margin:0;padding:0;border:0}
+.about-atiendo label{display:flex;gap:10px;align-items:center;font-weight:700;color:#26184a}
+.about-atiendo input{width:20px;height:20px}
+.about-atiendo small{color:#64748b}
 .about-actions{
     display:flex;
     gap:12px;
@@ -146,7 +150,7 @@
 <section class="about-page">
     <header class="about-hero">
         <span class="about-kicker">Perfil profesional</span>
-        <h1>Editar Sobre mí</h1>
+        <h1>Editar mi presentación</h1>
         <p>
             Escribí una presentación clara y humana. Esta descripción ayuda a que los pacientes conozcan tu enfoque,
             tu forma de trabajar y qué pueden esperar de una primera sesión.
@@ -168,9 +172,16 @@
                 {{ form.sobre_mi.errors }}
             </div>
 
+            <fieldset class="about-atiendo">
+                <legend class="about-label">Además de personas</legend>
+                <label>{{ form.atiende_parejas }} {{ form.atiende_parejas.label }}</label>
+                <label>{{ form.atiende_familias }} {{ form.atiende_familias.label }}</label>
+                <small>Los pacientes lo ven en tu perfil y pueden buscarte por esto.</small>
+            </fieldset>
+
             <div class="about-actions">
                 <a class="about-btn" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Cancelar</a>
-                <button class="about-btn primary" type="submit">Guardar descripción</button>
+                <button class="about-btn primary" type="submit">Guardar</button>
             </div>
         </form>
     </section>

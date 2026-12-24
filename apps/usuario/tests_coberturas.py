@@ -138,3 +138,24 @@ class CoberturasTests(TestCase):
             self.client.get(reverse("agenda:cobros")),
             reverse("usuario:psicologo_cobertura_update", args=[self.laura.pk]),
         )
+
+    def test_el_psicologo_elige_si_atiende_parejas_y_el_paciente_lo_filtra(self):
+        usuario, _ = get_user_model().objects.get_or_create(username=str(self.laura.dni))
+        self.client.force_login(usuario)
+        url = reverse("usuario:psicologo_sobre_mi_update", args=[self.laura.pk])
+        self.assertContains(self.client.get(url), "Atiendo parejas")
+        self.client.post(url, {"sobre_mi": "Hola", "atiende_parejas": "on"})
+        self.laura.refresh_from_db()
+        self.assertEqual(self.laura.atiende_a, "Personas y parejas")
+
+        paciente, _ = get_user_model().objects.get_or_create(username=str(self.paciente.dni))
+        self.client.force_login(paciente)
+        buscador = reverse("usuario:paciente_encontrar_psicologo")
+        todos = self.client.get(buscador)
+        self.assertContains(todos, "Pedro Dos")
+        self.assertContains(todos, "Atiende personas y parejas", count=1)
+        parejas = self.client.get(buscador, {"para": "pareja"})
+        self.assertContains(parejas, "Laura Uno")
+        self.assertNotContains(parejas, "Pedro Dos")
+        self.assertNotContains(self.client.get(buscador, {"para": "familia"}), "Laura Uno")
+        self.assertContains(self.client.get(reverse("usuario:psicologo_detail", args=[self.laura.pk])), "Personas y parejas")

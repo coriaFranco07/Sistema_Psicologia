@@ -15,6 +15,8 @@
 
   <form class="ag-card pc-filtros" method="get">
     <div class="ag-field"><label for="f-q">Buscar</label><input id="f-q" type="search" name="q" value="{{ query }}" placeholder="Nombre, especialidad o ciudad"></div>
+    <div class="ag-field"><label for="f-para">¿Para quién es?</label>
+      <select id="f-para" name="para"><option value="">Para mí</option><option value="pareja"{% if para_seleccionado == "pareja" %} selected{% endif %}>Para mi pareja y yo</option><option value="familia"{% if para_seleccionado == "familia" %} selected{% endif %}>Para mi familia</option></select></div>
     <div class="ag-field"><label for="f-rama">Especialidad</label>
       <select id="f-rama" name="rama"><option value="">Todas</option>{% for rama in ramas %}<option value="{{ rama.pk }}"{% if rama_seleccionada == rama.pk|stringformat:'s' %} selected{% endif %}>{{ rama.dsc_rama|capfirst }}</option>{% endfor %}</select></div>
     <div class="ag-field"><label for="f-modalidad">Modalidad</label>
@@ -30,7 +32,7 @@
       </select></div>
     <div class="ag-actions">
       <button class="ag-btn" type="submit">Buscar</button>
-      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada or cobertura_seleccionada %}<a class="ag-btn light" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Limpiar</a>{% endif %}
+      {% if query or rama_seleccionada or modalidad_seleccionada or provincia_seleccionada or cobertura_seleccionada or para_seleccionado %}<a class="ag-btn light" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Limpiar</a>{% endif %}
     </div>
   </form>
 
@@ -51,6 +53,7 @@
           </div>
           {% if psicologo.sobre_mi %}<p class="pc-texto">{{ psicologo.sobre_mi|truncatechars:140 }}</p>{% endif %}
           <ul class="pc-datos">
+            {% if psicologo.atiende_parejas or psicologo.atiende_familias %}<li><i class="fa-solid fa-user-group" aria-hidden="true"></i>Atiende {{ psicologo.atiende_a|lower }}</li>{% endif %}
             <li><i class="fa-solid fa-video" aria-hidden="true"></i>{% if psicologo.oficinas_activas %}Sesiones virtuales y presenciales{% else %}Sesiones virtuales{% endif %}</li>
             <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{% with oficina=psicologo.oficinas_activas.0 datos=psicologo.datos_personales_rel %}{% if oficina %}{{ oficina.id_provincia.dsc_provincia }}{% if oficina.id_localidad %}, {{ oficina.id_localidad.dsc_localidad }}{% endif %}{% elif datos.id_provincia %}{{ datos.id_provincia.dsc_provincia }}{% if datos.id_localidad %}, {{ datos.id_localidad.dsc_localidad }}{% endif %}{% else %}Sin ubicación cargada{% endif %}{% endwith %}</li>
             {% if psicologo.idiomas_activos %}<li><i class="fa-solid fa-language" aria-hidden="true"></i>{% for idioma in psicologo.idiomas_activos %}{{ idioma.id_idioma.dsc_idioma|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endif %}
