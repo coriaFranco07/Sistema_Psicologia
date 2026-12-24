@@ -148,6 +148,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "turnos_por_dia": list(por_dia.items()),
                 "sin_marcar": sin_marcar,
                 "sin_nota": clinica.sesiones_sin_nota(psicologo)[:20],
+                "pocas_sesiones": services.pocas_sesiones(psicologo),
                 "a_devolver": cobranza.pagos_a_devolver(psicologo),
                 "tiene_franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True).exists(),
                 "medios_pago": Turno.MEDIO_CHOICES,

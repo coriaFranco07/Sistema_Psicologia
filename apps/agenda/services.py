@@ -26,6 +26,7 @@ from .models import (
     Turno,
 )
 from .notificaciones import (
+    enviar_pocas_sesiones,
     enviar_recordatorio,
     enviar_serie_cancelada,
     enviar_serie_confirmada,
@@ -36,6 +37,7 @@ from .notificaciones import (
 
 logger = logging.getLogger(__name__)
 
+POCAS_SESIONES = 2  # autorizadas por la obra social: desde aca se avisa
 MAX_SESIONES_PASADAS = 110  # dos anios de sesiones semanales
 
 
@@ -77,6 +79,39 @@ def sesiones_restantes(vinculo):
     if not vinculo.es_obra_social or not vinculo.sesiones_autorizadas:
         return None
     return max(vinculo.sesiones_autorizadas - sesiones_usadas(vinculo), 0)
+
+
+def pocas_sesiones(psicologo):
+    """Vinculos activos a los que les quedan POCAS_SESIONES autorizadas o menos, con
+    `restantes` y `agendadas` (los turnos que ya tienen dados). Primero los mas urgentes."""
+    vinculos = PsicologoPaciente.objects.select_related("id_paciente", "obra_social").filter(
+        id_psicologo=psicologo,
+        modalidad_pago=PsicologoPaciente.MODALIDAD_OBRA_SOCIAL,
+        sesiones_autorizadas__gt=0,
+        id_estado__dsc_estado__iexact="ACTIVO",
+        id_estado__flg_activo=True,
+    )
+    avisos = []
+    for vinculo in vinculos:
+        vinculo.restantes = sesiones_restantes(vinculo)
+        if vinculo.restantes <= POCAS_SESIONES:
+            vinculo.agendadas = Turno.objects.filter(
+                psicologo=psicologo, paciente=vinculo.id_paciente, estado__in=Turno.ESTADOS_ACTIVOS,
+                inicio__gt=timezone.now(),
+            ).count()
+            avisos.append(vinculo)
+    return sorted(avisos, key=lambda v: (v.restantes, -v.agendadas))
+
+
+def _avisar_pocas_sesiones(turno):
+    """Un mail al psicologo cuando quedan POCAS_SESIONES y otro cuando se terminan."""
+    vinculo = vinculo_activo(turno.psicologo, turno.paciente)
+    if vinculo is None:
+        return
+    restantes = sesiones_restantes(vinculo)
+    desde = vinculo.sesiones_desde or timezone.localtime(vinculo.fecha_inicio).date()
+    if restantes in (0, POCAS_SESIONES) and timezone.localtime(turno.inicio).date() >= desde:
+        transaction.on_commit(lambda: enviar_pocas_sesiones(vinculo, restantes))
 
 
 # --- Disponibilidad --------------------------------------------------------
@@ -498,6 +533,8 @@ def marcar_asistencia(turno, *, estado):
         raise ValidationError("Esta sesión ya tiene factura y cambia lo que se cobra. Primero anulala en Facturas.")
     turno.estado, turno.cargo_ausencia = estado, cargo
     turno.save(update_fields=["estado", "cargo_ausencia", "actualizado_en"])
+    if estado == Turno.ESTADO_REALIZADO:
+        _avisar_pocas_sesiones(turno)
     return turno
 
 

@@ -21,6 +21,21 @@
     <div class="ag-alert info">Todavía no cargaste tus horarios de atención. Cargalos en el menú, en "Horarios", para que tus pacientes puedan reservar solos.</div>
   {% endif %}
 
+  {% if pocas_sesiones %}
+    <div class="ag-card">
+      <h2>Sesiones autorizadas por terminarse</h2>
+      <div class="ag-list">
+        {% for vinculo in pocas_sesiones %}
+          <div class="ag-item">
+            <span class="ag-who"><strong>{{ vinculo.id_paciente.nombres }}</strong><small>{{ vinculo.obra_social|default:"Obra social" }} · {{ vinculo.sesiones_autorizadas }} autorizadas{% if vinculo.agendadas %} · tiene {{ vinculo.agendadas }} turno{{ vinculo.agendadas|pluralize }} por delante{% endif %}</small></span>
+            <span class="ag-tags"><span class="ag-badge {% if vinculo.restantes %}warn{% else %}bad{% endif %}">{% if vinculo.restantes %}Queda{{ vinculo.restantes|pluralize:"n" }} {{ vinculo.restantes }}{% else %}No le quedan{% endif %}</span></span>
+            <span class="ag-actions"><a class="ag-btn small light" href="{% url 'usuario:vinculo_cobertura_update' vinculo.pk %}">Cargar nueva autorización</a></span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
   {% if a_devolver %}
     <div class="ag-card">
       <h2>Pagos para devolver</h2>

@@ -142,6 +142,25 @@ def enviar_serie_cancelada(turnos):
     )
 
 
+def enviar_pocas_sesiones(vinculo, restantes):
+    """Al psicologo, para que pida la renovacion a tiempo."""
+    paciente, obra = vinculo.id_paciente.nombres, vinculo.obra_social or "su obra social"
+    titulo = f"Quedan {restantes} sesiones autorizadas" if restantes else "Se terminaron las sesiones autorizadas"
+    return send_branded_email(
+        to_email=vinculo.id_psicologo.email,
+        subject=titulo,
+        heading=titulo,
+        intro=f"Hola {vinculo.id_psicologo.nombres}, es por las sesiones de {paciente} con {obra}.",
+        body_lines=[
+            f"Autorizadas: {vinculo.sesiones_autorizadas}. Usadas: {vinculo.sesiones_autorizadas - restantes}.",
+            "Pedí una autorización nueva para que la obra social cubra las próximas.",
+        ],
+        footer_note="Cuando la tengas, cargá la cantidad y desde qué fecha vale.",
+        cta_label="Cargar la autorización",
+        cta_url=_absolute(reverse("usuario:vinculo_cobertura_update", args=[vinculo.pk])),
+    )
+
+
 def enviar_recordatorio(turno):
     lineas = _detalle(turno)
     if turno.modalidad == "VIRTUAL" and not turno.link_sala:
