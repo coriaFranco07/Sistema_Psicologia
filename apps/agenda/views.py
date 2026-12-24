@@ -18,6 +18,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 
+from apps.clinica import services as clinica
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 from apps.usuario.views import PacienteRequiredMixin
@@ -107,6 +108,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "config": config,
                 "turnos_por_dia": list(por_dia.items()),
                 "sin_marcar": sin_marcar,
+                "sin_nota": clinica.sesiones_sin_nota(psicologo)[:20],
                 "a_devolver": a_devolver,
                 "tiene_franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True).exists(),
                 "medios_pago": Turno.MEDIO_CHOICES,
@@ -410,6 +412,14 @@ class TurnoAsistenciaView(_TurnoPsicologoAccionView):
             messages.success(request, "Asistencia registrada.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
+        else:
+            if (
+                request.POST.get("anotar")
+                and estado == Turno.ESTADO_REALIZADO
+                and clinica.historia_para(turno.psicologo, turno.paciente) is not None
+            ):
+                nota = reverse("clinica:nota_nueva", args=[turno.paciente_id])
+                return redirect(f"{nota}?turno={turno.pk}&volver=agenda")
         return redirect("agenda:agenda")
 
 

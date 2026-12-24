@@ -125,6 +125,30 @@ class HistoriaTests(ClinicaBase):
         self.assertPdf(self.client.get(reverse("clinica:historia_pdf", args=[self.paciente.pk])))
 
 
+class NotaDesdeAgendaTests(ClinicaBase):
+    def test_marcar_que_vino_lleva_a_la_nota_y_vuelve_a_la_agenda(self):
+        inicio = timezone.now() - timedelta(hours=3)
+        turno = Turno.objects.create(
+            psicologo=self.psicologo, paciente=self.paciente, inicio=inicio, fin=inicio + timedelta(minutes=50),
+        )
+        self.client.force_login(self.user_psicologo)
+        nota = reverse("clinica:nota_nueva", args=[self.paciente.pk]) + f"?turno={turno.pk}&volver=agenda"
+
+        response = self.client.post(
+            reverse("agenda:turno_asistencia", args=[turno.pk]), {"estado": Turno.ESTADO_REALIZADO, "anotar": "1"}
+        )
+        self.assertRedirects(response, nota, fetch_redirect_response=False)
+        self.assertContains(self.client.get(reverse("agenda:agenda")), "Sesiones sin nota")
+
+        response = self.client.post(
+            nota, {"fecha": timezone.localtime(inicio).strftime("%Y-%m-%dT%H:%M"), "modalidad": "VIRTUAL", "texto": SECRETO}
+        )
+        self.assertRedirects(response, reverse("agenda:agenda"), fetch_redirect_response=False)
+        agenda = self.client.get(reverse("agenda:agenda"))
+        self.assertNotContains(agenda, "Sesiones sin nota")
+        self.assertNotContains(agenda, SECRETO)
+
+
 class CopiaTests(ClinicaBase):
     def test_pedido_entrega_y_descarga(self):
         self.nota()
