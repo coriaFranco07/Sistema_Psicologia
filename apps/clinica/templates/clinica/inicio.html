@@ -24,7 +24,7 @@
     <ul class="cl-rows">
       {% for copia in copias %}
       <li><span><strong>{{ copia.pedida_por.nombres }}</strong> pidió la copia de {% if copia.historia.grupo_id %}la historia conjunta{% else %}su historia clínica{% endif %}. {% if copia.vencida %}<span class="ag-badge bad">Venció el {{ copia.vence_en|date:"d/m H:i" }}</span>{% else %}<span class="ag-badge warn">Entregar antes del {{ copia.vence_en|date:"d/m H:i" }}</span>{% endif %}</span>
-        <a class="ag-btn small" href="{% historia_url 'historia' copia.historia %}">Revisar y entregar</a></li>
+        <a class="ag-btn small" href="{% historia_url 'historia' copia.historia %}">{% if copia.faltan_autorizar %}Ver quién falta autorizar{% else %}Revisar y entregar{% endif %}</a></li>
       {% endfor %}
       {% for evaluacion in evaluaciones %}
       <li><span><strong>{{ evaluacion.paciente.nombres }}</strong> respondió el {{ evaluacion.get_tipo_display }}.</span>

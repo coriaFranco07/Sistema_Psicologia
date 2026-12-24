@@ -43,10 +43,10 @@
           <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
           <span class="ag-who">
             <strong class="ag-cap">{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
-            <small>{% if turno.es_parte %}{{ turno.tipo_sesion|capfirst }}, con {{ turno.otros }}<br>{% endif %}{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · {% if turno.es_parte %}Tu parte{% else %}Sesión{% endif %} ${{ turno.monto_sesion|floatformat:0 }}{% endif %}{% if turno.lugar %}<br>{{ turno.lugar }}{% endif %}</small>
+            <small>{% if turno.es_parte %}{{ turno.tipo_sesion|capfirst }}, con {{ turno.otros }}<br>{% endif %}{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · {% if turno.es_parte %}Tu parte{% else %}Sesión{% endif %} ${{ turno.monto_sesion|floatformat:"-2g" }}{% endif %}{% if turno.lugar %}<br>{{ turno.lugar }}{% endif %}</small>
           </span>
           <span class="ag-tags">
-            {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>
+            {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:"-2g" }}</span>
             {% else %}<span class="ag-badge ok">Confirmado</span>{% endif %}
             {% if turno.aviso_no_va_en %}<span class="ag-badge warn">Avisaste que no vas</span>{% endif %}
             {% if turno.tiene_pagos %}<span class="ag-badge ok">Pagaste ${{ turno.monto_pagado|floatformat:"-2g" }}</span>{% endif %}
