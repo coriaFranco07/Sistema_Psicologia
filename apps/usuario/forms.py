@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 
 from apps.parametro.models import (
@@ -1043,8 +1043,15 @@ class VinculoCoberturaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["obra_social"].queryset = ObraSocial.objects.filter(flg_activo=True).order_by(
-            "dsc_obra_social"
+        # Solo las que atiende el psicologo, mas la ya guardada en este paciente
+        # (aunque la haya dejado de atender) para no perder el dato al editar.
+        self.fields["obra_social"].queryset = (
+            ObraSocial.objects.filter(
+                models.Q(flg_activo=True, psicologos=self.instance.id_psicologo_id)
+                | models.Q(pk=self.instance.obra_social_id)
+            )
+            .distinct()
+            .order_by("dsc_obra_social")
         )
         self.fields["obra_social"].empty_label = "Elegí una obra social"
 

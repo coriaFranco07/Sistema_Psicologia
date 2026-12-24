@@ -90,6 +90,27 @@ class CoberturasTests(TestCase):
         self.assertEqual(self.vinculo.coseguro, Decimal("3500"))
         self.assertEqual(self.vinculo.sesiones_autorizadas, 20)
 
+    def test_el_paciente_solo_ofrece_las_obras_sociales_del_psicologo(self):
+        self.client.force_login(self.user_laura)
+        url = reverse("usuario:vinculo_cobertura_update", args=[self.vinculo.pk])
+
+        def opciones():
+            return list(self.client.get(url).context["form"].fields["obra_social"].queryset)
+
+        self.assertEqual(opciones(), [self.osde])
+        datos = {"modalidad_pago": "OBRA_SOCIAL", "obra_social": self.ioma.pk}
+        self.assertEqual(self.client.post(url, datos).status_code, 200)
+
+        # La que ya tenia guardada se conserva aunque el psicologo deje de atenderla.
+        self.vinculo.obra_social = self.ioma
+        self.vinculo.save()
+        self.assertEqual(opciones(), [self.ioma, self.osde])
+
+        self.vinculo.obra_social = None
+        self.vinculo.save()
+        self.laura.obras_sociales.clear()
+        self.assertContains(self.client.get(url), "Todavía no cargaste obras sociales")
+
     def test_si_pasa_a_particular_se_limpian_los_datos_de_obra_social(self):
         self.vinculo.modalidad_pago = PsicologoPaciente.MODALIDAD_OBRA_SOCIAL
         self.vinculo.obra_social = self.osde

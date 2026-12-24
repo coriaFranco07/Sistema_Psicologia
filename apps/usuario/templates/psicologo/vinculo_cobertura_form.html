@@ -43,8 +43,13 @@
     <div data-solo-obra-social>
       <div class="at-field">
         <label for="{{ form.obra_social.id_for_label }}">{{ form.obra_social.label }}</label>
-        {{ form.obra_social }}
-        {% if obras_sociales_psicologo %}<small>Trabajás con: {{ obras_sociales_psicologo|join:", " }}.</small>{% endif %}
+        {% url 'usuario:psicologo_cobertura_update' relacion.id_psicologo_id as url_obras %}
+        {% if form.fields.obra_social.queryset %}
+          {{ form.obra_social }}
+          <small>Solo aparecen las obras sociales con las que trabajás. ¿Falta una? <a href="{{ url_obras }}">Agregala en Obras sociales</a>.</small>
+        {% else %}
+          <small>Todavía no cargaste obras sociales. <a href="{{ url_obras }}">Cargalas en Obras sociales</a> y volvé a esta pantalla.</small>
+        {% endif %}
         {% for error in form.obra_social.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
       </div>
       <div class="at-grid">

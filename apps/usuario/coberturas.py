@@ -58,7 +58,6 @@ class VinculoCoberturaUpdateView(PsicologoOwnerOrStaffMixin, UpdateView):
 
         relacion = self.object
         context["sesiones_usadas"] = sesiones_usadas(relacion)
-        context["obras_sociales_psicologo"] = list(relacion.id_psicologo.obras_sociales.all())
         return context
 
     def get_success_url(self):
