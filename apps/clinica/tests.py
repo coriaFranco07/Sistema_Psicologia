@@ -171,10 +171,12 @@ class NotaDesdeAgendaTests(ClinicaBase):
         self.assertRedirects(response, nota, fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse("agenda:agenda")), "Sesiones sin nota")
 
-        response = self.client.post(
-            nota, {"fecha": timezone.localtime(inicio).strftime("%Y-%m-%dT%H:%M"), "modalidad": "VIRTUAL", "texto": SECRETO}
-        )
+        self.assertNotContains(self.client.get(nota), 'name="fecha"')
+        # Aunque manden otra fecha u otra modalidad, quedan las del turno.
+        response = self.client.post(nota, {"fecha": "2000-01-01T10:00", "modalidad": "PRESENCIAL", "texto": SECRETO})
         self.assertRedirects(response, reverse("agenda:agenda"), fetch_redirect_response=False)
+        guardada = NotaSesion.objects.get(turno=turno)
+        self.assertEqual((guardada.fecha, guardada.modalidad), (turno.inicio.replace(microsecond=0), turno.modalidad))
         agenda = self.client.get(reverse("agenda:agenda"))
         self.assertNotContains(agenda, "Sesiones sin nota")
         self.assertNotContains(agenda, SECRETO)

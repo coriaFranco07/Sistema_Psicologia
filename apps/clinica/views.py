@@ -145,6 +145,14 @@ class NotaNuevaView(PsicologoClinicaMixin, View):
             pk=int(pk), psicologo=historia.psicologo, paciente=historia.paciente, nota_clinica__isnull=True
         ).exclude(estado=Turno.ESTADO_CANCELADO).first()
 
+    def _form(self, turno, data=None):
+        if not turno:
+            return NotaForm(data, initial={"fecha": ahora_local()})
+        form = NotaForm(data, initial={"fecha": timezone.localtime(turno.inicio), "modalidad": turno.modalidad})
+        # La fecha y la modalidad son las del turno: no se cambian desde la nota.
+        form.fields["fecha"].disabled = form.fields["modalidad"].disabled = True
+        return form
+
     def _render(self, request, historia, form, turno):
         return render(
             request,
@@ -155,15 +163,12 @@ class NotaNuevaView(PsicologoClinicaMixin, View):
     def get(self, request, paciente_pk):
         historia = self.get_historia(paciente_pk)
         turno = self._turno(request, historia)
-        inicial = {"fecha": ahora_local()}
-        if turno:
-            inicial = {"fecha": timezone.localtime(turno.inicio), "modalidad": turno.modalidad}
-        return self._render(request, historia, NotaForm(initial=inicial), turno)
+        return self._render(request, historia, self._form(turno), turno)
 
     def post(self, request, paciente_pk):
         historia = self.get_historia(paciente_pk)
         turno = self._turno(request, historia)
-        form = NotaForm(request.POST)
+        form = self._form(turno, request.POST)
         if form.is_valid():
             try:
                 services.crear_nota(historia, usuario=request.user, turno=turno, **form.cleaned_data)
