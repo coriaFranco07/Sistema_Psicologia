@@ -4,9 +4,18 @@
 {% if cuenta %}
 <h1 class="auth-title">{{ psicologo.nombres }} te invitó a trabajar juntos</h1>
 <p class="auth-text">Entraste como {{ cuenta.nombres }}. Si aceptás, vas a poder reservar turnos y chatear con {{ psicologo.nombres }} desde tu cuenta.</p>
+{% if error %}<p class="auth-text" role="alert"><strong>{{ error }}</strong></p>{% endif %}
+{% if ficha %}
+<p class="auth-text">La invitación es para <strong>{{ ficha.nombres }}</strong> y trae sus turnos y su historia. ¿Sos vos?</p>
+{% if not error %}<form method="post" class="login-form">{% csrf_token %}
+  <button class="login-submit" type="submit">Sí, soy {{ ficha.nombres }}</button>
+</form>{% endif %}
+<form method="post" action="{% url 'logout' %}" class="auth-links">{% csrf_token %}<button type="submit" style="border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">No, es para otra persona: cerrar mi sesión</button></form>
+{% else %}
 <form method="post" class="login-form">{% csrf_token %}
   <button class="login-submit" type="submit">Aceptar invitación</button>
 </form>
+{% endif %}
 <p class="auth-links"><a href="{% url 'panel_paciente' %}">Ahora no</a></p>
 {% else %}
 <h1 class="auth-title">Esta invitación es para un paciente</h1>

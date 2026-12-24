@@ -213,10 +213,22 @@ def _unir_vinculo(vinculo, cuenta):
     vinculo.delete()
 
 
+def validar_misma_persona(ficha, cuenta):
+    """Dos personas pueden compartir el celular: que una no se quede con la historia de la otra."""
+    if ficha.contacto_dni and ficha.contacto_dni != cuenta.dni:
+        raise ValidationError(
+            "El DNI de esta invitación no es el de tu cuenta. Si es para otra persona, cerrá tu sesión y que la abra "
+            "desde la suya. Si es para vos, pedile a tu psicólogo que revise el DNI que cargó."
+        )
+
+
 def aceptar_con_cuenta(invitacion, cuenta):
     """Une la invitacion (y su ficha, si tiene) a una cuenta que ya existia.
-    Devuelve False si el link ya se uso."""
+    Devuelve False si el link ya se uso; ValidationError si es de otra persona."""
     with transaction.atomic():
+        # Antes de marcarla usada, asi el link le sigue sirviendo a quien corresponde.
+        if invitacion.ficha is not None:
+            validar_misma_persona(invitacion.ficha, cuenta)
         if not invitacion.marcar_usada(cuenta):
             return False
         psicologo = invitacion.id_psicologo

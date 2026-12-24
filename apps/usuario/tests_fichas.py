@@ -226,6 +226,19 @@ class UnionTests(FichaBase):
         self.assertEqual(invitacion.paciente, self.otro_paciente)
         self.assertEqual(self.client.post(url).status_code, 410)
 
+    def test_otra_persona_no_se_queda_con_la_ficha(self):
+        ficha = self.ficha(contacto_dni=33222111)
+        self.sesion_con_nota(ficha)
+        invitacion = self.invitar(ficha)
+        url = reverse("usuario:invitacion_aceptar", args=[invitacion.token])
+        self.client.force_login(self.user_otro_paciente)
+        self.assertContains(self.client.get(url), "Sí, soy Rosa Nueva")
+        self.assertContains(self.client.post(url), "no es el de tu cuenta")
+        invitacion.refresh_from_db()
+        self.assertIsNone(invitacion.fch_uso)
+        self.assertEqual(ficha.historias_clinicas.count(), 1)
+        self.assertFalse(self.otro_paciente.historias_clinicas.exists())
+
     def test_si_ya_habia_historia_se_juntan_sin_perder_nada(self):
         _, historia = self.sesion_con_nota(self.paciente, "Nota vieja")
         campos = {c: "" for c in HistoriaClinica.CAMPOS}

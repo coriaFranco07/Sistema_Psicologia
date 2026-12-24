@@ -11,6 +11,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -217,11 +218,14 @@ class InvitacionAceptarView(InvitacionInvalidaMixin, LoginRequiredMixin, View):
             return None
         return Paciente.objects.filter(dni=int(self.request.user.username)).first()
 
-    def _render(self, cuenta):
+    def _render(self, cuenta, error=""):
         return render(
             self.request,
             "paciente/invitacion_aceptar.html",
-            {"psicologo": self.invitacion.id_psicologo, "cuenta": cuenta, "invitacion": self.invitacion},
+            {
+                "psicologo": self.invitacion.id_psicologo, "cuenta": cuenta, "invitacion": self.invitacion,
+                "ficha": self.invitacion.ficha, "error": error,
+            },
         )
 
     def get(self, request, token):
@@ -233,8 +237,11 @@ class InvitacionAceptarView(InvitacionInvalidaMixin, LoginRequiredMixin, View):
         cuenta = self.get_cuenta()
         if cuenta is None:
             return self._render(None)
-        if not aceptar_con_cuenta(self.invitacion, cuenta):
-            return self.render_invalida(request)
+        try:
+            if not aceptar_con_cuenta(self.invitacion, cuenta):
+                return self.render_invalida(request)
+        except ValidationError as exc:
+            return self._render(cuenta, " ".join(exc.messages))
         avisar_persona(
             self.invitacion.id_psicologo,
             f"{cuenta.nombres} aceptó tu invitación",
