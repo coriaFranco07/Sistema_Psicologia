@@ -7,7 +7,8 @@
   <div class="ag-head"><div>
     <h1>Historias clínicas</h1>
     <p>Solo vos podés leerlas. Se guardan cifradas y cada cambio queda registrado.</p>
-  </div></div>
+  </div>
+  <div class="ag-actions"><a class="ag-btn light" href="{% url 'clinica:descargar_todo' %}">Descargar todos mis datos</a></div></div>
 
   {% for evaluacion in evaluaciones %}{% if evaluacion.alerta %}
   <div class="cl-alerta" role="alert">

@@ -1,12 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import descarga, views
 
 app_name = "clinica"
 
 urlpatterns = [
     # Psicologo
     path("", views.InicioView.as_view(), name="inicio"),
+    path("mis-datos/", descarga.DescargarTodoView.as_view(), name="descargar_todo"),
     path("historia/<int:paciente_pk>/", views.HistoriaView.as_view(), name="historia"),
     path("historia/<int:paciente_pk>/ficha/", views.FichaView.as_view(), name="ficha"),
     path("historia/<int:paciente_pk>/notas/nueva/", views.NotaNuevaView.as_view(), name="nota_nueva"),

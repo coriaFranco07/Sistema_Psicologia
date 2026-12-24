@@ -1,0 +1,16 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Descargar todos mis datos{% endblock %}
+{% block extra_styles %}:root{--page-w:640px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:inicio' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>Descargar todos mis datos</h2>
+    <p class="ag-lead">Un archivo .zip con tus pacientes, turnos, cobros y notas en Excel, y las historias clínicas, consentimientos y cuestionarios en PDF. También los chats con sus archivos.</p>
+    <p class="ag-alert">Tiene información de salud sin cifrar. Descargalo solo en una computadora tuya y no lo mandes por mail.</p>
+    {% include "agenda/_campo.html" with field=form.clave %}
+    <button class="ag-btn" type="submit">Descargar</button>
+    <p style="margin:12px 0 0;color:#64748b;font-size:.88rem">Puede tardar un minuto si tenés muchos pacientes. La descarga queda anotada en el registro de cada historia.</p>
+  </form>
+</div>
+{% endblock %}
