@@ -359,12 +359,31 @@ class Turno(models.Model):
         return (config.link_videollamada if config else "") or self.meet_link
 
     @property
-    def esta_pagado(self):
+    def tiene_pagos(self):
+        """Hay al menos un pago, aunque falte una parte (ver `saldo`)."""
         return self.pago_estado in (self.PAGO_ONLINE, self.PAGO_EXTERNO)
 
     @property
+    def pagos(self):
+        """Los cobros que valen, en orden (usa el prefetch si esta)."""
+        return sorted((c for c in self.cobros.all() if c.devuelto_en is None), key=lambda c: (c.fecha, c.pk))
+
+    @property
     def monto_pagado(self):
-        return self.monto_online if self.pago_estado == self.PAGO_ONLINE else self.monto_sesion
+        return sum((c.monto for c in self.pagos), Decimal("0"))
+
+    @property
+    def saldo(self):
+        """Lo que falta pagar de la sesion."""
+        if self.estado == self.ESTADO_CANCELADO or self.monto_sesion is None:
+            return Decimal("0")
+        return max(self.monto_sesion - self.monto_pagado, Decimal("0"))
+
+    @property
+    def puede_registrar_pago(self):
+        if self.estado in (self.ESTADO_CANCELADO, self.ESTADO_PENDIENTE_PAGO):
+            return False
+        return self.saldo > 0 or (self.monto_sesion is None and not self.tiene_pagos)
 
     @property
     def es_futuro(self):
@@ -386,3 +405,27 @@ class Turno(models.Model):
             and self.vence_pago_en is not None
             and self.vence_pago_en > timezone.now()
         )
+
+
+class Cobro(models.Model):
+    """Un pago de una sesion. Puede haber varios: la seña online y el resto aparte."""
+
+    MERCADO_PAGO = "MERCADO_PAGO"
+    MEDIO_CHOICES = ((MERCADO_PAGO, "Mercado Pago"), *Turno.MEDIO_CHOICES)
+
+    turno = models.ForeignKey(Turno, on_delete=models.CASCADE, related_name="cobros")
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    medio = models.CharField(max_length=15, choices=MEDIO_CHOICES)
+    fecha = models.DateField()
+    mp_payment_id = models.CharField(max_length=40, blank=True, default="")
+    devuelto_en = models.DateTimeField(null=True, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("fecha", "pk")
+        verbose_name = "cobro"
+        verbose_name_plural = "cobros"
+        indexes = [models.Index(fields=("fecha",))]
+
+    def __str__(self):
+        return f"{self.get_medio_display()} {self.monto} ({self.fecha:%d/%m/%Y})"

@@ -1,0 +1,52 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Pagos de {{ paciente.nombres }}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}
+.cu-total{font-size:1.9rem;font-weight:900;margin:0 0 6px;font-variant-numeric:tabular-nums}
+.cu-pagos{margin:6px 0 0;padding:0;list-style:none;color:#475569;font-size:.88rem;display:grid;gap:4px}.cu-pagos form{display:inline}.cu-link{border:0;background:none;padding:0;color:#be123c;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+{% endblock %}
+{% block back_url %}{% url 'agenda:cuentas' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Pagos de {{ paciente.nombres }}</h1>
+    <p>Un pago puede cubrir varias sesiones o solo una parte.</p>
+  </div></div>
+
+  <section class="ag-card">
+    <h2>{% if deuda %}Debe{% else %}Está al día{% endif %}</h2>
+    {% if deuda %}<p class="cu-total">${{ deuda|floatformat:"-2g" }}</p>{% endif %}
+    {% if se_puede_pagar or form.errors %}
+    <form method="post">{% csrf_token %}
+      <p class="ag-lead">Registrá lo que te pagó. Se descuenta de la sesión más vieja que debe y, si sobra, adelanta los próximos turnos.</p>
+      {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+      <div class="ag-grid">{% for field in form %}<div class="ag-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}</div>{% endfor %}</div>
+      <button class="ag-btn" type="submit">Registrar pago</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="ag-card">
+    <h2>Sesiones</h2>
+    <div class="ag-list">
+      {% for turno in turnos %}
+        <div class="ag-item">
+          <span class="ag-time">{{ turno.inicio|date:"d/m/y" }}</span>
+          <span class="ag-who"><strong>{% if turno.monto_sesion is not None %}${{ turno.monto_sesion|floatformat:"-2g" }}{% else %}Sin precio{% endif %}</strong>
+            <small>{{ turno.get_estado_display }}</small>
+            {% if turno.pagos %}<ul class="cu-pagos">{% for pago in turno.pagos %}<li>{{ pago.fecha|date:"d/m/Y" }}: ${{ pago.monto|floatformat:"-2g" }}, {{ pago.get_medio_display }}{% if pago.medio != "MERCADO_PAGO" %}
+              <form method="post" action="{% url 'agenda:cobro_borrar' pago.pk %}" onsubmit="return confirm('¿Borrar este pago? La sesión vuelve a quedar sin pagar.');">{% csrf_token %}<button class="cu-link" type="submit">Borrar</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+          </span>
+          <span class="ag-tags">{% include "agenda/_pago.html" %}</span>
+          <span class="ag-actions">
+            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% include "agenda/_registrar_pago.html" with volver="cuenta" %}
+          </span>
+        </div>
+      {% empty %}<p class="ag-empty">Todavía no tiene turnos.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -58,17 +58,13 @@ def constancia_pdf(vinculo, mes, turnos):
 def recibo_pdf(turno):
     psicologo, paciente = turno.psicologo, turno.paciente
     inicio = timezone.localtime(turno.inicio)
-    if turno.pago_estado == turno.PAGO_ONLINE:
-        medio = "Mercado Pago"
-    else:
-        medio = turno.get_medio_pago_externo_display()
-    parcial = turno.pago_estado == turno.PAGO_ONLINE and turno.monto_sesion and turno.monto_online < turno.monto_sesion
-    doc = Documento("Recibo de pago", subtitulo=f"N.º {turno.pk:06d}", etiqueta="Seña" if parcial else "Pagado")
+    pagos, parcial = turno.pagos, turno.saldo > 0
+    doc = Documento("Recibo de pago", subtitulo=f"N.º {turno.pk:06d}", etiqueta="Pago parcial" if parcial else "Pagado")
     doc.datos(
         [
             ("Recibido de", paciente.nombres),
             ("DNI", _dni(paciente.dni_contacto)),
-            ("Medio de pago", medio),
+            ("Sesión", f"{inicio:%d/%m/%Y} a las {inicio:%H:%M} h, {turno.get_modalidad_display().lower()}"),
             ("Profesional", psicologo.nombres),
             ("CUIL", psicologo.cuil),
             ("Matrícula", psicologo.matricula_texto.replace("Matrícula ", "")),
@@ -76,14 +72,17 @@ def recibo_pdf(turno):
     )
     filas = [
         [
-            f"{'Seña de la sesión' if parcial else 'Sesión'} del {inicio:%d/%m/%Y} a las {inicio:%H:%M} h",
-            turno.get_modalidad_display(),
-            _pesos(turno.monto_pagado) if turno.monto_pagado is not None else "Sin monto cargado",
+            f"{pago.fecha:%d/%m/%Y}",
+            pago.get_medio_display(),
+            _pesos(pago.monto) if pago.monto else "Sin monto cargado",
         ]
+        for pago in pagos
     ]
-    doc.tabla(["Concepto", "Modalidad", "Importe"], filas, anchos=[52, 22, 26])
+    if len(pagos) > 1:
+        filas.append(["Total", "", _pesos(turno.monto_pagado)])
+    doc.tabla(["Fecha de pago", "Medio de pago", "Importe"], filas, anchos=[34, 40, 26])
     if parcial:
-        doc.parrafo(f"Valor de la sesión: {_pesos(turno.monto_sesion)}. Resta abonar {_pesos(turno.monto_sesion - turno.monto_online)}.")
+        doc.parrafo(f"Valor de la sesión: {_pesos(turno.monto_sesion)}. Resta abonar {_pesos(turno.saldo)}.")
     doc.aviso("Comprobante interno: no es válido como factura.")
     return _firma(doc, psicologo)
 

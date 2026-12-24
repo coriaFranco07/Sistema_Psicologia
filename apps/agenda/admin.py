@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import Cobro, ConfiguracionAgenda, FranjaHoraria, Turno
 
 
 @admin.register(Turno)
@@ -11,6 +11,13 @@ class TurnoAdmin(admin.ModelAdmin):
     date_hierarchy = "inicio"
     raw_id_fields = ("psicologo", "paciente")
     readonly_fields = ("mp_preference_id", "mp_init_point", "mp_payment_id", "creado_en", "actualizado_en")
+
+
+@admin.register(Cobro)
+class CobroAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "turno", "monto", "medio", "devuelto_en")
+    list_filter = ("medio",)
+    raw_id_fields = ("turno",)
 
 
 @admin.register(FranjaHoraria)

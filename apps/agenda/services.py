@@ -4,6 +4,7 @@ reutilizarla desde las vistas, el webhook y el comando programado."""
 import logging
 import uuid
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -15,6 +16,7 @@ from apps.usuario.models import PsicologoOficina, PsicologoPaciente
 
 from . import google_meet
 from . import mercadopago as mp
+from .cobranza import registrar_pago_externo, registrar_pago_online  # noqa: F401
 from .models import (
     MODALIDAD_PRESENCIAL,
     BloqueoAgenda,
@@ -415,7 +417,7 @@ def cancelar_turnos_del_vinculo(psicologo, paciente):
         elif turno.serie not in series:  # Un solo mail por cada turno fijo.
             series.add(turno.serie)
             cancelar_serie_desde(turno, motivo="Se canceló el vínculo.")
-    return len(turnos), sum(1 for turno in turnos if turno.esta_pagado)
+    return len(turnos), sum(1 for turno in turnos if turno.tiene_pagos)
 
 
 def marcar_asistencia(turno, *, estado):
@@ -427,18 +429,6 @@ def marcar_asistencia(turno, *, estado):
         raise ValidationError("Todavía no llegó la hora de este turno.")
     turno.estado = estado
     turno.save(update_fields=["estado", "actualizado_en"])
-    return turno
-
-
-def registrar_pago_externo(turno, *, medio):
-    medios = dict(Turno.MEDIO_CHOICES)
-    if medio not in medios:
-        raise ValidationError("Medio de pago inválido.")
-    if turno.estado == Turno.ESTADO_CANCELADO:
-        raise ValidationError("El turno está cancelado.")
-    turno.pago_estado = Turno.PAGO_EXTERNO
-    turno.medio_pago_externo = medio
-    turno.save(update_fields=["pago_estado", "medio_pago_externo", "actualizado_en"])
     return turno
 
 
@@ -583,6 +573,7 @@ def verificar_pago(turno, payment_id):
         turno = Turno.objects.select_for_update().get(pk=turno.pk)
         if turno.pago_estado == Turno.PAGO_ONLINE:
             return turno
+        registrar_pago_online(turno, payment_id=payment_id, monto=Decimal(str(monto or turno.monto_online)))
         turno.pago_estado = Turno.PAGO_ONLINE
         turno.mp_payment_id = str(payment_id)
         confirmar = turno.estado in (Turno.ESTADO_PENDIENTE_PAGO, Turno.ESTADO_CANCELADO)

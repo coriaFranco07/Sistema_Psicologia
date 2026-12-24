@@ -25,7 +25,8 @@
     <div class="ag-card">
       <h2>Pagos para devolver</h2>
       {% for turno in a_devolver %}
-        <div class="ag-item"><span><strong>{{ turno.paciente.nombres }}</strong><small>Turno cancelado del {{ turno.inicio|date:"d/m H:i" }} · pagó ${{ turno.monto_online|floatformat:0 }} por Mercado Pago</small></span><span class="ag-badge warn">Devolver desde tu Mercado Pago</span></div>
+        <div class="ag-item"><span class="ag-who"><strong>{{ turno.paciente.nombres }}</strong><small>Turno cancelado del {{ turno.inicio|date:"d/m H:i" }}{% for pago in turno.pagos %} · pagó ${{ pago.monto|floatformat:"-2g" }} ({{ pago.get_medio_display }}){% endfor %}</small></span>{% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge warn">Se devuelve desde tu Mercado Pago</span>{% endif %}
+          <form class="ag-inline" method="post" action="{% url 'agenda:turno_devuelto' turno.pk %}">{% csrf_token %}<button class="ag-btn small light" type="submit">Ya lo devolví</button></form></div>
       {% endfor %}
     </div>
   {% endif %}
@@ -81,8 +82,7 @@
               {% elif turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Esperando pago</span>
               {% elif turno.estado == "CONFIRMADO" %}<span class="ag-badge ok">Confirmado</span>
               {% else %}<span class="ag-badge muted">{{ turno.get_estado_display }}</span>{% endif %}
-              {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagó ${{ turno.monto_online|floatformat:0 }} por MP</span>
-              {% elif turno.pago_estado == "PAGADO_EXTERNO" %}<span class="ag-badge ok">Pagó ({{ turno.get_medio_pago_externo_display }})</span>{% endif %}
+              {% include "agenda/_pago.html" %}
             </span>
             <span class="ag-actions">
               {% if turno.es_activo and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Videollamada</a>{% endif %}
@@ -90,13 +90,8 @@
               {% if turno.estado == "CONFIRMADO" and turno.es_futuro %}<a class="ag-btn small light" href="{% url 'agenda:turno_editar' turno.pk %}">Cambiar</a>{% endif %}
               <details class="ag-more"><summary class="ag-btn small light">Más</summary><div>
               {% if not turno.paciente.sin_cuenta %}<a class="ag-btn small light" href="{% url 'chat:conversation_list' %}">Chat</a>{% endif %}
-              {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo en PDF</a>{% endif %}
-              {% if turno.pago_estado == "NO_APLICA" and turno.estado != "PENDIENTE_PAGO" %}
-                <form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}
-                  <select class="ag-mini" name="medio" aria-label="Cómo pagó">{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}</select>
-                  <button class="ag-btn small light" type="submit">Registrar pago</button>
-                </form>
-              {% endif %}
+              {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo en PDF</a>{% endif %}
+              {% include "agenda/_registrar_pago.html" %}
               {% if turno.es_activo %}
                 <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar{% if turno.serie %} solo este{% endif %}</button></form>
               {% if turno.serie %}<form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno y todos los que siguen de la serie?{% if turno.paciente.email_contacto %} Le avisamos al paciente por mail.{% endif %}');">{% csrf_token %}<input type="hidden" name="alcance" value="siguientes"><button class="ag-btn small danger" type="submit">Cancelar este y los que siguen</button></form>{% endif %}

@@ -33,14 +33,14 @@
           <span class="ag-tags">
             {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>
             {% else %}<span class="ag-badge ok">Confirmado</span>{% endif %}
-            {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagaste ${{ turno.monto_online|floatformat:0 }}</span>{% endif %}
+            {% if turno.tiene_pagos %}<span class="ag-badge ok">Pagaste ${{ turno.monto_pagado|floatformat:"-2g" }}</span>{% endif %}
           </span>
           <span class="ag-actions">
             {% if turno.pago_pendiente_vigente %}
               <form class="ag-inline" method="post" action="{% url 'agenda:turno_pagar' turno.pk %}">{% csrf_token %}<button class="ag-btn small" type="submit">Pagar con Mercado Pago</button></form>
             {% endif %}
             {% if turno.estado == "CONFIRMADO" and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Entrar a la videollamada</a>{% endif %}
-            {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
             {% if turno.cancelable %}
               {% if turno.estado == "CONFIRMADO" %}<a class="ag-btn small light" href="{% url 'agenda:turno_reprogramar' turno.pk %}">Cambiar horario</a>{% endif %}
               <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar_paciente' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar</button></form>
@@ -62,7 +62,7 @@
         <thead><tr><th>Fecha</th><th>Psicólogo</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {% for turno in pasados %}
-            <tr><td>{{ turno.inicio|date:"d/m/Y H:i" }}</td><td>{{ turno.psicologo.nombres }}</td><td>{{ turno.get_estado_display }}{% if turno.motivo_cancelacion %} <small style="color:#64748b">({{ turno.motivo_cancelacion }})</small>{% endif %}</td><td>{% if turno.esta_pagado %}<a href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}</td></tr>
+            <tr><td>{{ turno.inicio|date:"d/m/Y H:i" }}</td><td>{{ turno.psicologo.nombres }}</td><td>{{ turno.get_estado_display }}{% if turno.motivo_cancelacion %} <small style="color:#64748b">({{ turno.motivo_cancelacion }})</small>{% endif %}</td><td>{% if turno.tiene_pagos %}<a href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>

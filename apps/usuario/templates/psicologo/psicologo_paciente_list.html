@@ -362,6 +362,10 @@
                     <i class="fa-regular fa-calendar" aria-hidden="true"></i>
                     <span>Agendar sesion</span>
                   </a>
+                  <a class="patient-link-action" href="{% url 'agenda:cuenta' relacion.id_paciente.pk %}">
+                    <i class="fa-solid fa-wallet" aria-hidden="true"></i>
+                    <span>Pagos</span>
+                  </a>
                   <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">
                     <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                     <span>Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</span>

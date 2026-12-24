@@ -236,7 +236,7 @@ class AsistenciaYObrasSocialesTests(AgendaBaseTestCase):
     def test_registrar_pago_externo(self):
         turno = self.crear_turno_pasado()
         self.client.force_login(self.user_psicologo)
-        self.client.post(reverse("agenda:turno_pago_externo", args=[turno.pk]), {"medio": "TRANSFERENCIA"})
+        self.client.post(reverse("agenda:turno_pago_externo", args=[turno.pk]), {"medio": "TRANSFERENCIA", "monto": "30000"})
         turno.refresh_from_db()
         self.assertEqual(turno.pago_estado, Turno.PAGO_EXTERNO)
         self.assertEqual(turno.medio_pago_externo, "TRANSFERENCIA")

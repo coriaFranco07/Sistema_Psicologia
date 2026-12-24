@@ -31,18 +31,12 @@
             {% elif turno.estado == "AUSENTE" %}<span class="ag-badge bad">Faltó</span>
             {% elif turno.estado == "CANCELADO" %}<span class="ag-badge muted">Cancelada</span>
             {% else %}<span class="ag-badge warn">Sin marcar</span>{% endif %}
-            {% if turno.pago_estado == "PAGADO_ONLINE" %}<span class="ag-badge ok">Pagó por MP</span>
-            {% elif turno.pago_estado == "PAGADO_EXTERNO" %}<span class="ag-badge ok">Pagó ({{ turno.get_medio_pago_externo_display }})</span>{% endif %}
+            {% include "agenda/_pago.html" %}
           </span>
           <span class="ag-actions">
             {% if turno.estado == "REALIZADO" and not turno.nota_clinica %}<a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}&volver=historial">Escribir nota</a>{% endif %}
-            {% if turno.esta_pagado %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>
-            {% elif turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% if turno.pago_estado == "NO_APLICA" %}
-              <form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="historial">
-                <select class="ag-mini" name="medio" aria-label="Cómo pagó">{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}</select>
-                <button class="ag-btn small light" type="submit">Registrar pago</button>
-              </form>
-            {% endif %}{% endif %}
+            {% if turno.tiene_pagos and turno.estado != "CANCELADO" %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% include "agenda/_registrar_pago.html" with volver="historial" %}{% endif %}
           </span>
         </div>
       {% empty %}

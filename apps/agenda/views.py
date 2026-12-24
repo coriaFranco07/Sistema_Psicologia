@@ -27,7 +27,7 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import google_meet
 from . import mercadopago as mp
 from . import services
-from . import calendario, pdfs, whatsapp
+from . import calendario, cobranza, pdfs, whatsapp
 from .forms import (
     BloqueoForm,
     CobroForm,
@@ -88,7 +88,7 @@ FILTROS_HISTORIAL = (
 
 def _historial(psicologo, ahora, filtro, pagina):
     """Turnos que ya terminaron o se cancelaron, con el filtro elegido."""
-    cerrados = Turno.objects.select_related("paciente", "nota_clinica").filter(
+    cerrados = Turno.objects.select_related("paciente", "nota_clinica").prefetch_related("cobros").filter(
         Q(fin__lte=ahora)
         | Q(estado__in=(Turno.ESTADO_REALIZADO, Turno.ESTADO_AUSENTE, Turno.ESTADO_CANCELADO)),
         psicologo=psicologo,
@@ -119,6 +119,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
 
         proximos = (
             Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda", "sede__id_localidad")
+            .prefetch_related("cobros")
             .filter(psicologo=psicologo, estado__in=Turno.ESTADOS_ACTIVOS, fin__gt=ahora)
             .order_by("inicio")[:200]
         )
@@ -133,10 +134,6 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
             .filter(psicologo=psicologo, estado=Turno.ESTADO_CONFIRMADO, fin__lte=ahora)
             .order_by("-inicio")[:50]
         )
-        a_devolver = Turno.objects.select_related("paciente").filter(
-            psicologo=psicologo, estado=Turno.ESTADO_CANCELADO, pago_estado=Turno.PAGO_ONLINE
-        )
-
         context.update(
             {
                 "psicologo": psicologo,
@@ -144,7 +141,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "turnos_por_dia": list(por_dia.items()),
                 "sin_marcar": sin_marcar,
                 "sin_nota": clinica.sesiones_sin_nota(psicologo)[:20],
-                "a_devolver": a_devolver,
+                "a_devolver": cobranza.pagos_a_devolver(psicologo),
                 "tiene_franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True).exists(),
                 "medios_pago": Turno.MEDIO_CHOICES,
                 "hoy": timezone.localdate(),
@@ -480,12 +477,15 @@ class TurnoPagoExternoView(_TurnoPsicologoAccionView):
         form = PagoExternoForm(request.POST)
         try:
             if not form.is_valid():
-                raise ValidationError("Elegí cómo te pagó.")
-            services.registrar_pago_externo(turno, medio=form.cleaned_data["medio"])
+                raise ValidationError("Revisá el monto y elegí cómo te pagó.")
+            cobranza.registrar_pago_externo(turno, **form.cleaned_data)
             messages.success(request, "Pago registrado.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
-        return redirect("agenda:historial" if request.POST.get("volver") == "historial" else "agenda:agenda")
+        volver = request.POST.get("volver")
+        if volver == "cuenta":
+            return redirect("agenda:cuenta", paciente_pk=turno.paciente_id)
+        return redirect("agenda:historial" if volver == "historial" else "agenda:agenda")
 
 
 class ResumenObrasSocialesView(PsicologoActivoRequiredMixin, View):
@@ -623,7 +623,7 @@ class ReciboPagoView(View):
         username = str(request.user.username)
         if not username.isdigit() or int(username) not in (turno.psicologo.dni, turno.paciente.dni):
             raise Http404
-        if not turno.esta_pagado:
+        if not turno.tiene_pagos:
             raise Http404
         return pdfs.recibo_pdf(turno).respuesta(f"recibo-{timezone.localtime(turno.inicio):%Y-%m-%d}")
 
@@ -749,7 +749,7 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
         paciente = self.get_logged_paciente()
         services.liberar_reservas_vencidas()
         ahora = timezone.now()
-        turnos = Turno.objects.select_related("psicologo__config_agenda", "sede__id_localidad").filter(paciente=paciente) if paciente else Turno.objects.none()
+        turnos = Turno.objects.select_related("psicologo__config_agenda", "sede__id_localidad").prefetch_related("cobros").filter(paciente=paciente) if paciente else Turno.objects.none()
         proximos = list(turnos.filter(inicio__gte=ahora).exclude(estado=Turno.ESTADO_CANCELADO).order_by("inicio"))
         for turno in proximos:
             turno.cancelable = turno.puede_cancelar_paciente(ahora)

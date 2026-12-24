@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -278,4 +279,10 @@ class TurnoEditarForm(_FechaHoraMixin, forms.Form):
 
 
 class PagoExternoForm(forms.Form):
-    medio = forms.ChoiceField(choices=Turno.MEDIO_CHOICES)
+    """Un pago por fuera del sistema. Sin monto es todo lo que falta; sin fecha es hoy."""
+
+    monto = forms.DecimalField(label="Monto ($)", required=False, min_value=Decimal("0.01"), max_digits=10, decimal_places=2)
+    medio = forms.ChoiceField(label="Cómo pagó", choices=Turno.MEDIO_CHOICES)
+    fecha = forms.DateField(
+        label="Fecha", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )

@@ -1,0 +1,46 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Quién me debe{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}
+.cu-total{font-size:1.9rem;font-weight:900;margin:0 0 6px;font-variant-numeric:tabular-nums}.cu-num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+{% endblock %}
+{% block back_url %}{% url 'panel_psicologo' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Quién me debe</h1>
+    <p>Lo que falta cobrar de las sesiones realizadas y lo que cobraste en el mes.</p>
+  </div></div>
+
+  <section class="ag-card">
+    <h2>Falta cobrar</h2>
+    {% if deudores %}
+      <p class="cu-total">${{ total_deuda|floatformat:"-2g" }}</p>
+      <div class="ag-list">
+        {% for fila in deudores %}
+          <div class="ag-item">
+            <span class="ag-who"><strong>{{ fila.paciente.nombres }}</strong><small>{{ fila.sesiones }} {{ fila.sesiones|pluralize:"sesión,sesiones" }} desde el {{ fila.desde|date:"d/m/Y" }}</small></span>
+            <strong>${{ fila.deuda|floatformat:"-2g" }}</strong>
+            <a class="ag-btn small light" href="{% url 'agenda:cuenta' fila.paciente.pk %}">Ver y registrar pago</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}<p class="ag-empty">Nadie te debe. Acá aparecen las sesiones que marcaste como realizadas y todavía no se pagaron.</p>{% endif %}
+  </section>
+
+  <section class="ag-card">
+    <div class="ag-head"><h2 class="ag-cap">Cobrado en {{ mes|date:"F \d\e Y" }}</h2>
+      <nav class="ag-actions" aria-label="Cambiar de mes" style="margin-bottom:12px"><a class="ag-btn small light" href="?mes={{ mes_anterior|date:'Y-m' }}">Mes anterior</a>{% if mes_siguiente %}<a class="ag-btn small light" href="?mes={{ mes_siguiente|date:'Y-m' }}">Mes siguiente</a>{% endif %}</nav></div>
+    <p class="cu-total">${{ total_cobrado|floatformat:"-2g" }}</p>
+    {% if cobros %}
+      <p class="ag-lead">{% for medio, monto in por_medio %}{{ medio }}: ${{ monto|floatformat:"-2g" }}{% if not forloop.last %}. {% endif %}{% endfor %}</p>
+      <table class="ag-table">
+        <thead><tr><th>Fecha</th><th>Paciente</th><th>Medio</th><th class="cu-num">Monto</th></tr></thead>
+        <tbody>{% for cobro in cobros %}
+          <tr><td>{{ cobro.fecha|date:"d/m" }}</td><td><a href="{% url 'agenda:cuenta' cobro.turno.paciente_id %}">{{ cobro.turno.paciente.nombres }}</a></td><td>{{ cobro.get_medio_display }}</td><td class="cu-num">${{ cobro.monto|floatformat:"-2g" }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    {% else %}<p class="ag-empty">No registraste pagos en este mes.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
