@@ -220,6 +220,15 @@ MP_AUTH_URL = env("MP_AUTH_URL", "https://auth.mercadopago.com.ar/authorization"
 # Google Meet automatico: cada psicologo conecta su cuenta (ver apps/agenda/google_meet.py).
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", "")
+# Recordatorio automatico por WhatsApp (ver apps/agenda/whatsapp.py). Sin token no manda nada.
+WHATSAPP_TOKEN = env("WHATSAPP_TOKEN", "")
+WHATSAPP_PHONE_ID = env("WHATSAPP_PHONE_ID", "")
+WHATSAPP_APP_SECRET = env("WHATSAPP_APP_SECRET", "")
+WHATSAPP_VERIFY_TOKEN = env("WHATSAPP_VERIFY_TOKEN", "")
+WHATSAPP_API_VERSION = env("WHATSAPP_API_VERSION", "v27.0")
+WHATSAPP_PLANTILLA = env("WHATSAPP_PLANTILLA", "recordatorio_turno")
+WHATSAPP_IDIOMA = env("WHATSAPP_IDIOMA", "es_AR")
+WHATSAPP_CUPO_MENSUAL = int(env("WHATSAPP_CUPO_MENSUAL", "100"))  # por psicologo
 # Clave Fernet para cifrar los tokens de Mercado Pago (si falta, se deriva de SECRET_KEY).
 AGENDA_ENCRYPTION_KEY = env("AGENDA_ENCRYPTION_KEY", "")
 # Clave Fernet de las historias clinicas. Si se pierde, NO se pueden recuperar.

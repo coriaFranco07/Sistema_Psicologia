@@ -29,6 +29,20 @@
   </form>
 
   <section class="ag-card">
+    <h2>Recordatorio por WhatsApp</h2>
+    {% if whatsapp_configurado %}
+      <p class="ag-lead">El día antes del turno le llega un mensaje con tu nombre, el día y la hora, desde el número de MenteClara. Solo a los pacientes que no tienen las notificaciones de la app. Si alguien responde BAJA, no se le escribe más.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="whatsapp">
+        <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">{{ whatsapp_form.whatsapp_automatico }}<span><strong>{{ whatsapp_form.whatsapp_automatico.label }}</strong><br><small>{{ whatsapp_form.whatsapp_automatico.help_text }}</small></span></label>
+        <button class="ag-btn" type="submit">Guardar</button>
+      </form>
+      <p class="ag-lead" style="margin-top:12px">Este mes salieron {{ whatsapp_usados }} de {{ whatsapp_cupo }}. Al llegar al límite, podés seguir con el botón Recordar de cada turno.</p>
+    {% else %}
+      <div class="ag-alert info">El envío automático todavía no está habilitado en el sistema. Mientras tanto podés usar el botón Recordar de cada turno, que abre tu WhatsApp con el mensaje escrito.</div>
+    {% endif %}
+  </section>
+
+  <section class="ag-card">
     <h2>Videollamada con Google Meet</h2>
     {% if config.google_conectado %}
       <p class="ag-lead">Tu cuenta está conectada: cada turno virtual genera su propio link y el paciente lo recibe por mail.{% if config.link_videollamada %} <strong>Como cargaste una sala propia más abajo, se usa esa.</strong>{% endif %}</p>

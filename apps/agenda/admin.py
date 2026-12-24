@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cobro, ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import BajaWhatsApp, Cobro, ConfiguracionAgenda, FranjaHoraria, MensajeWhatsApp, Turno
 
 
 @admin.register(Turno)
@@ -18,6 +18,19 @@ class CobroAdmin(admin.ModelAdmin):
     list_display = ("fecha", "turno", "monto", "medio", "devuelto_en")
     list_filter = ("medio",)
     raw_id_fields = ("turno",)
+
+
+@admin.register(MensajeWhatsApp)
+class MensajeWhatsAppAdmin(admin.ModelAdmin):
+    list_display = ("creado_en", "psicologo", "turno", "estado")
+    list_filter = ("estado",)
+    raw_id_fields = ("psicologo", "turno")
+
+
+@admin.register(BajaWhatsApp)
+class BajaWhatsAppAdmin(admin.ModelAdmin):
+    list_display = ("telefono", "creada_en")
+    search_fields = ("telefono",)
 
 
 @admin.register(FranjaHoraria)

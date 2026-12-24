@@ -79,6 +79,12 @@ class ReglasAgendaForm(forms.ModelForm):
         }
 
 
+class WhatsAppForm(forms.ModelForm):
+    class Meta:
+        model = ConfiguracionAgenda
+        fields = ["whatsapp_automatico"]
+
+
 class LinkVideollamadaForm(forms.ModelForm):
     link_videollamada = forms.URLField(
         max_length=300,

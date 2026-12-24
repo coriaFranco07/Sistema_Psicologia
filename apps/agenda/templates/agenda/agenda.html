@@ -83,6 +83,7 @@
               {% elif turno.estado == "CONFIRMADO" %}<span class="ag-badge ok">Confirmado</span>
               {% else %}<span class="ag-badge muted">{{ turno.get_estado_display }}</span>{% endif %}
               {% include "agenda/_pago.html" %}
+              {% if turno.whatsapp %}<span class="ag-badge {% if turno.whatsapp.estado == 'FALLO' %}warn{% else %}muted{% endif %}">WhatsApp: {{ turno.whatsapp.get_estado_display|lower }}</span>{% endif %}
             </span>
             <span class="ag-actions">
               {% if turno.es_activo and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Videollamada</a>{% endif %}

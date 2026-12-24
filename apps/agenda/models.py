@@ -96,6 +96,11 @@ class ConfiguracionAgenda(models.Model):
         verbose_name="Link de tu sala de videollamada",
         help_text="Meet, Zoom u otra. Se lo mandamos al paciente en la confirmación y en el recordatorio de los turnos virtuales.",
     )
+    whatsapp_automatico = models.BooleanField(
+        default=False,
+        verbose_name="Mandar el recordatorio por WhatsApp",
+        help_text="Mis pacientes saben que les va a llegar y están de acuerdo.",
+    )
     # Direccion secreta del calendario que se suscribe desde Google Calendar o el celular.
     calendario_token = models.CharField(max_length=60, null=True, blank=True, unique=True, editable=False)
 
@@ -454,3 +459,43 @@ class AumentoPrecio(models.Model):
 
     def __str__(self):
         return f"{self.psicologo}: {self.valor} desde el {self.desde:%d/%m/%Y}"
+
+
+class MensajeWhatsApp(models.Model):
+    """Recordatorio automatico por WhatsApp (ver whatsapp.py). No guarda el texto."""
+
+    ENVIADO, ENTREGADO, LEIDO, FALLO = "ENVIADO", "ENTREGADO", "LEIDO", "FALLO"
+    ESTADO_CHOICES = ((ENVIADO, "Enviado"), (ENTREGADO, "Entregado"), (LEIDO, "Leído"), (FALLO, "No llegó"))
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="mensajes_whatsapp")
+    turno = models.ForeignKey(Turno, on_delete=models.CASCADE, related_name="mensajes_whatsapp")
+    # Si el turno se cambia de dia, se vuelve a recordar.
+    inicio = models.DateTimeField()
+    telefono = models.CharField(max_length=20)
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default=ENVIADO)
+    intentos = models.PositiveSmallIntegerField(default=0)
+    wamid = models.CharField(max_length=200, blank=True, default="", db_index=True)
+    creado_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        verbose_name = "mensaje de WhatsApp"
+        verbose_name_plural = "mensajes de WhatsApp"
+        indexes = [models.Index(fields=("psicologo", "creado_en"))]
+        constraints = [models.UniqueConstraint(fields=("turno", "inicio"), name="uniq_whatsapp_por_turno")]
+
+    def __str__(self):
+        return f"{self.turno} ({self.get_estado_display()})"
+
+
+class BajaWhatsApp(models.Model):
+    """Telefonos que respondieron BAJA: no se les escribe mas."""
+
+    telefono = models.CharField(max_length=20, unique=True)
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        verbose_name = "baja de WhatsApp"
+        verbose_name_plural = "bajas de WhatsApp"
+
+    def __str__(self):
+        return self.telefono

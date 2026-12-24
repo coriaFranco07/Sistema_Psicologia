@@ -14,6 +14,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -40,6 +41,7 @@ from .forms import (
     TurnoEditarForm,
     TurnoPsicologoForm,
     ValorSesionForm,
+    WhatsAppForm,
 )
 from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
 
@@ -121,13 +123,14 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
 
         proximos = (
             Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda", "sede__id_localidad")
-            .prefetch_related("cobros")
+            .prefetch_related("cobros", "mensajes_whatsapp")
             .filter(psicologo=psicologo, estado__in=Turno.ESTADOS_ACTIVOS, fin__gt=ahora)
             .order_by("inicio")[:200]
         )
         por_dia = OrderedDict()
         for turno in proximos:
             turno.en_sesion = turno.inicio <= ahora and turno.estado == Turno.ESTADO_CONFIRMADO
+            turno.whatsapp = next((m for m in turno.mensajes_whatsapp.all() if m.inicio == turno.inicio), None)
             turno.whatsapp_url = "" if turno.en_sesion else whatsapp.link_recordatorio(turno)
             por_dia.setdefault(timezone.localtime(turno.inicio).date(), []).append(turno)
 
@@ -325,6 +328,10 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
                 "calendario_url": calendario_url,
                 "config": config,
                 "google_configurado": google_meet.esta_configurado(),
+                "whatsapp_configurado": whatsapp.esta_configurado(),
+                "whatsapp_form": WhatsAppForm(instance=config),
+                "whatsapp_usados": whatsapp.usados_este_mes(config.psicologo),
+                "whatsapp_cupo": settings.WHATSAPP_CUPO_MENSUAL,
             },
         )
 
@@ -346,6 +353,11 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
                 messages.success(request, "Link de videollamada guardado.")
                 return redirect("agenda:reglas")
             return self._render(request, link_form=link_form)
+        if accion == "whatsapp":
+            if whatsapp.esta_configurado():
+                activo = WhatsAppForm(request.POST, instance=config).save().whatsapp_automatico
+                messages.success(request, f"Recordatorio por WhatsApp {'activado' if activo else 'desactivado'}.")
+            return redirect("agenda:reglas")
         form = ReglasAgendaForm(request.POST, instance=config)
         if form.is_valid():
             form.save()
@@ -1000,6 +1012,27 @@ class PagoRetornoView(PacienteRequiredMixin, View):
         else:
             messages.error(request, "El pago no se completó y el horario se liberó. Podés reservar otro turno.")
         return redirect("agenda:mis_turnos")
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class WhatsAppWebhookView(View):
+    """Meta avisa si el mensaje llego y si alguien respondio BAJA."""
+
+    def get(self, request):
+        clave = settings.WHATSAPP_VERIFY_TOKEN
+        recibida = request.GET.get("hub.verify_token", "")
+        if clave and request.GET.get("hub.mode") == "subscribe" and constant_time_compare(recibida, clave):
+            return HttpResponse(request.GET.get("hub.challenge", ""), content_type="text/plain")
+        return HttpResponse(status=403)
+
+    def post(self, request):
+        if not whatsapp.firma_valida(request.body, request.headers.get("X-Hub-Signature-256", "")):
+            return HttpResponse(status=401)
+        try:
+            whatsapp.procesar_aviso(json.loads(request.body))
+        except (ValueError, AttributeError, TypeError):
+            logger.warning("Aviso de WhatsApp que no se entiende")
+        return HttpResponse(status=200)
 
 
 @method_decorator(csrf_exempt, name="dispatch")

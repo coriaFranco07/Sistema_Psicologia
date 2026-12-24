@@ -102,7 +102,23 @@ En el panel de la aplicación, en **Webhooks**, no hace falta poner una URL fija
 
 Para probar antes de cobrar de verdad, usar las credenciales y los usuarios de prueba del panel.
 
-## 9. Actualizar a una versión nueva
+## 9. Recordatorio automático por WhatsApp (opcional)
+
+Sin estos datos no se manda nada y la pantalla de Reglas avisa que no está habilitado.
+
+1. Crear una cuenta en [business.facebook.com](https://business.facebook.com) y verificar el negocio.
+2. En [developers.facebook.com](https://developers.facebook.com), crear una aplicación de tipo empresa y agregarle **WhatsApp**.
+3. Registrar un número de teléfono que no esté usando WhatsApp y cargar una tarjeta: Meta cobra cada mensaje entregado.
+4. En **Plantillas de mensajes**, crear esta y esperar la aprobación:
+   - Nombre `recordatorio_turno`, categoría **Utilidad**, idioma **Español (Argentina)**, variables **con nombre**.
+   - Cuerpo: `Hola {{paciente}}, te recordamos tu turno con {{profesional}} el {{dia}} a las {{hora}} h. Si no podés ir, avisale cuanto antes.`
+   - Pie: `Mensaje automático. Para no recibir más, respondé BAJA.`
+5. En **Configuración del negocio > Usuarios del sistema**, crear un token permanente con el permiso `whatsapp_business_messaging`.
+6. Completar en `.env`: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` (identificador del número, no el teléfono), `WHATSAPP_APP_SECRET` (clave secreta de la aplicación) y `WHATSAPP_VERIFY_TOKEN` (una palabra larga inventada).
+7. En **WhatsApp > Configuración > Webhook**, poner `https://TU-DOMINIO/agenda/whatsapp/webhook/`, la misma palabra de `WHATSAPP_VERIFY_TOKEN` y suscribirse a `messages`.
+8. Cada psicólogo lo activa en Agenda > Reglas de la agenda. El límite por mes es `WHATSAPP_CUPO_MENSUAL` (100).
+
+## 10. Actualizar a una versión nueva
 
 ```bash
 cd /srv/menteclara/app && sudo -u menteclara git pull
@@ -112,7 +128,7 @@ sudo -u menteclara /srv/menteclara/venv/bin/python manage.py collectstatic --noi
 sudo systemctl restart menteclara
 ```
 
-## 10. Si algo falla
+## 11. Si algo falla
 
 - Logs de la aplicación: `journalctl -u menteclara -f`
 - Logs de nginx: `/var/log/nginx/error.log`
