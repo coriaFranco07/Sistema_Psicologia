@@ -5,6 +5,7 @@ import secrets
 from collections import OrderedDict
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -21,6 +22,7 @@ from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 from apps.usuario.views import PacienteRequiredMixin
 
+from . import google_meet
 from . import mercadopago as mp
 from . import services
 from . import calendario, pdfs, whatsapp
@@ -239,6 +241,8 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
                 "form": form or ReglasAgendaForm(instance=config),
                 "link_form": link_form or LinkVideollamadaForm(instance=config),
                 "calendario_url": calendario_url,
+                "config": config,
+                "google_configurado": google_meet.esta_configurado(),
             },
         )
 
@@ -256,6 +260,7 @@ class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
             link_form = LinkVideollamadaForm(request.POST, instance=config)
             if link_form.is_valid():
                 link_form.save()
+                google_meet.sincronizar_pendientes(config.psicologo)
                 messages.success(request, "Link de videollamada guardado.")
                 return redirect("agenda:reglas")
             return self._render(request, link_form=link_form)
@@ -388,6 +393,7 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
             else:
                 if link != link_anterior:
                     turno.save(update_fields=["link_videollamada", "actualizado_en"])
+                    google_meet.sincronizar(turno)
                 messages.success(
                     request, "Turno cambiado. Le avisamos al paciente por mail." if cambia else "Cambios guardados."
                 )
@@ -621,6 +627,53 @@ class MercadoPagoDesconectarView(PsicologoActivoRequiredMixin, View):
         config.save()
         messages.success(request, "Desconectaste Mercado Pago. Los turnos nuevos ya no se cobran online.")
         return redirect("agenda:cobros")
+
+
+# --- Google Meet (conexion de la cuenta del psicologo) -----------------------
+
+def _google_redirect_uri(request):
+    """Tiene que coincidir con la URI cargada en Google Cloud."""
+    path = reverse("agenda:google_callback")
+    return services.absolute(path) if settings.SITE_URL else request.build_absolute_uri(path)
+
+
+class GoogleConectarView(PsicologoActivoRequiredMixin, View):
+    def post(self, request):
+        if not google_meet.esta_configurado():
+            messages.error(request, "Google Meet todavía no está habilitado en el sistema.")
+            return redirect("agenda:reglas")
+        state = secrets.token_urlsafe(24)
+        request.session["google_oauth_state"] = state
+        return redirect(google_meet.url_autorizacion(state=state, redirect_uri=_google_redirect_uri(request)))
+
+
+class GoogleCallbackView(PsicologoActivoRequiredMixin, View):
+    def get(self, request):
+        state_esperado = request.session.pop("google_oauth_state", None)
+        code = request.GET.get("code", "")
+        if not code or not state_esperado or request.GET.get("state") != state_esperado:
+            messages.error(request, "No se pudo conectar Google. Probá de nuevo.")
+            return redirect("agenda:reglas")
+        psicologo = self.get_psicologo()
+        try:
+            google_meet.conectar(
+                ConfiguracionAgenda.para(psicologo), code=code, redirect_uri=_google_redirect_uri(request)
+            )
+        except (google_meet.GoogleError, KeyError):
+            messages.error(
+                request, "Google no confirmó la conexión. Probá de nuevo y aceptá el permiso de calendario."
+            )
+            return redirect("agenda:reglas")
+        google_meet.sincronizar_pendientes(psicologo)
+        messages.success(request, "¡Listo! Tus turnos virtuales van a tener su link de Meet.")
+        return redirect("agenda:reglas")
+
+
+class GoogleDesconectarView(PsicologoActivoRequiredMixin, View):
+    def post(self, request):
+        google_meet.desconectar(ConfiguracionAgenda.para(self.get_psicologo()))
+        messages.success(request, "Desconectaste Google. Los turnos nuevos ya no generan link.")
+        return redirect("agenda:reglas")
 
 
 # =========================================================================

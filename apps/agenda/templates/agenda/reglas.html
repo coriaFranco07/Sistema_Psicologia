@@ -28,9 +28,23 @@
     <button class="ag-btn" type="submit">Guardar reglas</button>
   </form>
 
+  <section class="ag-card">
+    <h2>Videollamada con Google Meet</h2>
+    {% if config.google_conectado %}
+      <p class="ag-lead">Tu cuenta está conectada: cada turno virtual genera su propio link y el paciente lo recibe por mail.{% if config.link_videollamada %} <strong>Como cargaste una sala propia más abajo, se usa esa.</strong>{% endif %}</p>
+      <p class="ag-lead">Los turnos aparecen en tu Google Calendar solo con las iniciales del paciente. Cuando el paciente entre a la reunión, admitilo.</p>
+      <form method="post" action="{% url 'agenda:google_desconectar' %}" onsubmit="return confirm('¿Desconectar Google? Los turnos nuevos no van a generar link.');">{% csrf_token %}<button class="ag-btn light" type="submit">Desconectar</button></form>
+    {% elif google_configurado %}
+      <p class="ag-lead">Conectá tu cuenta de Google una sola vez y cada turno virtual va a tener su link de Meet, sin que hagas nada.</p>
+      <form method="post" action="{% url 'agenda:google_conectar' %}">{% csrf_token %}<button class="ag-btn" type="submit">Conectar Google</button></form>
+    {% else %}
+      <div class="ag-alert info">Los links automáticos de Meet todavía no están habilitados en el sistema. Mientras tanto podés cargar tu sala propia más abajo.</div>
+    {% endif %}
+  </section>
+
   <form method="post" class="ag-card">
     {% csrf_token %}<input type="hidden" name="accion" value="link">
-    <h2>Videollamada</h2>
+    <h2>Sala propia (opcional)</h2>
     {% for field in link_form %}{% include "agenda/_campo.html" %}{% endfor %}
     <button class="ag-btn" type="submit">Guardar link</button>
   </form>

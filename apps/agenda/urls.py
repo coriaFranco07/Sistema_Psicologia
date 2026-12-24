@@ -26,6 +26,9 @@ urlpatterns = [
     path("mercadopago/callback/", views.MercadoPagoCallbackView.as_view(), name="mp_callback"),
     path("mercadopago/desconectar/", views.MercadoPagoDesconectarView.as_view(), name="mp_desconectar"),
     path("mercadopago/webhook/", views.MercadoPagoWebhookView.as_view(), name="mp_webhook"),
+    path("google/conectar/", views.GoogleConectarView.as_view(), name="google_conectar"),
+    path("google/callback/", views.GoogleCallbackView.as_view(), name="google_callback"),
+    path("google/desconectar/", views.GoogleDesconectarView.as_view(), name="google_desconectar"),
     # Paciente
     path("mis-turnos/", views.MisTurnosView.as_view(), name="mis_turnos"),
     path("reservar/<int:psicologo_pk>/", views.ReservarTurnoView.as_view(), name="reservar"),

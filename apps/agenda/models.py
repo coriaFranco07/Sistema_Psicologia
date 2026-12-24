@@ -106,6 +106,11 @@ class ConfiguracionAgenda(models.Model):
     mp_token_expira = models.DateTimeField(null=True, blank=True)
     mp_conectado_en = models.DateTimeField(null=True, blank=True)
 
+    # Google (OAuth): para generar el link de Meet de cada turno virtual.
+    google_access_token_cifrado = models.TextField(blank=True, default="")
+    google_refresh_token_cifrado = models.TextField(blank=True, default="")
+    google_token_expira = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         verbose_name = "configuración de agenda"
         verbose_name_plural = "configuraciones de agenda"
@@ -121,6 +126,29 @@ class ConfiguracionAgenda(models.Model):
     def renovar_calendario(self):
         self.calendario_token = secrets.token_urlsafe(32)
         self.save(update_fields=["calendario_token"])
+
+    # --- Google ---
+    @property
+    def google_access_token(self):
+        return decrypt(self.google_access_token_cifrado)
+
+    @property
+    def google_refresh_token(self):
+        return decrypt(self.google_refresh_token_cifrado)
+
+    @property
+    def google_conectado(self):
+        return bool(self.google_refresh_token_cifrado)
+
+    def guardar_tokens_google(self, *, access_token, refresh_token, expires_in):
+        self.google_access_token_cifrado = encrypt(access_token)
+        self.google_refresh_token_cifrado = encrypt(refresh_token)
+        self.google_token_expira = timezone.now() + timedelta(seconds=int(expires_in or 3600))
+
+    def desconectar_google(self):
+        self.google_access_token_cifrado = ""
+        self.google_refresh_token_cifrado = ""
+        self.google_token_expira = None
 
     # --- Mercado Pago ---
     @property
@@ -281,6 +309,9 @@ class Turno(models.Model):
     # Los turnos fijos (semanales o quincenales) comparten la misma serie.
     serie = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
     link_videollamada = models.URLField(max_length=300, blank=True, default="")
+    # Meet generado automaticamente (ver google_meet.py).
+    meet_link = models.URLField(max_length=300, blank=True, default="", editable=False)
+    google_event_id = models.CharField(max_length=128, blank=True, default="", editable=False)
     sede = models.ForeignKey(
         "usuario.PsicologoOficina", on_delete=models.SET_NULL, null=True, blank=True, related_name="turnos",
         verbose_name="Sede",
@@ -319,13 +350,13 @@ class Turno(models.Model):
 
     @property
     def link_sala(self):
-        """Link de la videollamada: el propio del turno o, si no, la sala del psicologo."""
+        """Link de la videollamada: el del turno, la sala propia del psicologo o el Meet generado."""
         if self.modalidad != MODALIDAD_VIRTUAL:
             return ""
         if self.link_videollamada:
             return self.link_videollamada
         config = getattr(self.psicologo, "config_agenda", None)
-        return config.link_videollamada if config else ""
+        return (config.link_videollamada if config else "") or self.meet_link
 
     @property
     def esta_pagado(self):

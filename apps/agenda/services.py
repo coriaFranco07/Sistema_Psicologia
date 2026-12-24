@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.usuario.models import PsicologoOficina, PsicologoPaciente
 
+from . import google_meet
 from . import mercadopago as mp
 from .models import (
     MODALIDAD_PRESENCIAL,
@@ -277,6 +278,7 @@ def reservar_turno(
     except IntegrityError as exc:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro.") from exc
 
+    google_meet.sincronizar(turno)
     if notificar and turno.estado == Turno.ESTADO_CONFIRMADO:
         enviar_turno_confirmado(turno)
     return turno
@@ -348,6 +350,7 @@ def reprogramar_turno(turno, *, inicio, por, modalidad=None, ahora=None, sede=No
             turno.save(update_fields=["inicio", "fin", "modalidad", "sede", "recordatorio_enviado_en", "actualizado_en"])
     except IntegrityError as exc:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro.") from exc
+    google_meet.sincronizar(turno)
     enviar_turno_reprogramado(turno, anterior=anterior, por=por)
     return turno
 
@@ -372,6 +375,9 @@ def cancelar_serie_desde(turno, *, motivo=""):
         motivo_cancelacion=(motivo or "")[:200],
         actualizado_en=timezone.now(),
     )
+    for cancelado in turnos:
+        cancelado.estado = Turno.ESTADO_CANCELADO
+        google_meet.sincronizar(cancelado)
     enviar_serie_cancelada(turnos)
     return turnos
 
@@ -389,6 +395,7 @@ def cancelar_turno(turno, *, por, motivo=""):
     turno.cancelado_por = por
     turno.motivo_cancelacion = (motivo or "")[:200]
     turno.save(update_fields=["estado", "cancelado_por", "motivo_cancelacion", "actualizado_en"])
+    google_meet.sincronizar(turno)
     if estaba_confirmado:
         enviar_turno_cancelado(turno)
     return turno
@@ -578,6 +585,7 @@ def verificar_pago(turno, payment_id):
             turno.motivo_cancelacion = ""
         turno.save()
     if confirmar:
+        google_meet.sincronizar(turno)
         enviar_turno_confirmado(turno)
     return turno
 
@@ -598,6 +606,8 @@ def enviar_recordatorios(ahora=None):
         config = ConfiguracionAgenda.para(turno.psicologo)
         if turno.inicio - ahora > timedelta(hours=config.recordatorio_horas):
             continue
+        if not turno.link_sala:
+            google_meet.sincronizar(turno)
         if enviar_recordatorio(turno):
             turno.recordatorio_enviado_en = ahora
             turno.save(update_fields=["recordatorio_enviado_en"])
