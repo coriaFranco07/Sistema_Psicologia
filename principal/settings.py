@@ -97,6 +97,7 @@ INSTALLED_APPS = [
     "apps.chat.apps.ChatConfig",
     "apps.agenda.apps.AgendaConfig",
     "apps.clinica.apps.ClinicaConfig",
+    "apps.avisos.apps.AvisosConfig",
 ]
 
 MIDDLEWARE = [

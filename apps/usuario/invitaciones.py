@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
 
+from apps.avisos.services import avisar_persona
 from apps.core.notifications import send_patient_invitation_email
 from principal.auth_utils import get_panel_role_for_user
 
@@ -181,6 +182,11 @@ class PacienteInvitacionRegistroView(InvitacionInvalidaMixin, PacienteCreateView
             form.add_error(None, "Ya existe una cuenta con ese DNI, CUIL o email.")
             return render(request, self.template_name, self.get_context(form, datos_form, None))
 
+        avisar_persona(
+            self.invitacion.id_psicologo,
+            f"{paciente.nombres} aceptó tu invitación",
+            reverse("usuario:psicologo_paciente_list"),
+        )
         user = get_user_model().objects.get(username=str(paciente.dni))
         login(request, user, backend="principal.auth_backends.ActiveProfileModelBackend")
         messages.success(

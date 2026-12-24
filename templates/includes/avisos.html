@@ -1,0 +1,92 @@
+{% csrf_token %}
+<div class="avisos-barra" data-avisos hidden role="region" aria-label="Notificaciones">
+  <p data-avisos-texto>Activá las notificaciones para enterarte de mensajes y turnos.</p>
+  <button type="button" class="avisos-si" data-avisos-activar>Activar</button>
+  <button type="button" class="avisos-no" data-avisos-cerrar>Ahora no</button>
+</div>
+<style>
+  .avisos-barra{position:fixed;left:16px;right:16px;bottom:16px;z-index:1200;max-width:520px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid #e4d8f3;box-shadow:0 18px 40px rgba(47,30,80,.22);color:#2f2843}
+  .avisos-barra[hidden]{display:none}
+  .avisos-barra p{margin:0;flex:1 1 220px;font-size:.92rem;line-height:1.45}
+  .avisos-barra button{border-radius:999px;padding:9px 16px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+  .avisos-si{border:0;background:#7b4a9b;color:#fff}
+  .avisos-no{border:1px solid #d9cbee;background:#fff;color:#6f627b}
+</style>
+<script>
+  (function () {
+    var barra = document.querySelector("[data-avisos]");
+    if (!barra || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      return;
+    }
+    var texto = barra.querySelector("[data-avisos-texto]");
+    var boton = barra.querySelector("[data-avisos-activar]");
+    var token = barra.parentNode.querySelector("input[name='csrfmiddlewaretoken']") || document.querySelector("input[name='csrfmiddlewaretoken']");
+
+    var bytes = function (clave) {
+      var crudo = atob((clave + "===".slice((clave.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(crudo, function (c) { return c.charCodeAt(0); });
+    };
+    var iguales = function (a, b) {
+      return a && a.byteLength === b.length && new Uint8Array(a).every(function (v, i) { return v === b[i]; });
+    };
+
+    var suscribir = function () {
+      return Promise.all([
+        navigator.serviceWorker.ready,
+        fetch("{% url 'avisos:clave' %}", { credentials: "same-origin" }).then(function (r) { return r.json(); })
+      ]).then(function (datos) {
+        var gestor = datos[0].pushManager;
+        var clave = bytes(datos[1].clave);
+        return gestor.getSubscription().then(function (actual) {
+          if (actual && iguales(actual.options.applicationServerKey, clave)) {
+            return actual;
+          }
+          return (actual ? actual.unsubscribe() : Promise.resolve()).then(function () {
+            return gestor.subscribe({ userVisibleOnly: true, applicationServerKey: clave });
+          });
+        });
+      }).then(function (suscripcion) {
+        return fetch("{% url 'avisos:suscribir' %}", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": token.value },
+          body: JSON.stringify(suscripcion)
+        }).then(function (r) {
+          if (!r.ok) { throw new Error("suscripcion rechazada"); }
+        });
+      });
+    };
+
+    var cerrado = false;
+    try { cerrado = localStorage.getItem("avisos-cerrado") === "1"; } catch (e) {}
+
+    if (Notification.permission === "granted") {
+      suscribir().catch(function () {});
+    } else if (Notification.permission === "default" && !cerrado) {
+      barra.hidden = false;
+    }
+
+    boton.addEventListener("click", function () {
+      boton.disabled = true;
+      Notification.requestPermission().then(function (permiso) {
+        if (permiso !== "granted") {
+          barra.hidden = true;
+          return;
+        }
+        return suscribir().then(function () {
+          texto.textContent = "Listo, ya vas a recibir las notificaciones en este dispositivo.";
+          boton.hidden = true;
+          barra.querySelector("[data-avisos-cerrar]").textContent = "Cerrar";
+        });
+      }).catch(function () {
+        texto.textContent = "No se pudieron activar. Probá de nuevo más tarde.";
+        boton.disabled = false;
+      });
+    });
+
+    barra.querySelector("[data-avisos-cerrar]").addEventListener("click", function () {
+      barra.hidden = true;
+      try { localStorage.setItem("avisos-cerrado", "1"); } catch (e) {}
+    });
+  })();
+</script>

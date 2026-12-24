@@ -13,6 +13,7 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 from apps.parametro.models import Estado, ObraSocial, Provincia, Rama
+from apps.avisos.services import avisar_admins, avisar_persona
 from apps.core.notifications import (
     send_patient_request_email,
     send_profile_approved_email,
@@ -1169,6 +1170,7 @@ class PsicologoCreateView(PsicologoFormView):
             full_name=solicitud.nombres,
             profile_type="psicólogo",
         )
+        avisar_admins("Nueva solicitud de psicólogo", reverse("usuario:psicologo_pendiente_detail", args=[solicitud.pk]))
 
         request.session["psicologo_solicitud_email"] = solicitud.email
         return redirect(self.success_url)
@@ -2132,6 +2134,11 @@ class PsicologoPacientePendienteApproveView(PsicologoOwnerOrStaffMixin, View):
             messages.error(request, force_str(exc))
             return redirect(self.success_url)
 
+        avisar_persona(
+            relacion.id_paciente,
+            f"{relacion.id_psicologo.nombres} aceptó tu solicitud",
+            reverse("usuario:paciente_mis_psicologos"),
+        )
         messages.success(request, "Solicitud aprobada correctamente.")
         return redirect(self.success_url)
 
@@ -2163,6 +2170,11 @@ class PsicologoPacientePendienteRejectView(PsicologoOwnerOrStaffMixin, View):
 
         relacion.save(update_fields=["id_estado"])
 
+        avisar_persona(
+            relacion.id_paciente,
+            "Respondieron tu solicitud",
+            reverse("usuario:paciente_mis_psicologos"),
+        )
         messages.success(request, "Solicitud rechazada correctamente.")
         return redirect(self.success_url)
 

@@ -7,6 +7,7 @@ from django.db.models import Prefetch
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.avisos.services import avisar_persona
 from apps.core.notifications import send_unread_message_email
 from principal.auth_utils import get_panel_role_for_user
 
@@ -244,6 +245,14 @@ def notify_recipient_of_new_message(conversation_id, sender_user_id):
     else:
         recipient, sender_profile = conversation.id_psicologo, conversation.id_paciente
         field = "ultimo_aviso_psicologo"
+
+    avisar_persona(
+        recipient,
+        f"Mensaje nuevo de {sender_profile.nombres}",
+        reverse("chat:conversation_detail", args=[conversation.pk]),
+        cuerpo="Tocá para abrir el chat.",
+        etiqueta=f"chat-{conversation.pk}",
+    )
 
     now = timezone.now()
     last = getattr(conversation, field)

@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
+from apps.avisos.services import avisar_email
+
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +30,12 @@ def _attach_logo(message):
     message.attach(logo)
 
 
-def send_branded_email(*, to_email, subject, heading, intro, body_lines, footer_note, cta_label=None, cta_url=None):
+def send_branded_email(*, to_email, subject, heading, intro, body_lines, footer_note, cta_label=None, cta_url=None, notificar=True):
     if not to_email:
         return False
+
+    if notificar:
+        avisar_email(to_email, subject, cta_url)
 
     context = {
         "heading": heading,
@@ -166,4 +171,5 @@ def send_unread_message_email(*, to_email, recipient_name, sender_name, chat_url
         footer_note="Te avisamos como máximo una vez cada 30 minutos por conversación.",
         cta_label="Abrir el chat" if chat_url else None,
         cta_url=chat_url,
+        notificar=False,  # el chat notifica cada mensaje aparte (el mail esta limitado)
     )
