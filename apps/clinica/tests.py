@@ -146,14 +146,16 @@ class NotaDesdeAgendaTests(ClinicaBase):
         url = reverse("agenda:agenda")
         response = self.client.get(url)
         self.assertContains(response, "En sesión")
-        self.assertEqual(list(response.context["historial"]), [])
+        historial = reverse("agenda:historial")
+        self.assertContains(response, historial)
+        self.assertEqual(list(self.client.get(historial).context["historial"]), [])
 
         Turno.objects.filter(pk=turno.pk).update(estado=Turno.ESTADO_REALIZADO)
         response = self.client.get(url)
         self.assertEqual(response.context["turnos_por_dia"], [])
-        self.assertContains(response, "Registrar pago")
+        self.assertContains(self.client.get(historial), "Registrar pago")
         for filtro, esperado in (("todas", [turno]), ("realizadas", [turno]), ("canceladas", []), ("pendientes", [])):
-            self.assertEqual(list(self.client.get(url, {"historial": filtro}).context["historial"]), esperado, filtro)
+            self.assertEqual(list(self.client.get(historial, {"historial": filtro}).context["historial"]), esperado, filtro)
 
     def test_marcar_que_vino_lleva_a_la_nota_y_vuelve_a_la_agenda(self):
         inicio = timezone.now() - timedelta(hours=3)

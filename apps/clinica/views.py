@@ -171,8 +171,8 @@ class NotaNuevaView(PsicologoClinicaMixin, View):
                 form.add_error(None, exc)
             else:
                 messages.success(request, "Nota guardada.")
-                if request.GET.get("volver") == "agenda":
-                    return redirect("agenda:agenda")
+                if request.GET.get("volver") in ("agenda", "historial"):
+                    return redirect(f'agenda:{request.GET["volver"]}')
                 return redirect("clinica:historia", paciente_pk=paciente_pk)
         return self._render(request, historia, form, turno)
 

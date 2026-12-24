@@ -7,6 +7,7 @@ app_name = "agenda"
 urlpatterns = [
     # Psicologo
     path("", views.AgendaView.as_view(), name="agenda"),
+    path("historial/", views.HistorialView.as_view(), name="historial"),
     path("disponibilidad/", views.DisponibilidadView.as_view(), name="disponibilidad"),
     path("disponibilidad/<int:pk>/eliminar/", views.FranjaEliminarView.as_view(), name="franja_eliminar"),
     path("horarios/", views.HorariosView.as_view(), name="horarios"),

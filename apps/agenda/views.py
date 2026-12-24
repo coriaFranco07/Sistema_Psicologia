@@ -146,9 +146,22 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "hoy": timezone.localdate(),
             }
         )
+        return context
+
+
+class HistorialView(PsicologoActivoRequiredMixin, TemplateView):
+    template_name = "agenda/historial.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        services.liberar_reservas_vencidas()
         context.update(
-            _historial(psicologo, ahora, self.request.GET.get("historial", ""), self.request.GET.get("pagina"))
+            _historial(
+                self.get_psicologo(), timezone.now(),
+                self.request.GET.get("historial", ""), self.request.GET.get("pagina"),
+            )
         )
+        context["medios_pago"] = Turno.MEDIO_CHOICES
         return context
 
 
@@ -468,7 +481,7 @@ class TurnoPagoExternoView(_TurnoPsicologoAccionView):
             messages.success(request, "Pago registrado.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
-        return redirect("agenda:agenda")
+        return redirect("agenda:historial" if request.POST.get("volver") == "historial" else "agenda:agenda")
 
 
 class ResumenObrasSocialesView(PsicologoActivoRequiredMixin, View):
