@@ -21,6 +21,13 @@ class ValorSesionForm(forms.ModelForm):
             )
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["valor_sesion_base"].label = "Valor de la sesión"
+        valor = self.initial.get("valor_sesion_base")
+        if valor is not None and valor == int(valor):
+            self.initial["valor_sesion_base"] = int(valor)
+
 
 class ReglasAgendaForm(forms.ModelForm):
     """Duracion de la sesion, anticipacion, cancelacion y recordatorios."""
@@ -259,7 +266,7 @@ class TurnoEditarForm(_FechaHoraMixin, forms.Form):
         required=False,
         assume_scheme="https",
         label="Link de videollamada para este turno",
-        help_text="Solo si es distinto al de tu sala.",
+        help_text="Dejalo vacío para usar tu sala propia o el Meet automático.",
     )
 
     def __init__(self, *args, psicologo=None, **kwargs):

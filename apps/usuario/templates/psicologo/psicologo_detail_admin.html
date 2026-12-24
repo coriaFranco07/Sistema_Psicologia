@@ -56,7 +56,6 @@
 .profile-icon-btn:hover{background:var(--profile-soft);color:var(--profile-brand-deep)}
 .profile-doc-status{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 15px;border:1px solid rgba(34,197,94,.24);border-radius:12px;background:#f0fdf4;color:#17803d;font-size:.88rem;font-weight:950}
 .profile-doc-status.missing{border-color:rgba(245,158,11,.25);background:#fffbeb;color:#9a5b00}
-.admin-profile{display:none!important}
 .profile-header-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 @media(max-width:1180px){.profile-header{display:grid}.profile-header-actions{justify-content:flex-start}.profile-layout{grid-template-columns:minmax(0,1fr)}.pricing .profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-side{display:grid;grid-template-columns:220px 1fr;align-items:start}.profile-photo{max-width:220px}.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:span 1}}
 @media(max-width:760px){.profile-header,.profile-title-row{grid-template-columns:1fr;display:grid}.profile-edit-btn{width:100%}.profile-side{display:grid;grid-template-columns:1fr}.profile-photo{max-width:none;aspect-ratio:4/3}.profile-grid,.profile-split{grid-template-columns:minmax(0,1fr)}.profile-info-card{padding:20px}.profile-info-card .profile-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}.profile-title-row{gap:14px}.profile-info-card.basics,.profile-info-card.contact,.profile-info-card.location,.profile-info-card.professional,.profile-info-card.about{grid-column:1/-1}.profile-doc-actions{justify-content:flex-start}}
@@ -263,124 +262,6 @@
           <div><span class="profile-label">Obras sociales</span><span class="profile-value">{% for os in psicologo.obras_sociales.all %}{{ os.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguna{% endfor %}</span></div>
         </div>
       </section>
-    </div>
-  </div>
-</section>
-
-<section class="admin-profile">
-  <div class="admin-profile-hero">
-    <div>
-      <span class="admin-kicker">Ficha completa</span>
-      <h1>Psicólogo {{ psicologo.nombres }}</h1>
-      <p>Vista interna con todos los datos del profesional, ramas, contacto, ubicación, título y estado.</p>
-    </div>
-    <div class="admin-actions">
-              <a class="admin-btn primary" href="{% url 'usuario:psicologo_sobre_mi_update' psicologo.pk %}">
-          Sobre mí
-        </a>
-      {% if psicologo.titulo %}
-        <a class="admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
-      {% endif %}
-      {% if panel_role == "admin" %}
-      <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio de la sesión</a>
-      <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
-      {% endif %}
-      <a class="admin-btn primary" href="{% url 'usuario:psicologo_update' psicologo.pk %}">Editar ficha</a>
-    </div>
-  </div>
-
-  <div class="admin-layout">
-    <aside class="admin-card admin-side">
-      <img class="admin-photo" src="{{ psicologo.foto_url }}" alt="Foto de {{ psicologo.nombres }}">
-      <h2 class="admin-name">{{ psicologo.nombres }}</h2>
-      <p class="admin-muted">DNI {{ psicologo.dni }}</p>
-      <p class="admin-muted">Correo {{ psicologo.email }}</p>
-      {% if psicologo.cuil %}
-        <p class="admin-muted">CUIL {{ psicologo.cuil }}</p>
-      {% endif %}
-      <span class="admin-status">{{ psicologo.id_estado }}</span>
-    </aside>
-
-    <div class="admin-card admin-content">
-      <div class="admin-grid">
-        <section class="info-box info-box--wide">
-          <h2>Datos básicos</h2>
-          <div class="info-list info-list--compact">
-            <div><span class="info-label">Nombre completo</span><span class="info-value">{{ psicologo.nombres }}</span></div>
-            <div><span class="info-label">Fecha de nacimiento</span><span class="info-value">{{ psicologo.fch_nacimiento|date:"d/m/Y" }}</span></div>
-            <div><span class="info-label">Edad</span><span class="info-value">{{ psicologo.edad }} años</span></div>
-            <div><span class="info-label">Sexo</span><span class="info-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
-            <div><span class="info-label">Estado civil</span><span class="info-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
-          </div>
-        </section>
-
-        <section class="info-box">
-          <h2>Contacto</h2>
-          <div class="info-list info-list--compact">
-            <div><span class="info-label">Correo</span><span class="info-value">{{ psicologo.email }}</span></div>
-            <div><span class="info-label">Teléfono</span><span class="info-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
-            <div><span class="info-label">Domicilio</span><span class="info-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
-          </div>
-        </section>
-
-        <section class="info-box">
-          <h2>Ubicación</h2>
-          <div class="info-list info-list--compact">
-            <div><span class="info-label">País</span><span class="info-value">{% if datos_personales and datos_personales.id_pais %}{{ datos_personales.id_pais }}{% else %}Sin cargar{% endif %}</span></div>
-            <div><span class="info-label">Provincia</span><span class="info-value">{% if datos_personales and datos_personales.id_provincia %}{{ datos_personales.id_provincia }}{% else %}Sin cargar{% endif %}</span></div>
-            <div><span class="info-label">Localidad</span><span class="info-value">{% if datos_personales and datos_personales.id_localidad %}{{ datos_personales.id_localidad }}{% else %}Sin cargar{% endif %}</span></div>
-            <div><span class="info-label">Zona</span><span class="info-value">{% if datos_personales and datos_personales.id_zona %}{{ datos_personales.id_zona }}{% else %}Sin cargar{% endif %}</span></div>
-          </div>
-        </section>
-
-        <section class="info-box">
-          <h2>Datos profesionales</h2>
-          <div class="info-list">
-            <div>
-              <span class="info-label">Ramas profesionales</span>
-              <span class="info-value">
-                <div class="branch-list">
-                  {% for rama in ramas_activas %}
-                    <div class="branch-row">
-                      <span class="branch-name">{{ rama.id_rama.dsc_rama }}</span>
-                    </div>
-                  {% empty %}
-                    <div class="branch-row">
-                      <span class="branch-name">Sin ramas activas</span>
-                    </div>
-                  {% endfor %}
-                </div>
-              </span>
-            </div>
-
-            <div><span class="info-label">Tipo de sesiones</span><span class="info-value">{% if psicologo.oficinas_activas %}Virtuales y presenciales{% else %}Virtuales{% endif %}</span></div>
-            <div><span class="info-label">Idiomas</span><span class="info-value">{% if psicologo.idiomas_activos %}{% for idioma in psicologo.idiomas_activos %}{{ idioma.id_idioma.dsc_idioma }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}No especificados{% endif %}</span></div>
-            <div><span class="info-label">Alta</span><span class="info-value">{{ psicologo.fch_creacion|date:"d/m/Y H:i" }}</span></div>
-            <div><span class="info-label">Última actualización</span><span class="info-value">{{ psicologo.fch_actualizacion|date:"d/m/Y H:i" }}</span></div>
-          </div>
-        </section>
-
-        <section class="info-box">
-          <h2>Sobre mí</h2>
-          <div class="about-text">{% if psicologo.sobre_mi %}{{ psicologo.sobre_mi }}{% else %}Sin descripción cargada.{% endif %}</div>
-        </section>
-
-        <section class="info-box">
-          <h2>Título profesional</h2>
-          <div class="info-list">
-            <div>
-              <span class="info-label">Archivo</span>
-              <span class="info-value">
-                {% if psicologo.titulo %}
-                  <a href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Abrir PDF adjunto</a>
-                {% else %}
-                  Sin cargar
-                {% endif %}
-              </span>
-            </div>
-          </div>
-        </section>
-      </div>
     </div>
   </div>
 </section>

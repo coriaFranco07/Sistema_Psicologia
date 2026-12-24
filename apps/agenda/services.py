@@ -401,6 +401,23 @@ def cancelar_turno(turno, *, por, motivo=""):
     return turno
 
 
+def cancelar_turnos_del_vinculo(psicologo, paciente):
+    """Al terminar el vinculo no quedan turnos futuros. Devuelve (cancelados, pagados)."""
+    turnos = list(
+        Turno.objects.select_related("psicologo", "paciente")
+        .filter(psicologo=psicologo, paciente=paciente, estado__in=Turno.ESTADOS_ACTIVOS, inicio__gt=timezone.now())
+        .order_by("inicio")
+    )
+    series = set()
+    for turno in turnos:
+        if turno.serie is None:
+            cancelar_turno(turno, por=Turno.POR_PSICOLOGO, motivo="Se canceló el vínculo.")
+        elif turno.serie not in series:  # Un solo mail por cada turno fijo.
+            series.add(turno.serie)
+            cancelar_serie_desde(turno, motivo="Se canceló el vínculo.")
+    return len(turnos), sum(1 for turno in turnos if turno.esta_pagado)
+
+
 def marcar_asistencia(turno, *, estado):
     if estado not in (Turno.ESTADO_REALIZADO, Turno.ESTADO_AUSENTE):
         raise ValidationError("Estado inválido.")

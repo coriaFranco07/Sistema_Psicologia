@@ -43,6 +43,7 @@
     {% endif %}
   </div>
 
+  {% if config.mp_conectado or cobro_form.errors %}
   <form method="post" class="ag-card">
     {% csrf_token %}
     <input type="hidden" name="accion" value="cobro">
@@ -59,5 +60,6 @@
     </div>
     <button class="ag-btn" type="submit">Guardar forma de cobro</button>
   </form>
+  {% endif %}
 </div>
 {% endblock %}

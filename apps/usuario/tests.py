@@ -2131,7 +2131,7 @@ class PsicologoPacienteListViewTests(TestCase):
         self.assertContains(response, "Ver perfil")
         self.assertContains(response, "Agendar sesion")
         self.assertContains(response, "Cancelar vinculo")
-        self.assertContains(response, "Estas seguro de cancelar vinculo?")
+        self.assertContains(response, "¿Cancelar el vínculo?")
         self.assertNotContains(response, "Laura Vinculo")
 
     def test_psicologo_can_cancel_active_relationship(self):

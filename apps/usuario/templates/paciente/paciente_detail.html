@@ -253,7 +253,6 @@ main.detail-main {
         width: 100%;
     }
 }
-.detail-page{display:none!important}
 main.detail-main{max-width:1320px;margin:0 auto;padding:24px 22px 38px}
 .patient-detail-page{--pd-ink:#211a4d;--pd-muted:#6d6688;--pd-brand:#6d3df0;--pd-brand-deep:#33235f;--pd-soft:#f4efff;--pd-line:rgba(87,70,135,.15);--pd-shadow:0 18px 44px rgba(43,35,83,.08);display:grid;gap:16px}
 .patient-detail-hero{position:relative;isolation:isolate;min-height:148px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 30px;border:1px solid var(--pd-line);border-radius:22px;background:linear-gradient(90deg,#fff 0%,#fff 66%,#f7f2ff 100%);box-shadow:var(--pd-shadow);overflow:hidden}
@@ -533,95 +532,6 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 </article>
             </div>
         </section>
-    </div>
-</section>
-
-<section class="detail-page">
-    <div class="detail-hero">
-        <div>
-            <span class="detail-kicker">Ficha del paciente</span>
-            <h1>Paciente {{ paciente.nombres }}</h1>
-            <p>Vista completa de la ficha personal y clinica cargada en el sistema.</p>
-        </div>
-    </div>
-
-    {% if mostrar_acciones_edicion %}
-    <div class="detail-topbar">
-        <a class="btn-modern btn-about" href="{% url 'usuario:paciente_sobre_mi_update' paciente.pk %}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M12 11v6"/><path d="M9 14h6"/></svg>
-            Editar Sobre mí
-        </a>
-        <div class="detail-actions">
-            <a class="btn-modern btn-modern-primary" href="{% url 'usuario:paciente_update' paciente.pk %}">Editar ficha</a>
-        </div>
-    </div>
-    {% endif %}
-
-    <div class="detail-layout">
-        <aside class="detail-card profile-card">
-            <img class="profile-photo" src="{{ paciente.foto_url }}" alt="Foto de perfil de {{ paciente.nombres }}">
-            <h2 class="profile-name">{{ paciente.nombres }}</h2>
-            <p class="profile-meta">Correo {{ paciente.email }}</p>
-            <p class="profile-meta">DNI {{ paciente.dni }}</p>
-            {% if paciente.cuil %}
-                <p class="profile-meta">CUIL {{ paciente.cuil }}</p>
-            {% endif %}
-            <span class="status-pill">{{ paciente.id_estado }}</span>
-            <div class="profile-note">
-                Perfil creado el {{ paciente.fch_creacion|date:"d/m/Y H:i" }} y actualizado el {{ paciente.fch_actualizacion|date:"d/m/Y H:i" }}.
-            </div>
-        </aside>
-
-        <div class="detail-card sections-card">
-            <div class="section-grid">
-                <section class="info-block about-block">
-                    <h2>Sobre mí</h2>
-                    <p class="about-text">{% if paciente.sobre_mi %}{{ paciente.sobre_mi }}{% else %}Sin descripción cargada. Podés completar este espacio para registrar una breve descripción personal del paciente.{% endif %}</p>
-                </section>
-
-                <section class="info-block">
-                    <h2>Datos basicos</h2>
-                    <div class="info-list">
-                        <div class="info-item"><span class="info-label">Nombre completo</span><span class="info-value">{{ paciente.nombres }}</span></div>
-                        <div class="info-item"><span class="info-label">Fecha de nacimiento</span><span class="info-value">{{ paciente.fch_nacimiento|date:"d/m/Y" }}</span></div>
-                        <div class="info-item"><span class="info-label">Edad</span><span class="info-value">{{ paciente.edad }} años</span></div>
-                        <div class="info-item"><span class="info-label">Sexo</span><span class="info-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
-                        <div class="info-item"><span class="info-label">Estado civil</span><span class="info-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
-                    </div>
-                </section>
-
-                <section class="info-block">
-                    <h2>Contacto</h2>
-                    <div class="info-list">
-                        <div class="info-item"><span class="info-label">Correo</span><span class="info-value">{{ paciente.email }}</span></div>
-                        <div class="info-item"><span class="info-label">Telefono</span><span class="info-value">{% if datos_personales and datos_personales.telefono %}{{ datos_personales.telefono }}{% else %}Sin cargar{% endif %}</span></div>
-                        <div class="info-item"><span class="info-label">Domicilio</span><span class="info-value">{% if datos_personales and datos_personales.domicilio %}{{ datos_personales.domicilio }}{% else %}Sin cargar{% endif %}</span></div>
-                    </div>
-                </section>
-
-                <section class="info-block">
-                    <h2>Ubicacion</h2>
-                    <div class="info-list">
-                        <div class="info-item"><span class="info-label">Pais</span><span class="info-value">{% if datos_personales and datos_personales.id_pais %}{{ datos_personales.id_pais }}{% else %}Sin cargar{% endif %}</span></div>
-                        <div class="info-item"><span class="info-label">Provincia</span><span class="info-value">{% if datos_personales and datos_personales.id_provincia %}{{ datos_personales.id_provincia }}{% else %}Sin cargar{% endif %}</span></div>
-                        <div class="info-item"><span class="info-label">Localidad</span><span class="info-value">{% if datos_personales and datos_personales.id_localidad %}{{ datos_personales.id_localidad }}{% else %}Sin cargar{% endif %}</span></div>
-                        <div class="info-item"><span class="info-label">Zona</span><span class="info-value">{% if datos_personales and datos_personales.id_zona %}{{ datos_personales.id_zona }}{% else %}Sin cargar{% endif %}</span></div>
-                    </div>
-                </section>
-
-                <section class="info-block">
-                    <h2>Ficha del paciente</h2>
-                    <div class="info-list">
-                        <div class="info-item"><span class="info-label">Ocupacion</span><span class="info-value">{{ paciente.id_ocupacion }}</span></div>
-                        <div class="info-item"><span class="info-label">Ciclo de vida</span><span class="info-value">{{ paciente.id_ciclo_vida }}</span></div>
-                        <div class="info-item"><span class="info-label">Grado de estudio</span><span class="info-value">{{ paciente.id_grado_estudio }}</span></div>
-                        <div class="info-item"><span class="info-label">Estado</span><span class="info-value">{{ paciente.id_estado }}</span></div>
-                        <div class="info-item"><span class="info-label">Fecha de alta</span><span class="info-value">{{ paciente.fch_creacion|date:"d/m/Y H:i" }}</span></div>
-                        <div class="info-item"><span class="info-label">Ultima actualizacion</span><span class="info-value">{{ paciente.fch_actualizacion|date:"d/m/Y H:i" }}</span></div>
-                    </div>
-                </section>
-            </div>
-        </div>
     </div>
 </section>
 {% endblock %}

@@ -713,7 +713,7 @@ class PsicologoOficinaForm(forms.ModelForm):
         fields = ["id_psicologo", "domicilio", "telefono", "id_pais", "id_provincia", "id_localidad", "id_zona", "id_estado"]
         widgets = {
             "id_psicologo": forms.Select(attrs={"class": "app-select"}),
-            "domicilio": forms.TextInput(attrs={"class": "app-input", "placeholder": "Domicilio de la oficina"}),
+            "domicilio": forms.TextInput(attrs={"class": "app-input", "placeholder": "Ej: San Martín 1234, piso 2"}),
             "telefono": forms.TextInput(attrs={"class": "app-input", "placeholder": "Telefono de contacto"}),
             "id_pais": forms.Select(attrs={"class": "app-select"}),
             "id_provincia": forms.Select(attrs={"class": "app-select"}),
@@ -750,6 +750,9 @@ class PsicologoOficinaForm(forms.ModelForm):
             self.fields["id_estado"].required = False
             self.fields["id_estado"].widget = forms.HiddenInput()
             self.fields["id_estado"].initial = get_estado_activo()
+
+        if self.is_psicologo_user:
+            self.fields["id_psicologo"].widget = forms.HiddenInput()
 
     def save(self, commit=True):
         oficina = super().save(commit=False)
@@ -808,6 +811,9 @@ class PsicologoRamaForm(forms.ModelForm):
             self.fields["id_estado"].initial = (
                 self.instance.id_estado if self.instance and self.instance.pk else get_estado_activo()
             )
+
+        if self.is_psicologo_user:
+            self.fields["id_psicologo"].widget = forms.HiddenInput()
 
     def clean(self):
         cleaned_data = super().clean()
@@ -888,6 +894,9 @@ class PsicologoIdiomaForm(forms.ModelForm):
             self.fields["id_estado"].required = False
             self.fields["id_estado"].widget = forms.HiddenInput()
             self.fields["id_estado"].initial = get_estado_activo()
+
+        if self.is_psicologo_user:
+            self.fields["id_psicologo"].widget = forms.HiddenInput()
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1059,8 +1068,9 @@ class VinculoCoberturaForm(forms.ModelForm):
                 self.add_error("obra_social", "Indicá la obra social del paciente.")
         else:
             # Los datos de cobertura solo aplican a pacientes de obra social.
-            for campo in ("obra_social", "nro_afiliado", "plan_cobertura", "sesiones_autorizadas", "sesiones_desde"):
-                cleaned[campo] = None if campo in ("obra_social", "sesiones_autorizadas", "sesiones_desde") else ""
+            for campo in ("obra_social", "coseguro", "sesiones_autorizadas", "sesiones_desde"):
+                cleaned[campo] = None
+            cleaned["nro_afiliado"] = cleaned["plan_cobertura"] = ""
         return cleaned
 
 

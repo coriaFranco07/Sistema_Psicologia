@@ -1953,7 +1953,14 @@ class PsicologoPacienteDeactivateView(PsicologoOwnerOrStaffMixin, View):
         else:
             relacion.save(update_fields=["id_estado"])
 
+        from apps.agenda.services import cancelar_turnos_del_vinculo
+
+        cancelados, pagados = cancelar_turnos_del_vinculo(relacion.id_psicologo, relacion.id_paciente)
         messages.success(request, "Vinculo cancelado correctamente.")
+        if cancelados:
+            messages.info(request, f"Turnos futuros cancelados: {cancelados}. Le avisamos al paciente por mail.")
+        if pagados:
+            messages.warning(request, f"Turnos que ya estaban pagados: {pagados}. Acordate de devolver ese dinero.")
         return redirect("usuario:psicologo_paciente_list")
 
 
@@ -2309,7 +2316,16 @@ class PsicologoOficinaDeleteView(EstadoToggleMixin, PsicologoOwnerOrStaffMixin, 
     def get_queryset(self):
         queryset = PsicologoOficina.objects.select_related("id_psicologo")
         return self.get_owner_filtered_queryset(queryset)
-    
+
+    def get_context_data(self, **kwargs):
+        from apps.agenda.models import Turno
+
+        context = super().get_context_data(**kwargs)
+        context["turnos_futuros"] = Turno.objects.filter(
+            sede=self.object, estado__in=Turno.ESTADOS_ACTIVOS, inicio__gt=timezone.now()
+        ).count()
+        return context
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs.pop("user", None)

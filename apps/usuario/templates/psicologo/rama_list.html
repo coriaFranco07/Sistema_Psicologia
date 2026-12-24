@@ -1,6 +1,6 @@
 {% extends "usuario/base.html" %}
 {% load querystring %}
-{% block title %}Psicologo-Rama{% endblock %}
+{% block title %}Ramas{% endblock %}
 
 {% block extra_styles %}
 .rama-person{display:flex;align-items:center;gap:12px}.rama-avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ccfbf1,#dbeafe);color:#0f766e;font-weight:900}.rama-main{display:grid;gap:3px}.rama-main strong{color:#0f172a}.rama-main span{color:#64748b;font-size:.86rem}
@@ -15,7 +15,7 @@
         <span class="psy-list-hero-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
         <div>
           <h1>Ramas</h1>
-          <p>Gestiona las ramas de atencion que ofrece tu consultorio.</p>
+          <p>Los enfoques con los que trabajás. Se muestran en tu perfil.</p>
         </div>
       </div>
     </div>
@@ -26,6 +26,7 @@
   </section>
 
   <section class="psy-table-card">
+    {% if panel_role != "psicologo" %}
     <form method="get" class="psy-list-toolbar">
       <label class="psy-show-control">
         <span>Mostrar:</span>
@@ -61,6 +62,7 @@
         </button>
       </div>
     </form>
+    {% endif %}
 
     <div class="psy-table-wrap">
       <table class="psy-table">

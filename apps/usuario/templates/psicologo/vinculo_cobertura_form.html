@@ -62,14 +62,14 @@
           </div>
         {% endif %}{% endfor %}
       </div>
-    </div>
-
     <div class="at-field">
       <label for="{{ form.coseguro.id_for_label }}">{{ form.coseguro.label }}</label>
       {{ form.coseguro }}
       <small>{{ form.coseguro.help_text }}</small>
       {% for error in form.coseguro.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
     </div>
+    </div>
+
 
     <div class="at-actions">
       <a class="at-btn light" href="{% url 'usuario:psicologo_paciente_list' %}">Cancelar</a>

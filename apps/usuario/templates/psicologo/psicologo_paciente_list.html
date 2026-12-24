@@ -200,7 +200,7 @@
                     <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</a>
                   {% endif %}
                   {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
-                    <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('Estas seguro de cancelar vinculo?');">
+                    <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros y se le avisa por mail.');">
                       {% csrf_token %}
                       <button class="patient-link-action danger" type="submit">Cancelar vinculo</button>
                     </form>
@@ -370,7 +370,7 @@
                   </a>
                 {% endif %}
                 {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
-                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('Estas seguro de cancelar vinculo?');">
+                  <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros y se le avisa por mail.');">
                     {% csrf_token %}
                     <button class="patient-link-action danger" type="submit">
                       <i class="fa-solid fa-link-slash" aria-hidden="true"></i>

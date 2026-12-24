@@ -12,6 +12,7 @@
     <h1>{% if is_inactive %}Activar sede{% else %}Inactivar sede{% endif %}</h1>
     <p>{% if is_inactive %}Esta accion volvera a activar la sede.{% else %}Esta accion inactivara la sede.{% endif %}</p>
     <div class="delete-highlight {% if is_inactive %}success{% endif %}">{{ oficina.domicilio }} - {{ oficina.id_psicologo }}</div>
+    {% if turnos_futuros and not is_inactive %}<p><strong>Turnos agendados en esta sede: {{ turnos_futuros }}.</strong> No se cancelan solos: cambialos desde la agenda o avisales a tus pacientes.</p>{% endif %}
     <form method="post">{% csrf_token %}<div class="delete-actions"><a class="delete-btn light" href="{% url 'usuario:psicologo_oficina_list' %}">Cancelar</a><button class="delete-btn {% if is_inactive %}success{% else %}danger{% endif %}" type="submit">{% if is_inactive %}Activar{% else %}Inactivar{% endif %}</button></div></form>
   </div>
 </div>

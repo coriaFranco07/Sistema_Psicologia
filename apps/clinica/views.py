@@ -219,6 +219,13 @@ class AltaView(PsicologoClinicaMixin, View):
         historia.save(update_fields=["alta_en"])
         services.registrar_acceso(historia, request.user, AccesoHistoria.EDITAR)
         messages.success(request, "Alta registrada." if historia.alta_en else "El tratamiento quedó abierto de nuevo.")
+        if historia.alta_en:
+            pendientes = Turno.objects.filter(
+                psicologo=historia.psicologo, paciente=historia.paciente,
+                estado__in=Turno.ESTADOS_ACTIVOS, inicio__gt=timezone.now(),
+            ).count()
+            if pendientes:
+                messages.warning(request, f"Todavía tiene turnos agendados: {pendientes}. Cancelalos desde la agenda si no van.")
         return redirect("clinica:historia", paciente_pk=paciente_pk)
 
 

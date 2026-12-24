@@ -178,14 +178,7 @@
 .psy-summary span{color:rgba(255,255,255,.8);font-size:.88rem;font-weight:600;line-height:1.35}
 
 .psy-avisos{display:grid;gap:10px}.psy-avisos p{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin:0;padding:14px 18px;border-radius:16px;background:#fff;border:1px solid #ddd0ff;color:#3b3358}.psy-avisos .urgente{background:#fff1f2;border-color:#fecdd3;color:#9f1239}.psy-avisos a{color:inherit;font-weight:800}
-.quick-grid{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:16px;
-}
-
-.psy-section,
-.quick-card{
+.psy-section{
   border:1px solid var(--line);
   background:rgba(255,255,255,.92);
   box-shadow:var(--shadow-soft);
@@ -204,24 +197,8 @@
 
 .muted{color:var(--ink-soft);line-height:1.45}
 
-.quick-card{
-  display:grid;
-  gap:10px;
-  align-content:start;
-  padding:20px;
-  border-radius:26px;
-  text-decoration:none;
-  color:var(--ink);
-  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
-}
 
-.quick-card:hover{
-  transform:translateY(-3px);
-  box-shadow:var(--shadow);
-  border-color:rgba(109,61,240,.2);
-}
 
-.quick-card small{color:var(--ink-soft);line-height:1.45}
 
 .psy-layout{
   display:grid;
@@ -336,16 +313,12 @@
 @media(max-width:1100px){
   .psy-hero,
   .psy-layout{grid-template-columns:minmax(0,1fr)}
-  .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 @media(max-width:680px){
   .panel-psicologo-main{padding:18px 14px}
   .psy-hero{padding:22px;border-radius:26px}
   .psy-summary a{min-height:96px;padding:14px 16px}
-  .quick-grid{gap:12px}
-  .quick-card{padding:16px;border-radius:20px}
-  .quick-card small{display:none}
   .patient-row{grid-template-columns:auto 1fr}
   .patient-tag{grid-column:2;justify-self:start}
   .patient-info strong{white-space:normal}
@@ -381,54 +354,6 @@
     {% if not panel_profile.matricula_nro %}<p><span>Falta tu número de matrícula. Los pacientes lo ven en tu perfil y sale en tus documentos.</span><a href="{% url 'usuario:psicologo_update' panel_profile.pk %}">Cargar matrícula</a></p>{% endif %}
   </section>
   {% endif %}
-
-  <section class="quick-grid" aria-label="Accesos rapidos">
-    <a class="quick-card" href="{% url 'agenda:agenda' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>
-      <strong>Agenda</strong>
-      <small>Ver los turnos y agendar uno nuevo.</small>
-    </a>
-    <a class="quick-card" href="{% url 'agenda:horarios' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
-      <strong>Horarios</strong>
-      <small>Definir los días y las horas en que atendés.</small>
-    </a>
-    <a class="quick-card" href="{% url 'clinica:inicio' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>
-      <strong>Historias clínicas</strong>
-      <small>Escribir notas de sesión y descargar la historia en PDF.</small>
-    </a>
-    <a class="quick-card" href="{% url 'agenda:cobros' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-dollar-sign"></i></span>
-      <strong>Cobros</strong>
-      <small>Configurar el precio y cómo te pagan.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_invitaciones' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
-      <strong>Invitar paciente</strong>
-      <small>Compartir un link para que se registre y quede vinculado a vos.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_paciente_list' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
-      <strong>Mis pacientes</strong>
-      <small>Ver las personas que tienen un vínculo activo con vos.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
-      <strong>Pacientes pendientes</strong>
-      <small>Aceptar o rechazar las solicitudes recibidas.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_rama_list' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
-      <strong>Mis ramas</strong>
-      <small>Elegir los enfoques que se ven en tu perfil.</small>
-    </a>
-    <a class="quick-card" href="{% url 'usuario:psicologo_oficina_list' %}">
-      <span class="psy-icon" aria-hidden="true"><i class="fa-regular fa-building"></i></span>
-      <strong>Mis sedes</strong>
-      <small>Cargar o editar tus lugares de atención.</small>
-    </a>
-  </section>
 
   <section class="psy-layout">
     <div class="psy-section">
