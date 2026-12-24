@@ -1703,3 +1703,31 @@ button, input { font: inherit; }
   .newsletter-form { grid-template-columns: 1fr; }
   .newsletter-form button { width: 100%; }
 }
+
+/* ── Descargar app ─────────────────────────────────── */
+.site-header__actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.site-header__app {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid #9a70d7;
+  background: #fff;
+  color: #6b3fa0;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.site-header__app:hover { background: #f6efff; }
+.site-header__app[hidden] { display: none; }
+@media (max-width: 480px) {
+  .site-header__actions { gap: 6px; }
+  .site-header__inner { gap: 8px; }
+  .brand__logo { height: 46px; }
+  .site-header__app, .site-header__login { height: 40px; padding: 0 12px; font-size: .74rem; }
+}
+@media (max-width: 360px) {
+  .brand__logo { height: 36px; }
+  .site-header__app, .site-header__login { padding: 0 9px; letter-spacing: 0; }
+}

@@ -1,0 +1,17 @@
+{% load static %}{
+  "id": "{% url 'app_inicio' %}",
+  "name": "MenteClara",
+  "short_name": "MenteClara",
+  "description": "Tu psicologo, tus turnos y tus sesiones en un solo lugar.",
+  "lang": "es-AR",
+  "start_url": "{% url 'app_inicio' %}",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf7ff",
+  "theme_color": "#fbf7ff",
+  "icons": [
+    {"src": "{% static 'images/pwa/icon-192.png' %}", "sizes": "192x192", "type": "image/png"},
+    {"src": "{% static 'images/pwa/icon-512.png' %}", "sizes": "512x512", "type": "image/png"},
+    {"src": "{% static 'images/pwa/icon-maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

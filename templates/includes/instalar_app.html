@@ -1,0 +1,62 @@
+<dialog class="instalar" id="instalar-app" aria-labelledby="instalar-titulo">
+  <h2 id="instalar-titulo">Instalá MenteClara</h2>
+  <ol data-plataforma="ios" hidden>
+    <li>Abrí esta página en Safari.</li>
+    <li>Tocá el botón <strong>Compartir</strong> (el cuadrado con la flecha).</li>
+    <li>Elegí <strong>Agregar a inicio</strong> y confirmá con <strong>Agregar</strong>.</li>
+  </ol>
+  <ol data-plataforma="android" hidden>
+    <li>Abrí esta página en Chrome.</li>
+    <li>Tocá el menú <strong>&#8942;</strong>.</li>
+    <li>Elegí <strong>Instalar app</strong> o <strong>Agregar a la pantalla principal</strong>.</li>
+  </ol>
+  <ol data-plataforma="pc" hidden>
+    <li>Abrí esta página en Chrome o Edge.</li>
+    <li>Tocá el ícono de instalar en la barra de direcciones.</li>
+    <li>Para el celular, entrá a esta misma página desde el teléfono.</li>
+  </ol>
+  <p data-sin-https hidden>La instalación solo funciona cuando el sitio se abre con https.</p>
+  <form method="dialog"><button class="btn btn--primary">Entendido</button></form>
+</dialog>
+<style>
+  .instalar{width:min(420px,calc(100% - 32px));box-sizing:border-box;border:0;border-radius:24px;padding:26px 24px;color:#2f2843;box-shadow:0 30px 70px rgba(47,30,80,.28)}
+  .instalar::backdrop{background:rgba(36,24,58,.45)}
+  .instalar h2{margin:0 0 12px;font-size:1.35rem}
+  .instalar ol{margin:0 0 20px;padding-left:22px;line-height:1.8;list-style:decimal}
+  .instalar ol[hidden]{display:none}
+  .instalar p{margin:0 0 16px;color:#8a4b00}
+</style>
+<script>
+  (function () {
+    var botones = document.querySelectorAll("[data-instalar-app]");
+    var instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    var aviso = null;
+    var ocultar = function () { botones.forEach(function (b) { b.hidden = true; }); };
+    if (instalada) { ocultar(); return; }
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      aviso = event;
+    });
+    window.addEventListener("appinstalled", ocultar);
+
+    botones.forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        if (aviso) {
+          aviso.prompt();
+          aviso = null;
+          return;
+        }
+        var ua = navigator.userAgent;
+        var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var plataforma = ios ? "ios" : /Android/.test(ua) ? "android" : "pc";
+        var dialogo = document.getElementById("instalar-app");
+        dialogo.querySelectorAll("[data-plataforma]").forEach(function (lista) {
+          lista.hidden = lista.dataset.plataforma !== plataforma;
+        });
+        dialogo.querySelector("[data-sin-https]").hidden = window.isSecureContext;
+        dialogo.showModal();
+      });
+    });
+  })();
+</script>

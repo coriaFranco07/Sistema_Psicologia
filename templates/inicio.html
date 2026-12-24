@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/inicio.css' %}">
+{% include "includes/pwa.html" %}
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +26,10 @@
         <a href="#recursos">Recursos</a>
       </nav>
 
-      <a class="site-header__login" href="{% url 'login' %}">Ingresar</a>
+      <div class="site-header__actions">
+        <button type="button" class="site-header__app" data-instalar-app>Descargar app</button>
+        <a class="site-header__login" href="{% url 'login' %}">Ingresar</a>
+      </div>
     </div>
   </header>
 
@@ -486,5 +490,6 @@
       io.observe(el);
     });
   </script>
+  {% include "includes/instalar_app.html" %}
 </body>
 </html>

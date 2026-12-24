@@ -7,11 +7,23 @@ from django.views.generic import TemplateView
 from django.urls import include, path, re_path
 
 from .media import media_protegida
-from .views import PanelAdminView, PanelPacienteView, PanelPsicologoView, StyledLoginView
+from .views import AppInicioView, PanelAdminView, PanelPacienteView, PanelPsicologoView, StyledLoginView
 
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="inicio.html"), name="home"),
+    path("app/", AppInicioView.as_view(), name="app_inicio"),
+    path(
+        "manifest.webmanifest",
+        TemplateView.as_view(template_name="pwa/manifest.webmanifest", content_type="application/manifest+json"),
+        name="manifest",
+    ),
+    path(
+        "sw.js",
+        TemplateView.as_view(template_name="pwa/sw.js", content_type="application/javascript"),
+        name="service_worker",
+    ),
+    path("sin-conexion/", TemplateView.as_view(template_name="pwa/sin_conexion.html"), name="sin_conexion"),
     path("terminos/", TemplateView.as_view(template_name="legal/terminos.html"), name="terminos"),
     path("privacidad/", TemplateView.as_view(template_name="legal/privacidad.html"), name="privacidad"),
     path("login/", StyledLoginView.as_view(), name="login"),

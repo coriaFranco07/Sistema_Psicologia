@@ -2,9 +2,9 @@ from datetime import timedelta
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 from apps.agenda.models import Turno
 from apps.clinica.models import Evaluacion, SolicitudCopia
@@ -63,6 +63,16 @@ class StyledLoginView(LoginView):
         else:
             self.request.session.set_expiry(0)
         return response
+
+
+class AppInicioView(RedirectView):
+    """Pantalla de arranque de la app instalada: el panel si hay sesion, si no el login."""
+
+    def get_redirect_url(self, *args, **kwargs):
+        destinos = {"admin": "panel_admin", "psicologo": "panel_psicologo", "paciente": "panel_paciente"}
+        usuario = self.request.user
+        rol = get_panel_role_for_user(usuario) if usuario.is_authenticated else None
+        return reverse(destinos.get(rol, "login"))
 
 
 class PanelAdminView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
