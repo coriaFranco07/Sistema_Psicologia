@@ -10,7 +10,9 @@ Reglas principales
   nunca la toca.
 """
 
+import os
 import secrets
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 
@@ -90,6 +92,12 @@ class ConfiguracionAgenda(models.Model):
         verbose_name="Porcentaje de la seña",
     )
 
+    # Pago por transferencia (ver transferencias.py). Vacio: no lo ofrece.
+    transferencia_destino = models.CharField(max_length=22, blank=True, default="", verbose_name="Alias, CBU o CVU")
+    transferencia_titular = models.CharField(
+        max_length=100, blank=True, default="", verbose_name="A nombre de quién está la cuenta"
+    )
+
     # Cobro de ausencias (ver ausencias.py). Con 0 no se cobran.
     ausencia_porcentaje = models.PositiveSmallIntegerField(
         default=0,
@@ -141,6 +149,10 @@ class ConfiguracionAgenda(models.Model):
     def para(cls, psicologo):
         config, _ = cls.objects.get_or_create(psicologo=psicologo)
         return config
+
+    @property
+    def transferencia_es_cbu(self):
+        return self.transferencia_destino.isdigit()
 
     def renovar_calendario(self):
         self.calendario_token = secrets.token_urlsafe(32)
@@ -472,6 +484,41 @@ class Cobro(models.Model):
 
     def __str__(self):
         return f"{self.get_medio_display()} {self.monto} ({self.fecha:%d/%m/%Y})"
+
+
+def ruta_comprobante(aviso, filename):
+    """Nombre al azar: el original puede tener datos del paciente."""
+    return f"transferencias/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
+
+
+class AvisoTransferencia(models.Model):
+    """El paciente dice que transfirio. No es un pago hasta que el psicologo confirma."""
+
+    PENDIENTE = "PENDIENTE"
+    CONFIRMADA = "CONFIRMADA"
+    DESCARTADA = "DESCARTADA"
+    ESTADO_CHOICES = ((PENDIENTE, "Falta confirmar"), (CONFIRMADA, "Confirmada"), (DESCARTADA, "No confirmada"))
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="transferencias")
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="transferencias")
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    comprobante = models.FileField(upload_to=ruta_comprobante, blank=True, max_length=200)
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default=PENDIENTE)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    resuelto_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-creado_en",)
+        verbose_name = "aviso de transferencia"
+        verbose_name_plural = "avisos de transferencia"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("psicologo", "paciente"), condition=Q(estado="PENDIENTE"), name="uniq_transferencia_pendiente"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.monto} ({self.get_estado_display()})"
 
 
 class AceptacionAusencias(models.Model):

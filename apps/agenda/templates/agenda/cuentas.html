@@ -13,6 +13,25 @@
   </div>
   <div class="ag-actions"><a class="ag-btn light" href="{% url 'agenda:facturas' %}">Facturas</a></div></div>
 
+  {% if transferencias %}{% load l10n %}
+  <section class="ag-card">
+    <h2>Transferencias para confirmar</h2>
+    <p class="ag-lead">Fijate en tu cuenta si llegó. El comprobante solo no alcanza, porque se puede falsificar.</p>
+    <div class="ag-list">
+      {% for aviso in transferencias %}
+        <div class="ag-item">
+          <span class="ag-time">{{ aviso.creado_en|date:"d/m" }}</span>
+          <span class="ag-who"><strong>{{ aviso.paciente.nombres }}</strong><small>Avisó ${{ aviso.monto|floatformat:"-2g" }}{% if aviso.comprobante %} · <a href="{{ aviso.comprobante.url }}" target="_blank" rel="noopener">Ver comprobante</a>{% endif %}</small></span>
+          <span class="ag-actions">
+            <form class="ag-inline" method="post" action="{% url 'agenda:transferencia_confirmar' aviso.pk %}">{% csrf_token %}<input class="ag-mini" type="number" name="monto" min="0.01" step="0.01" style="width:104px" aria-label="Cuánto te llegó, en pesos" value="{{ aviso.monto|unlocalize }}" required> <button class="ag-btn small ok" type="submit">Me llegó</button></form>
+            <form class="ag-inline" method="post" action="{% url 'agenda:transferencia_descartar' aviso.pk %}" onsubmit="return confirm('¿Descartar este aviso? No se registra ningún pago y le avisamos al paciente.');">{% csrf_token %}<button class="ag-btn small light" type="submit">No llegó</button></form>
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="ag-card">
     <h2>Falta cobrar</h2>
     {% if deudores %}

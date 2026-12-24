@@ -16,7 +16,7 @@ from django.views import View
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Paciente
 
-from . import ausencias, cobranza, facturas, precios
+from . import ausencias, cobranza, facturas, precios, transferencias
 from .forms import MontoTurnoForm, PagoExternoForm
 from .models import Cobro, ConfiguracionAgenda, Turno
 from .views import _parse_mes, _rango_mes, _TurnoPsicologoAccionView
@@ -42,6 +42,7 @@ class CuentasView(PsicologoActivoRequiredMixin, View):
                 "cobros": cobros,
                 "total_cobrado": sum((c.monto for c in cobros), Decimal("0")),
                 "por_medio": sorted(por_medio.items(), key=lambda par: -par[1]),
+                "transferencias": transferencias.pendientes(psicologo),
                 "deudores": deudores,
                 "total_deuda": sum((d["deuda"] for d in deudores), Decimal("0")),
             },

@@ -1,0 +1,47 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Pagar por transferencia{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}.tr-total{font-size:1.9rem;font-weight:900;margin:0 0 6px;font-variant-numeric:tabular-nums}{% endblock %}
+{% block back_url %}{% url 'agenda:mis_turnos' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <section class="ag-card">
+    <h2>Pagarle a {{ psicologo.nombres }}</h2>
+    {% if deuda %}<p class="ag-lead">Debés</p><p class="tr-total">${{ deuda|floatformat:"-2g" }}</p>
+    {% elif proximo %}<p class="ag-lead">Estás al día. Tu próxima sesión, del {{ proximo.inicio|date:"d/m" }}:</p><p class="tr-total">${{ sugerido|floatformat:"-2g" }}</p>
+    {% else %}<p class="ag-lead">Estás al día: no tenés nada para pagar.</p>{% endif %}
+    <p class="ag-lead">Transferí desde tu banco o billetera a este {% if config.transferencia_es_cbu %}CBU o CVU{% else %}alias{% endif %}:</p>
+    <div class="ag-copy"><input id="destino" type="text" readonly value="{{ config.transferencia_destino }}" aria-label="Alias o CBU"><button class="ag-btn small light" type="button" id="copiar">Copiar</button></div>
+    <p class="ag-lead">Está a nombre de <strong>{{ config.transferencia_titular }}</strong>. Fijate que tu banco muestre ese nombre antes de confirmar.</p>
+  </section>
+
+  {% if pendiente %}
+  <section class="ag-card">
+    <h2>Transferencia avisada</h2>
+    <p class="ag-lead">Avisaste ${{ pendiente.monto|floatformat:"-2g" }} el {{ pendiente.creado_en|date:"d/m/Y" }}. Falta que tu psicólogo confirme que le llegó.</p>
+  </section>
+  {% elif sugerido %}
+  <form method="post" enctype="multipart/form-data" class="ag-card">{% csrf_token %}
+    <h2>Cuando la hayas hecho, avisale</h2>
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">Ya transferí</button>
+  </form>
+  {% endif %}
+
+  {% if anteriores %}
+  <section class="ag-card">
+    <h2>Avisos anteriores</h2>
+    <div class="ag-list">{% for aviso in anteriores %}<div class="ag-item"><span class="ag-time">{{ aviso.creado_en|date:"d/m/y" }}</span><span class="ag-who"><strong>${{ aviso.monto|floatformat:"-2g" }}</strong></span><span class="ag-badge {% if aviso.estado == 'CONFIRMADA' %}ok{% else %}muted{% endif %}">{{ aviso.get_estado_display }}</span></div>{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+<script>
+  document.getElementById("copiar").addEventListener("click", function () {
+    var campo = document.getElementById("destino"), boton = this;
+    campo.select();
+    navigator.clipboard ? navigator.clipboard.writeText(campo.value) : document.execCommand("copy");
+    boton.textContent = "Copiado";
+  });
+</script>
+{% endblock %}

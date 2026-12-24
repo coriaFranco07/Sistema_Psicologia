@@ -28,12 +28,13 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import google_meet
 from . import mercadopago as mp
 from . import services
-from . import ausencias, calendario, cobranza, facturas, pdfs, precios, whatsapp
+from . import ausencias, calendario, cobranza, facturas, pdfs, precios, transferencias, whatsapp
 from .forms import (
     AumentoForm,
     AusenciasForm,
     BloqueoForm,
     CobroForm,
+    CuentaTransferenciaForm,
     FranjaHorariaForm,
     LinkVideollamadaForm,
     PagoExternoForm,
@@ -45,6 +46,7 @@ from .forms import (
     WhatsAppForm,
 )
 from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
+from .notificaciones import enviar_cambio_transferencia
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +151,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
                 "sin_marcar": sin_marcar,
                 "sin_nota": clinica.sesiones_sin_nota(psicologo)[:20],
                 "pocas_sesiones": services.pocas_sesiones(psicologo),
+                "transferencias": transferencias.pendientes(psicologo).count(),
                 "a_devolver": cobranza.pagos_a_devolver(psicologo),
                 "tiene_franjas": FranjaHoraria.objects.filter(psicologo=psicologo, activa=True).exists(),
                 "medios_pago": Turno.MEDIO_CHOICES,
@@ -248,7 +251,7 @@ class BloqueoEliminarView(PsicologoActivoRequiredMixin, View):
 class CobrosView(PsicologoActivoRequiredMixin, View):
     template_name = "agenda/cobros.html"
 
-    def _render(self, request, valor_form=None, cobro_form=None, aumento_form=None):
+    def _render(self, request, valor_form=None, cobro_form=None, aumento_form=None, transferencia_form=None):
         psicologo = self.get_psicologo()
         precios.aplicar_aumentos(psicologo)
         config = ConfiguracionAgenda.para(psicologo)
@@ -261,6 +264,11 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
                 "mp_configurado": mp.esta_configurado(),
                 "valor_form": valor_form or ValorSesionForm(instance=psicologo),
                 "cobro_form": cobro_form or CobroForm(instance=config),
+                "transferencia_form": transferencia_form or CuentaTransferenciaForm(
+                    instance=config,
+                    usuario=request.user,
+                    initial={"transferencia_titular": config.transferencia_titular or psicologo.nombres},
+                ),
                 "aumento": precios.aumento_pendiente(psicologo),
                 "aumento_form": aumento_form or AumentoForm(),
                 "precios_propios": PsicologoPaciente.objects.select_related("id_paciente").filter(
@@ -277,6 +285,23 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
         accion = request.POST.get("accion")
         if accion == "aumento":
             return self._aumento(request, psicologo)
+        if accion == "transferencia":
+            form = CuentaTransferenciaForm(
+                request.POST, instance=ConfiguracionAgenda.para(psicologo), usuario=request.user
+            )
+            if not form.is_valid():
+                return self._render(request, transferencia_form=form)
+            cambio = {"transferencia_destino", "transferencia_titular"} & set(form.changed_data)
+            config = form.save()
+            if cambio:
+                enviar_cambio_transferencia(config)
+            messages.success(
+                request,
+                "Datos para transferencias guardados. Tus pacientes ya los ven en Mis turnos."
+                if config.transferencia_destino
+                else "Listo: ya no se ofrece pagar por transferencia.",
+            )
+            return redirect("agenda:cobros")
         if accion == "cancelar_aumento":
             cambiados = precios.cancelar_aumento(psicologo)
             aviso = f" {cambiados} turnos agendados volvieron al precio anterior." if cambiados else ""
@@ -869,6 +894,12 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
             vinculo.falta_aceptar = ausencias.falta_aceptar(vinculo.id_psicologo, paciente)
         facturas.agregar_facturas(proximos)
         pasados = facturas.agregar_facturas(pasados)
+        pagos = []
+        for config in transferencias.configuraciones_para(paciente) if paciente else ():
+            maximo = cobranza.maximo_a_pagar(config.psicologo, paciente)
+            if maximo:
+                pagos.append({"psicologo": config.psicologo, "deuda": cobranza.deuda_de(config.psicologo, paciente)})
+        context["pagos"] = pagos
         context.update({"proximos": proximos, "pasados": pasados, "vinculos": vinculos, "paciente": paciente})
         return context
 

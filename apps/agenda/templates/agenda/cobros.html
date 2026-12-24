@@ -59,6 +59,14 @@
     <a class="ag-btn light" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Editar</a>
   </div>
 
+  <form method="post" class="ag-card" id="transferencia">
+    {% csrf_token %}<input type="hidden" name="accion" value="transferencia">
+    <h2>Transferencia</h2>
+    <p class="ag-lead">Tus pacientes ven tu alias en Mis turnos, te transfieren y te avisan. Se descuenta de lo que deben cuando confirmás que te llegó. Cada vez que cambies estos datos te mandamos un mail.</p>
+    {% for field in transferencia_form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">Guardar</button>
+  </form>
+
   <div class="ag-card">
     <h2>Mercado Pago</h2>
     {% if config.mp_conectado %}

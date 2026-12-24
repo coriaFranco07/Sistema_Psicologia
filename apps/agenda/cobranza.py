@@ -132,6 +132,20 @@ def registrar_pago_externo(turno, *, medio, monto=None, fecha=None):
     return cobro
 
 
+def _proximos_sin_pagar(psicologo, paciente):
+    return con_cobrado(
+        Turno.objects.filter(
+            psicologo=psicologo, paciente=paciente, estado=Turno.ESTADO_CONFIRMADO, inicio__gt=timezone.now()
+        )
+    ).filter(total__gt=F("cobrado")).order_by("inicio")
+
+
+def maximo_a_pagar(psicologo, paciente):
+    """Lo que debe mas lo que podria adelantar de sus proximos turnos."""
+    proximos = sum((t.total - t.cobrado for t in _proximos_sin_pagar(psicologo, paciente)), CERO)
+    return deuda_de(psicologo, paciente) + proximos
+
+
 @transaction.atomic
 def registrar_pago_del_paciente(psicologo, paciente, *, medio, monto, fecha=None):
     """Reparte un pago entre las sesiones que debe, de la mas vieja a la mas nueva.
@@ -141,11 +155,7 @@ def registrar_pago_del_paciente(psicologo, paciente, *, medio, monto, fecha=None
     if not monto or monto <= 0:
         raise ValidationError("El monto tiene que ser mayor a cero.")
     Turno.objects.select_for_update().filter(psicologo=psicologo, paciente=paciente).exists()
-    proximos = con_cobrado(
-        Turno.objects.filter(
-            psicologo=psicologo, paciente=paciente, estado=Turno.ESTADO_CONFIRMADO, inicio__gt=timezone.now()
-        )
-    ).filter(total__gt=F("cobrado")).order_by("inicio")
+    proximos = _proximos_sin_pagar(psicologo, paciente)
     resto, cobros = Decimal(monto), []
     for turno in [*turnos_con_deuda(psicologo, paciente), *proximos]:
         if resto <= 0:

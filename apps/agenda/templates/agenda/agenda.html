@@ -21,6 +21,8 @@
     <div class="ag-alert info">Todavía no cargaste tus horarios de atención. Cargalos en el menú, en "Horarios", para que tus pacientes puedan reservar solos.</div>
   {% endif %}
 
+  {% if transferencias %}<div class="ag-alert info">Tenés {{ transferencias }} transferencia{{ transferencias|pluralize }} para confirmar. <a href="{% url 'agenda:cuentas' %}">Ver en Quién me debe</a></div>{% endif %}
+
   {% if pocas_sesiones %}
     <div class="ag-card">
       <h2>Sesiones autorizadas por terminarse</h2>

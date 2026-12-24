@@ -142,6 +142,55 @@ def enviar_serie_cancelada(turnos):
     )
 
 
+def enviar_cambio_transferencia(config):
+    """Aviso de seguridad: si no fue el psicologo, alguien quiere desviar sus cobros."""
+    destino = config.transferencia_destino
+    return send_branded_email(
+        to_email=config.psicologo.email,
+        subject="Cambió la cuenta donde cobrás por transferencia",
+        heading="Cambió tu cuenta para transferencias",
+        intro=f"Hola {config.psicologo.nombres}, se cambiaron los datos que ven tus pacientes para transferirte.",
+        body_lines=[
+            f"Ahora es {destino}, a nombre de {config.transferencia_titular}." if destino else "Ya no se muestra ninguna cuenta.",
+            "Si no fuiste vos, corregilo ahora en Cobros y cambiá tu contraseña.",
+        ],
+        footer_note="Te avisamos cada vez que cambian estos datos.",
+        cta_label="Ver Cobros",
+        cta_url=_absolute(reverse("agenda:cobros")),
+    )
+
+
+def enviar_transferencia_avisada(aviso):
+    lineas = ["Fijate en tu cuenta si llegó antes de confirmar. Hasta entonces no cuenta como pagado."]
+    if aviso.comprobante:
+        lineas.append("Adjuntó un comprobante.")
+    return send_branded_email(
+        to_email=aviso.psicologo.email,
+        subject=f"{aviso.paciente.nombres} avisó una transferencia",
+        heading="Te avisaron una transferencia",
+        intro=f"Hola {aviso.psicologo.nombres}, {aviso.paciente.nombres} dice que te transfirió {pesos(aviso.monto)}.",
+        body_lines=lineas,
+        footer_note="Lo confirmás o lo descartás en Quién me debe.",
+        cta_label="Ver y confirmar",
+        cta_url=_absolute(reverse("agenda:cuentas")),
+    )
+
+
+def enviar_transferencia_resuelta(aviso):
+    confirmada = aviso.estado == aviso.CONFIRMADA
+    titulo = "Tu transferencia está confirmada" if confirmada else "Tu transferencia no fue confirmada"
+    return send_branded_email(
+        to_email=aviso.paciente.email_contacto,
+        subject=titulo,
+        heading=titulo,
+        intro=f"Hola {aviso.paciente.nombres}, es por el pago de {pesos(aviso.monto)} a {aviso.psicologo.nombres}.",
+        body_lines=["Ya lo descontamos de lo que debés." if confirmada else "Si ya hiciste la transferencia, escribile por el chat para revisarlo."],
+        footer_note="Lo ves en Mis turnos.",
+        cta_label="Ver mis turnos",
+        cta_url=_absolute(reverse("agenda:mis_turnos")),
+    )
+
+
 def enviar_pocas_sesiones(vinculo, restantes):
     """Al psicologo, para que pida la renovacion a tiempo."""
     paciente, obra = vinculo.id_paciente.nombres, vinculo.obra_social or "su obra social"

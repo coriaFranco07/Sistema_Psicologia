@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views import View
 
-from apps.agenda.models import Cobro, Factura, Turno
+from apps.agenda.models import AvisoTransferencia, Cobro, Factura, Turno
 from apps.agenda.pdfs import factura_pdf
 from apps.chat.models import ChatConversation
 from apps.core import planillas
@@ -35,6 +35,7 @@ historias: la historia clínica de cada paciente en PDF.
 consentimientos: los que aceptaron tus pacientes.
 evaluaciones: los cuestionarios respondidos.
 facturas: las facturas C y notas de crédito.
+comprobantes: los que mandaron tus pacientes al transferirte.
 chats: las conversaciones y los archivos que se mandaron.
 
 Este archivo tiene información de salud. Guardalo en un lugar seguro y no lo mandes por mail
@@ -122,6 +123,18 @@ def _nombre(carpeta, paciente, detalle="", extension="pdf"):
     return f"{carpeta}/{base}.{extension}"
 
 
+def _comprobantes(z, psicologo):
+    avisos = AvisoTransferencia.objects.filter(psicologo=psicologo).exclude(comprobante="").select_related("paciente")
+    for aviso in avisos:
+        extension = os.path.splitext(aviso.comprobante.name)[1].lstrip(".")
+        nombre = _nombre("comprobantes", aviso.paciente, f"{_local(aviso.creado_en):%Y-%m-%d}-{aviso.pk}", extension)
+        try:
+            with aviso.comprobante.open("rb") as origen, z.open(nombre, "w") as destino:
+                shutil.copyfileobj(origen, destino)
+        except FileNotFoundError:
+            continue
+
+
 def _chats(z, psicologo):
     conversaciones = ChatConversation.objects.filter(id_psicologo=psicologo).select_related("id_paciente", "id_psicologo")
     for conversacion in conversaciones:
@@ -182,6 +195,7 @@ def armar_zip(psicologo, usuario):
             facturas = Factura.objects.filter(psicologo=psicologo, estado=Factura.APROBADA, prueba=False)
             for factura in facturas.select_related("asociada", "turno"):
                 z.writestr(f"facturas/{slugify(factura.get_tipo_display())}-{factura.numero_completo}.pdf", factura_pdf(factura).bytes())
+            _comprobantes(z, psicologo)
             _chats(z, psicologo)
     except Exception:
         salida.close()

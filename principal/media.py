@@ -7,6 +7,7 @@ Nunca se sirven como archivos publicos:
 - Fotos de perfil: cualquier usuario logueado.
 - Archivos del chat: solo las dos personas de la conversacion, ni siquiera el
   staff, porque pueden ser estudios o informes de salud.
+- Comprobantes de transferencia: solo el psicologo y el paciente de ese pago.
 - Cualquier otro archivo: solo staff.
 
 En produccion Django solo decide el permiso y le pide a nginx que entregue el
@@ -21,6 +22,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils._os import safe_join
 
+from apps.agenda.models import AvisoTransferencia
 from apps.chat.models import ChatMessage
 from apps.usuario.models import Psicologo, PsicologoPendiente
 
@@ -29,6 +31,9 @@ def _puede_ver(user, path):
     if path.startswith("chat/"):
         message = ChatMessage.objects.select_related("id_conversation").filter(adjunto=path).first()
         return bool(message) and str(user.username) in message.id_conversation.participant_usernames
+    if path.startswith("transferencias/"):
+        aviso = AvisoTransferencia.objects.select_related("psicologo", "paciente").filter(comprobante=path).first()
+        return bool(aviso) and str(user.username) in (str(aviso.psicologo.dni), str(aviso.paciente.dni))
     if user.is_staff or user.is_superuser:
         return True
     if path.startswith("personas/fotos/"):

@@ -5,6 +5,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from apps.chat.services import validar_adjunto
 from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 
 from .facturas import cuit_valido
@@ -18,6 +19,7 @@ from .models import (
     FranjaHoraria,
     Turno,
 )
+from .transferencias import limpiar_destino
 
 
 class ValorSesionForm(forms.ModelForm):
@@ -149,6 +151,55 @@ class AusenciasForm(forms.ModelForm):
     class Meta:
         model = ConfiguracionAgenda
         fields = ["ausencia_horas", "ausencia_porcentaje"]
+
+
+class CuentaTransferenciaForm(forms.ModelForm):
+    """Donde cobra por transferencia. Pide la contraseña para que nadie desvie los pagos."""
+
+    clave = forms.CharField(
+        label="Tu contraseña", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+    )
+
+    class Meta:
+        model = ConfiguracionAgenda
+        fields = ["transferencia_destino", "transferencia_titular"]
+
+    # Mas largo que el campo: un CBU copiado puede venir con espacios.
+    transferencia_destino = forms.CharField(
+        label="Alias, CBU o CVU", required=False, max_length=40, help_text="Dejalo vacío para no ofrecer transferencia."
+    )
+
+    def __init__(self, *args, usuario, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.usuario = usuario
+
+    def clean_transferencia_destino(self):
+        return limpiar_destino(self.cleaned_data["transferencia_destino"])
+
+    def clean_clave(self):
+        if not self.usuario.check_password(self.cleaned_data["clave"]):
+            raise forms.ValidationError("Esa no es tu contraseña.")
+        return ""
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("transferencia_destino") and not cleaned.get("transferencia_titular"):
+            self.add_error("transferencia_titular", "Escribí el nombre que ve tu paciente en el banco.")
+        return cleaned
+
+
+class TransferenciaForm(forms.Form):
+    monto = forms.DecimalField(label="Cuánto transferiste ($)", min_value=Decimal("0.01"), max_digits=10, decimal_places=2)
+    comprobante = forms.FileField(
+        label="Comprobante", required=False, help_text="PDF, JPG o PNG de hasta 10 MB. Solo lo ve tu psicólogo.",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"}),
+    )
+
+    def clean_comprobante(self):
+        archivo = self.cleaned_data["comprobante"]
+        if archivo:
+            validar_adjunto(archivo)
+        return archivo
 
 
 class WhatsAppForm(forms.ModelForm):

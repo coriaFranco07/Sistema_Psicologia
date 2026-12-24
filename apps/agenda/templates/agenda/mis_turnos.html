@@ -24,6 +24,16 @@
     <div class="ag-alert info">{{ vinculo.id_psicologo.nombres }} tiene una regla para las ausencias. <a href="{% url 'agenda:aceptar_ausencias' vinculo.id_psicologo.pk %}">Leela y aceptala</a> para poder reservar.</div>
   {% endif %}{% endfor %}
 
+  {% if pagos %}
+  <div class="ag-card">
+    <h2>Pagos</h2>
+    <div class="ag-list">{% for pago in pagos %}
+      <div class="ag-item"><span class="ag-who"><strong>{{ pago.psicologo.nombres }}</strong><small>{% if pago.deuda %}Debés ${{ pago.deuda|floatformat:"-2g" }}{% else %}Estás al día. Podés adelantar tu próxima sesión.{% endif %}</small></span>
+        <a class="ag-btn small{% if not pago.deuda %} light{% endif %}" href="{% url 'agenda:transferir' pago.psicologo.pk %}">Pagar por transferencia</a></div>
+    {% endfor %}</div>
+  </div>
+  {% endif %}
+
   <div class="ag-card">
     <h2>Próximos</h2>
     <div class="ag-list">
