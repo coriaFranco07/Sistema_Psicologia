@@ -1,39 +1,111 @@
 {% extends "usuario/base.html" %}
 
-{% block title %}Panel del Paciente{% endblock %}
-{% block main_class %}ph-main{% endblock %}
+{% block title %}Inicio{% endblock %}
+{% block main_class %}panel-psicologo-main{% endblock %}
 {% block back_button %}{% endblock %}
 
 {% block extra_styles %}
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-*,*::before,*::after{box-sizing:border-box}
-
-.ph-main{--bg:#fcfaf7;--panel:#fff;--panel-soft:#fbf8ff;--ink:#26184a;--ink-soft:#61597c;--ink-muted:#8a84a0;--line:rgba(74,52,124,.12);--brand:#6d3df0;--brand-deep:#4f24c7;--brand-soft:#efe8ff;--brand-soft-2:#f6f1ff;--glow:rgba(157,122,255,.2);--shadow:0 22px 54px rgba(51,30,93,.08);--shadow-soft:0 16px 36px rgba(51,30,93,.06);--radius-xl:32px;--radius-lg:24px;--radius-md:18px;--radius-sm:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);width:100%;max-width:none;margin:0;padding:28px 28px 72px;background:radial-gradient(circle at top left,rgba(182,148,255,.16),transparent 22%),radial-gradient(circle at top right,rgba(208,191,255,.2),transparent 20%),linear-gradient(180deg,#fffdfb 0%,var(--bg) 100%)}.ph-home{display:grid;gap:18px}.ph-top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.88fr);gap:18px}.ph-bottom{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.88fr);align-items:start;gap:18px}.ph-hero{position:relative;overflow:hidden;border-radius:var(--radius-xl);background:linear-gradient(135deg,var(--ink),var(--brand-deep));color:#fff;padding:42px 42px 38px;display:flex;flex-direction:column;justify-content:space-between;min-height:300px;border:1px solid rgba(109,61,240,.12);box-shadow:var(--shadow)}.ph-hero-arc{position:absolute;inset:0;pointer-events:none;overflow:hidden}.ph-hero-arc svg{position:absolute;bottom:-80px;right:-80px;width:380px;height:380px;opacity:.07}.ph-hero:before{content:"";position:absolute;top:-70px;right:-50px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(182,148,255,.38),transparent 70%)}.ph-hero:after{content:"";position:absolute;bottom:-40px;left:32%;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(239,232,255,.18),transparent 70%)}.ph-hero-top{position:relative;z-index:1}.ph-eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:22px}.ph-eyebrow-dot{width:7px;height:7px;border-radius:50%;background:#d0bfff;box-shadow:0 0 0 4px rgba(208,191,255,.22)}.ph-eyebrow-text{font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.58)}.ph-hero h1{overflow-wrap:anywhere;font-family:"Instrument Serif",Georgia,serif;font-size:clamp(2.2rem,3.9vw,3.45rem);font-weight:400;line-height:1.03;letter-spacing:-.03em;margin:0;color:#fff}.ph-hero-name{font-style:italic;color:#d0bfff}.ph-hero-sub{margin:14px 0 0;font-size:.94rem;font-weight:500;color:rgba(255,255,255,.68);line-height:1.7;max-width:420px}.ph-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);border-radius:18px;overflow:hidden;margin-top:34px}.ph-stat{padding:17px 18px;background:rgba(255,255,255,.06);backdrop-filter:blur(6px)}.ph-stat strong{display:block;font-family:"Instrument Serif",Georgia,serif;font-size:2rem;font-weight:400;color:#fff;line-height:1}.ph-stat span{display:block;margin-top:6px;font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.52);line-height:1.4}.ph-cta{position:relative;overflow:hidden;border-radius:var(--radius-xl);background:linear-gradient(135deg,var(--brand),var(--brand-deep));color:#fff;padding:38px 38px 34px;display:flex;flex-direction:column;justify-content:space-between;min-height:300px;border:1px solid rgba(109,61,240,.16);box-shadow:var(--shadow)}.ph-cta:before{content:"";position:absolute;top:-55px;right:-55px;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.11)}.ph-cta:after{content:"";position:absolute;bottom:-35px;left:-24px;width:150px;height:150px;border-radius:50%;background:rgba(38,24,74,.14)}.ph-cta-body{position:relative;z-index:1}.ph-cta h2{font-family:"Instrument Serif",Georgia,serif;font-size:1.95rem;font-weight:400;line-height:1.05;margin:0 0 12px}.ph-cta h2 em{font-style:italic;color:#efe8ff}.ph-cta p{font-size:.92rem;font-weight:500;line-height:1.72;color:rgba(255,255,255,.72);margin:0;max-width:320px}.ph-cta-link{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 23px;border-radius:999px;background:#fff;color:var(--brand-deep);text-decoration:none;font-size:.86rem;font-weight:800;letter-spacing:.01em;transition:box-shadow .2s,transform .12s,background .2s;box-shadow:0 16px 34px rgba(51,30,93,.16);width:fit-content}.ph-cta-link:hover{background:var(--brand-soft-2);box-shadow:0 18px 38px rgba(51,30,93,.22);transform:translateY(-1px)}.ph-cta-link svg{width:14px;height:14px;transition:transform .2s}.ph-cta-link:hover svg{transform:translateX(3px)}.ph-module,.ph-status{border-radius:var(--radius-xl);background:rgba(255,255,255,.96);border:1px solid var(--line);box-shadow:var(--shadow-soft)}.ph-module{padding:28px 28px 24px}.ph-module-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.ph-module h2,.ph-status h2{font-family:"Instrument Serif",Georgia,serif;font-size:1.55rem;font-weight:400;font-style:italic;color:var(--ink);margin:0}.ph-view-all{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);text-decoration:none}.ph-view-all:hover{color:var(--brand-deep)}.ph-actions{display:grid;gap:11px}.ph-action{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:14px;padding:15px 17px;border-radius:18px;background:var(--panel-soft);border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:background .18s,border-color .18s,box-shadow .18s,transform .12s}.ph-action:hover{background:#fff;border-color:rgba(109,61,240,.2);box-shadow:0 10px 26px rgba(109,61,240,.1);transform:translateX(2px)}.ph-action-icon{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.ph-action-icon svg{width:20px;height:20px}.ph-action>i{color:var(--ink-muted);font-size:.8rem;padding-right:8px}.ph-action-icon{font-size:1.15rem;background:var(--brand-soft);color:var(--brand-deep)}.ph-action-body strong{display:block;font-size:.96rem;font-weight:800;color:var(--ink);margin-bottom:3px}.ph-action-body span{display:block;font-size:.78rem;font-weight:500;color:var(--ink-soft);line-height:1.45}.ph-tag{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.04em;white-space:nowrap;border:1px solid rgba(109,61,240,.18);background:var(--brand-soft);color:var(--brand-deep)}.ph-side{display:grid;gap:16px}.ph-status{padding:24px 24px 18px}.ph-status-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.ph-status-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);font-size:.65rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(109,61,240,.18)}.ph-status-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}.ph-turno{display:grid;gap:3px;padding:12px 0;border-top:1px solid var(--line);font-size:.86rem;color:var(--ink-soft)}.ph-turno strong{color:var(--ink);font-size:.92rem}.ph-empty{margin:0;padding:14px 0 6px;border-top:1px solid var(--line);color:var(--ink-soft);font-size:.88rem;line-height:1.55}.ph-quote{border-radius:var(--radius-xl);background:linear-gradient(135deg,var(--ink),var(--brand-deep));color:#fff;padding:28px 28px 26px;position:relative;overflow:hidden;box-shadow:var(--shadow)}.ph-quote:before{content:'\201C';position:absolute;top:-10px;left:16px;font-family:"Instrument Serif",Georgia,serif;font-size:7rem;font-style:italic;color:rgba(255,255,255,.07);line-height:1}.ph-quote p{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:1.2rem;line-height:1.5;color:rgba(255,255,255,.9);margin:0 0 14px;position:relative;z-index:1}.ph-quote-author{display:block;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.42);position:relative;z-index:1}@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}.ph-hero{animation:fadeUp .55s ease both}.ph-cta{animation:fadeUp .55s .08s ease both}.ph-module{animation:fadeUp .55s .22s ease both}.ph-side{animation:fadeUp .55s .28s ease both}@media(prefers-reduced-motion:reduce){.ph-hero,.ph-cta,.ph-module,.ph-side{animation:none}}@media(max-width:940px){.ph-top,.ph-bottom{grid-template-columns:minmax(0,1fr)}.ph-hero,.ph-cta{min-height:auto}}@media(max-width:540px){.ph-main{padding:18px 14px 48px}.ph-hero,.ph-cta{padding:28px 22px;border-radius:24px}.ph-stat{padding:14px 12px}.ph-cta-link{margin-top:22px}.ph-action{grid-template-columns:42px 1fr}.ph-tag,.ph-action>i{display:none}.ph-module,.ph-status,.ph-quote{border-radius:22px}}
+{% include "includes/panel_styles.html" %}
+.pp-row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pp-row-actions .mini-link{min-height:36px;padding:0 14px}
+.pp-row-actions .mini-link.solid{background:var(--brand);color:#fff}
+.pp-ayuda{margin:0;padding:16px 20px;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);line-height:1.6}
+.pp-ayuda a{color:var(--brand-deep);font-weight:800}
+@media(max-width:680px){.patient-row .pp-row-actions{grid-column:1/-1}}
 {% endblock %}
 
 {% block content %}
-<div class="ph-home">
-  <section class="ph-top">
-    <article class="ph-hero">
-      <div class="ph-hero-arc"><svg viewBox="0 0 380 380" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="380" cy="380" r="300" stroke="white" stroke-width="1"/><circle cx="380" cy="380" r="220" stroke="white" stroke-width="1"/><circle cx="380" cy="380" r="140" stroke="white" stroke-width="1"/></svg></div>
-      <div class="ph-hero-top"><div class="ph-eyebrow"><span class="ph-eyebrow-dot"></span><span class="ph-eyebrow-text">Panel paciente</span></div><h1>Hola, <span class="ph-hero-name">{{ panel_profile_first_name|default:request.user.username }}</span>.<br>¿Cómo estás hoy?</h1><p class="ph-hero-sub">Tu espacio de cuidado personal está listo y disponible.</p></div>
-      <div class="ph-stats"><div class="ph-stat"><strong>{{ total_proximos_turnos }}</strong><span>Próximos turnos</span></div><div class="ph-stat"><strong>{{ total_psicologos_vinculados }}</strong><span>Psicólogos vinculados</span></div><div class="ph-stat"><strong>{{ total_profesionales }}</strong><span>Profesionales disponibles</span></div></div>
-    </article>
-    <article class="ph-cta"><div class="ph-cta-body"><h2>Tu jornada está en el <em>presente.</em></h2><p>Tenés profesionales disponibles para acompañar tu proceso desde un espacio cómodo y seguro.</p></div><a class="ph-cta-link" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Explorar psicólogos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></article>
+<div class="psy-panel">
+  <section class="psy-hero">
+    <div class="psy-hero-main">
+      <span class="psy-kicker">Panel paciente</span>
+      <h1>Hola, {{ panel_profile_first_name|default:request.user.username }}.</h1>
+      {% with turno=proximo_turno %}
+        {% if turno %}
+          <p>Tu próxima sesión es el {{ turno.inicio|date:"l d/m" }} a las {{ turno.inicio|date:"H:i" }} con {{ turno.psicologo.nombres }} ({{ turno.get_modalidad_display|lower }}).{% if turno.lugar %} {{ turno.lugar }}.{% endif %}</p>
+        {% elif vinculos %}
+          <p>Todavía no tenés sesiones agendadas. Elegí un horario cuando quieras.</p>
+        {% else %}
+          <p>Para empezar, elegí un psicólogo y mandale tu solicitud.</p>
+        {% endif %}
+        <div class="psy-actions">
+          {% if turno.estado == "CONFIRMADO" and turno.link_sala %}
+            <a class="psy-btn primary" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Entrar a la videollamada</a>
+          {% elif turno %}
+            <a class="psy-btn primary" href="{% url 'agenda:mis_turnos' %}">{% if turno.estado == "PENDIENTE_PAGO" %}Pagar mi turno{% else %}Ver mi turno{% endif %}</a>
+          {% elif vinculos %}
+            <a class="psy-btn primary" href="{% url 'agenda:reservar' vinculos.0.id_psicologo.pk %}">Reservar turno</a>
+          {% else %}
+            <a class="psy-btn primary" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Encontrar psicólogo</a>
+          {% endif %}
+          <a class="psy-btn secondary" href="{% url 'chat:conversation_list' %}">Mensajes</a>
+        </div>
+      {% endwith %}
+    </div>
+
+    <div class="psy-summary" aria-label="Resumen">
+      <a href="{% url 'agenda:mis_turnos' %}"><strong>{{ total_proximos_turnos }}</strong><span>Próximos turnos</span></a>
+      <a href="{% url 'chat:conversation_list' %}"><strong>{{ total_chat_no_leidos }}</strong><span>Mensajes sin leer</span></a>
+      <a href="{% url 'clinica:mi_salud' %}"><strong>{{ total_pendientes_clinica }}</strong><span>Pendientes en Mi salud</span></a>
+      <a href="{% url 'usuario:paciente_mis_psicologos' %}"><strong>{{ total_psicologos_vinculados }}</strong><span>Mis psicólogos</span></a>
+    </div>
   </section>
-  <section class="ph-bottom">
-    <article class="ph-module"><div class="ph-module-head"><h2>Tu espacio</h2></div><div class="ph-actions">
-      <a class="ph-action" href="{% url 'agenda:mis_turnos' %}"><div class="ph-action-icon"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></div><div class="ph-action-body"><strong>Mis turnos</strong><span>Ver, pagar o cancelar tus sesiones.</span></div><span class="ph-tag">{{ total_proximos_turnos }} próximo{{ total_proximos_turnos|pluralize }}</span></a>
-      <a class="ph-action" href="{% url 'chat:conversation_list' %}"><div class="ph-action-icon"><i class="fa-regular fa-comment" aria-hidden="true"></i></div><div class="ph-action-body"><strong>Mensajes</strong><span>Hablar con tu psicólogo.</span></div>{% if total_chat_no_leidos %}<span class="ph-tag">{{ total_chat_no_leidos }} sin leer</span>{% else %}<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>{% endif %}</a>
-      <a class="ph-action" href="{% url 'clinica:mi_salud' %}"><div class="ph-action-icon"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></div><div class="ph-action-body"><strong>Mi salud</strong><span>Consentimientos, cuestionarios y tu historia clínica.</span></div>{% if total_pendientes_clinica %}<span class="ph-tag">{{ total_pendientes_clinica }} pendiente{{ total_pendientes_clinica|pluralize }}</span>{% else %}<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>{% endif %}</a>
-      <a class="ph-action" href="{% url 'usuario:paciente_mi_perfil' %}"><div class="ph-action-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="ph-action-body"><strong>Mi perfil</strong><span>Tus datos personales y de contacto.</span></div><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
-      <a class="ph-action" href="{% url 'usuario:paciente_mis_psicologos' %}"><div class="ph-action-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ph-action-body"><strong>Mis psicólogos</strong><span>Profesionales vinculados a tu cuenta.</span></div><span class="ph-tag gold">{{ total_psicologos_vinculados }} activo{{ total_psicologos_vinculados|pluralize }}</span></a>
-      <a class="ph-action" href="{% url 'usuario:paciente_encontrar_psicologo' %}"><div class="ph-action-icon neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><div class="ph-action-body"><strong>Encontrar mi psicólogo</strong><span>Explorá perfiles de profesionales activos.</span></div><span class="ph-tag neutral">{{ total_profesionales }} disponible{{ total_profesionales|pluralize }}</span></a>
-    </div></article>
-    <aside class="ph-side"><article class="ph-status"><div class="ph-status-head"><h2>Próximas sesiones</h2>{% if total_proximos_turnos %}<a class="ph-view-all" href="{% url 'agenda:mis_turnos' %}">Ver todas</a>{% endif %}</div>
-      {% for turno in proximos_turnos %}<div class="ph-turno"><strong>{{ turno.inicio|date:"l d/m" }}, {{ turno.inicio|date:"H:i" }}</strong><span>{{ turno.psicologo.nombres }}. {{ turno.get_modalidad_display }}</span></div>
-      {% empty %}<p class="ph-empty">Todavía no tenés sesiones agendadas.</p>{% endfor %}
-    </article><article class="ph-quote"><p>"Todo queda en un solo lugar, para que puedas enfocarte en sentirte mejor."</p><span class="ph-quote-author">Sistema de apoyo</span></article></aside>
+
+  {% if turnos_sin_pagar or total_pendientes_clinica or falta_contacto %}
+  <section class="psy-avisos" aria-label="Avisos">
+    {% for turno in turnos_sin_pagar %}<p class="urgente"><span>Tu turno del {{ turno.inicio|date:"d/m H:i" }} se confirma cuando lo pagás.</span><a href="{% url 'agenda:mis_turnos' %}">Pagar</a></p>{% endfor %}
+    {% if total_pendientes_clinica %}<p><span>Tenés consentimientos o cuestionarios por completar.</span><a href="{% url 'clinica:mi_salud' %}">Completar</a></p>{% endif %}
+    {% if falta_contacto %}<p><span>Cargá un contacto de emergencia, por si hiciera falta avisar a alguien.</span><a href="{% url 'usuario:paciente_contacto_update' panel_profile.pk %}">Cargar contacto</a></p>{% endif %}
   </section>
+  {% endif %}
+
+  <section class="psy-layout">
+    <div class="psy-section">
+      <div class="psy-head"><div><h2>Próximos turnos</h2><p class="muted">Tus sesiones agendadas.</p></div></div>
+      <div class="patient-list">
+        {% for turno in proximos_turnos %}
+          <article class="patient-row">
+            <div class="patient-avatar"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></div>
+            <div class="patient-info">
+              <strong>{{ turno.inicio|date:"D d/m" }}, {{ turno.inicio|date:"H:i" }}</strong>
+              <span>{{ turno.psicologo.nombres }}</span>
+            </div>
+            <span class="patient-tag">{% if turno.estado == "PENDIENTE_PAGO" %}Falta pagar{% else %}{{ turno.get_modalidad_display }}{% endif %}</span>
+          </article>
+        {% empty %}
+          <article class="patient-row">
+            <div class="patient-avatar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></div>
+            <div class="patient-info"><strong>Sin turnos próximos</strong><span>Cuando reserves uno, lo vas a ver acá.</span></div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="panel-foot"><a class="mini-link" href="{% url 'agenda:mis_turnos' %}">Ver mis turnos</a></div>
+    </div>
+
+    <div class="psy-section">
+      <div class="psy-head"><div><h2>Mis psicólogos</h2><p class="muted">Reservá o escribiles desde acá.</p></div></div>
+      <div class="patient-list">
+        {% for vinculo in vinculos %}
+          <article class="patient-row">
+            <div class="patient-avatar">{{ vinculo.id_psicologo.nombres|slice:":1" }}</div>
+            <div class="patient-info"><strong>{{ vinculo.id_psicologo.nombres }}</strong><a class="muted" href="{% url 'usuario:psicologo_detail' vinculo.id_psicologo.pk %}">Ver perfil</a></div>
+            <div class="pp-row-actions">
+              <a class="mini-link solid" href="{% url 'agenda:reservar' vinculo.id_psicologo.pk %}">Reservar</a>
+              <a class="mini-link" href="{% url 'chat:conversation_list' %}">Mensaje</a>
+            </div>
+          </article>
+        {% empty %}
+          <article class="patient-row">
+            <div class="patient-avatar"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i></div>
+            <div class="patient-info"><strong>Todavía no tenés psicólogo</strong><span>Mirá los perfiles y mandá tu solicitud.</span></div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="panel-foot"><a class="mini-link" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Encontrar psicólogo</a></div>
+    </div>
+  </section>
+
+  <p class="pp-ayuda">Si estás en peligro ahora, llamá al <a href="tel:911">911</a> o al <a href="tel:107">107</a>. La línea nacional de salud mental <a href="tel:08009990091">0800-999-0091</a> es gratuita y atiende las 24 horas.</p>
 </div>
 {% endblock %}

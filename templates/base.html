@@ -1195,7 +1195,7 @@
                         {% if panel_role == "psicologo" %}
                             Gestiona tus pacientes, mensajes y perfil profesional de forma simple.
                         {% else %}
-                            Gestiona tus psicologos, mensajes y solicitudes de forma simple.
+                            Gestioná tus psicólogos, mensajes y turnos.
                         {% endif %}
                     </span>
                     {% if panel_role == "psicologo" %}
@@ -1292,7 +1292,7 @@
                         <i class="fa-regular fa-comments" aria-hidden="true"></i>
                         <span class="admin-mobile-tools-copy">
                             <strong>Mensajes</strong>
-                            <span>Abre tu chat con psicologos disponibles.</span>
+                            <span>Abre el chat con tus psicólogos.</span>
                         </span>
                         <span class="admin-mobile-tools-count">{{ total_chat_no_leidos }}</span>
                     </a>
@@ -1416,7 +1416,7 @@
                     {% csrf_token %}
                     <button class="admin-nav-link admin-nav-submit" type="submit">
                         <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesión</span></span>
                     </button>
                 </form>
             {% elif panel_role == "psicologo" %}
@@ -1482,7 +1482,7 @@
                     {% csrf_token %}
                     <button class="admin-nav-link admin-nav-submit" type="submit">
                         <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesión</span></span>
                     </button>
                 </form>
             {% elif panel_role == "paciente" %}
@@ -1492,11 +1492,11 @@
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_encontrar_psicologo' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Encontrar psicologo</span></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Encontrar psicólogo</span></span>
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:paciente_mis_psicologos' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Mis psicologos</span></span>
+                    <span class="admin-nav-copy"><span class="admin-nav-label">Mis psicólogos</span></span>
                     {% if total_notificaciones_paciente %}<span class="admin-nav-badge">{{ total_notificaciones_paciente }}</span>{% endif %}
                 </a>
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'agenda:mis_turnos' %}">
@@ -1521,7 +1521,7 @@
                     {% csrf_token %}
                     <button class="admin-nav-link admin-nav-submit" type="submit">
                         <span class="admin-nav-icon" aria-hidden="true"><i class="fa-solid fa-arrow-right-from-bracket"></i></span>
-                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesion</span></span>
+                        <span class="admin-nav-copy"><span class="admin-nav-label">Cerrar sesión</span></span>
                     </button>
                 </form>
             {% else %}
@@ -1531,6 +1531,7 @@
                 </a>
             {% endif %}
         </nav>
+        {% if panel_role != "paciente" %}
         <div class="admin-sidebar-card">
             <span class="admin-sidebar-card-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
             {% if panel_role == "admin" %}
@@ -1541,16 +1542,13 @@
                 <strong>Perfil profesional</strong>
                 <small>Mantené tus datos visibles para nuevos pacientes.</small>
                 <a href="{% url 'usuario:psicologo_mi_perfil' %}">Actualizar</a>
-            {% elif panel_role == "paciente" %}
-                <strong>Encontrá apoyo</strong>
-                <small>Explorá profesionales disponibles para acompañarte.</small>
-                <a href="{% url 'usuario:paciente_encontrar_psicologo' %}">Explorar</a>
             {% else %}
                 <strong>MenteClara</strong>
                 <small>Volvé al sitio principal cuando lo necesites.</small>
                 <a href="{% url 'home' %}">Abrir sitio</a>
             {% endif %}
         </div>
+        {% endif %}
     </div>
 </aside>
 

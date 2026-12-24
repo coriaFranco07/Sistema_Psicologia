@@ -376,13 +376,13 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
 <section class="patient-detail-page">
     <header class="patient-detail-hero" data-page-back-target>
         <div class="patient-hero-copy">
-            <span class="patient-kicker">Ficha del paciente</span>
-            <h1>Paciente {{ paciente.nombres }}</h1>
-            <p class="patient-hero-subtitle">Vista completa de la ficha personal y clinica cargada en el sistema.</p>
+            <span class="patient-kicker">{% if es_mi_psicologo %}Ficha del paciente{% else %}Mi perfil{% endif %}</span>
+            <h1>{{ paciente.nombres }}</h1>
+            <p class="patient-hero-subtitle">{% if es_mi_psicologo %}Datos personales y de contacto del paciente.{% else %}Tus datos personales y de contacto.{% endif %}</p>
             <div class="patient-hero-chips">
                 <span class="patient-chip"><i class="fa-regular fa-id-card" aria-hidden="true"></i>DNI {{ paciente.dni }}</span>
                 <span class="patient-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ paciente.edad }} años</span>
-                <span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>
+                {% if not es_mi_psicologo %}{% else %}<span class="patient-chip status-chip"><i class="fa-solid fa-circle" aria-hidden="true"></i>{{ paciente.id_estado }}</span>{% endif %}
             </div>
         </div>
         {% if es_mi_psicologo %}
@@ -410,7 +410,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
         <aside class="patient-summary-card">
             <div class="patient-photo-wrap">
                 <img class="patient-photo" src="{{ paciente.foto_url }}" alt="Foto de perfil de {{ paciente.nombres }}">
-                <span class="patient-status {% if paciente.id_estado.dsc_estado|upper == 'INACTIVO' %}inactive{% endif %}">{{ paciente.id_estado }}</span>
+                <span hidden class="patient-status {% if paciente.id_estado.dsc_estado|upper == 'INACTIVO' %}inactive{% endif %}">{{ paciente.id_estado }}</span>
             </div>
 
             <div class="patient-profile-head">
@@ -418,35 +418,6 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 <p class="patient-profile-role">{{ paciente.id_ciclo_vida|default:"Paciente"|upper }}</p>
             </div>
 
-            <div class="patient-side-list">
-                <div class="patient-side-item">
-                    <span class="patient-side-icon"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
-                    <span class="patient-side-copy">
-                        <span class="patient-side-label">Correo</span>
-                        <span class="patient-side-value">{{ paciente.email }}</span>
-                    </span>
-                </div>
-                <div class="patient-side-item">
-                    <span class="patient-side-icon"><i class="fa-regular fa-id-card" aria-hidden="true"></i></span>
-                    <span class="patient-side-copy">
-                        <span class="patient-side-label">DNI</span>
-                        <span class="patient-side-value">{{ paciente.dni }}</span>
-                    </span>
-                </div>
-                {% if paciente.cuil %}
-                    <div class="patient-side-item">
-                        <span class="patient-side-icon"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i></span>
-                        <span class="patient-side-copy">
-                            <span class="patient-side-label">CUIL</span>
-                            <span class="patient-side-value">{{ paciente.cuil }}</span>
-                        </span>
-                    </div>
-                {% endif %}
-            </div>
-
-            <div class="patient-profile-note">
-                Perfil creado el {{ paciente.fch_creacion|date:"d/m/Y H:i" }} y actualizado el {{ paciente.fch_actualizacion|date:"d/m/Y H:i" }}.
-            </div>
         </aside>
 
         <section class="patient-info-shell">
@@ -456,7 +427,7 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                         <span class="patient-card-icon"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
                         <h2 class="patient-card-title">Sobre mi</h2>
                     </div>
-                    <p class="about-text">{% if paciente.sobre_mi %}{{ paciente.sobre_mi }}{% else %}Sin descripcion cargada. Podes completar este espacio para registrar una breve descripcion personal del paciente.{% endif %}</p>
+                    <p class="about-text">{% if paciente.sobre_mi %}{{ paciente.sobre_mi }}{% else %}Sin descripcion cargada. {% endif %}</p>
                 </article>
 
                 <article class="patient-card">
@@ -466,7 +437,8 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                     </div>
                     <div class="patient-field-grid">
                         <div class="patient-field"><span class="patient-label">Nombre completo</span><span class="patient-value">{{ paciente.nombres }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Edad</span><span class="patient-value">{{ paciente.edad }} años</span></div>
+                        <div class="patient-field"><span class="patient-label">DNI</span><span class="patient-value">{{ paciente.dni }}</span></div>
+                        <div class="patient-field"><span class="patient-label">CUIL</span><span class="patient-value">{{ paciente.cuil|default:"Sin cargar" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Fecha de nacimiento</span><span class="patient-value">{{ paciente.fch_nacimiento|date:"d/m/Y" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Estado civil</span><span class="patient-value">{% if datos_personales and datos_personales.id_std_civil %}{{ datos_personales.id_std_civil }}{% else %}Sin cargar{% endif %}</span></div>
                         <div class="patient-field"><span class="patient-label">Sexo</span><span class="patient-value">{% if datos_personales and datos_personales.id_sexo %}{{ datos_personales.id_sexo }}{% else %}Sin cargar{% endif %}</span></div>
@@ -519,15 +491,12 @@ main.detail-main{max-width:1660px;padding:34px 34px 52px}
                 <article class="patient-card">
                     <div class="patient-card-head">
                         <span class="patient-card-icon"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></span>
-                        <h2 class="patient-card-title">Ficha del paciente</h2>
+                        <h2 class="patient-card-title">Estudios y ocupación</h2>
                     </div>
                     <div class="patient-field-grid">
-                        <div class="patient-field"><span class="patient-label">Ocupacion</span><span class="patient-value">{{ paciente.id_ocupacion|default:"Sin cargar" }}</span></div>
+                        <div class="patient-field"><span class="patient-label">Ocupación</span><span class="patient-value">{{ paciente.id_ocupacion|default:"Sin cargar" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Ciclo de vida</span><span class="patient-value">{{ paciente.id_ciclo_vida|default:"Sin cargar" }}</span></div>
                         <div class="patient-field"><span class="patient-label">Grado de estudio</span><span class="patient-value">{{ paciente.id_grado_estudio|default:"Sin cargar" }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Estado</span><span class="patient-value">{{ paciente.id_estado }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Fecha de alta</span><span class="patient-value">{{ paciente.fch_creacion|date:"d/m/Y H:i" }}</span></div>
-                        <div class="patient-field"><span class="patient-label">Ultima actualizacion</span><span class="patient-value">{{ paciente.fch_actualizacion|date:"d/m/Y H:i" }}</span></div>
                     </div>
                 </article>
             </div>

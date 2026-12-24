@@ -1,126 +1,56 @@
-{% extends "usuario/base.html" %}
-
-{% block title %}Mis Psicologos{% endblock %}
-{% block main_class %}patient-empty-main{% endblock %}
-
-{% block extra_styles %}
-.patient-empty-main{width:100%;max-width:none;padding:0 10px 28px}
-.patient-empty-page{width:100%;max-width:none;margin:0;display:grid;gap:24px}
-.patient-empty-shell{position:relative;padding:34px 36px;border:1px solid rgba(87,70,135,.14);border-radius:32px;background:radial-gradient(circle at top right,rgba(182,148,255,.22),transparent 24%),radial-gradient(circle at bottom left,rgba(239,232,255,.6),transparent 26%),linear-gradient(135deg,#ffffff,#fbf9ff);box-shadow:0 22px 54px rgba(15,23,42,.07);overflow:hidden}
-.patient-empty-copy{position:relative;z-index:1;display:grid;gap:14px}
-.patient-empty-kicker{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;background:#f4efff;color:#4f24c7;font-size:.76rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;width:max-content}
-.patient-empty-kicker:before{content:"";width:8px;height:8px;border-radius:999px;background:#6d3df0}
-.patient-empty-shell h1{margin:0;color:#26184a;font-size:clamp(1.8rem,2.6vw,2.5rem);line-height:1.1;letter-spacing:-.03em;max-width:760px}
-.patient-empty-shell p{margin:0;max-width:760px;color:#67627f;line-height:1.78;font-size:.96rem}
-.patient-empty-card{padding:28px;border:1px solid rgba(87,70,135,.14);border-radius:28px;background:rgba(255,255,255,.94);box-shadow:0 18px 40px rgba(15,23,42,.06)}
-.patient-empty-card h2{margin:0 0 10px;color:#26184a}
-.patient-empty-card p{margin:0;color:#67627f;line-height:1.6}
-.patient-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.patient-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:15px;text-decoration:none;font-weight:900;transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
-.patient-link:hover{transform:translateY(-1px)}
-.patient-link.primary{background:#6d3df0;color:#fff;box-shadow:0 14px 28px rgba(15,23,42,.16)}
-.patient-link.secondary{background:#f4efff;color:#4f24c7;border:1px solid #ddd0ff}
-.patient-psy-grid{display:grid;grid-template-columns:1fr;gap:18px}
-.patient-psy-card{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:22px;align-items:stretch;padding:22px;border:1px solid rgba(87,70,135,.14);border-radius:30px;background:linear-gradient(180deg,#ffffff 0%,#fdfcff 100%);box-shadow:0 18px 36px rgba(15,23,42,.07)}
-.patient-psy-media{display:grid;gap:14px;align-content:start}
-.patient-psy-photo-wrap{border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#efe8ff,#f4efff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
-.patient-psy-photo{display:block;width:100%;height:100%;height:220px;object-fit:cover;object-position:center top}
-.patient-psy-badge{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border-radius:999px;background:#dcfce7;color:#166534;font-size:.76rem;font-weight:900;width:max-content}
-.patient-psy-copy{display:grid;gap:14px;min-width:0;padding-top:4px}
-.patient-psy-head{display:grid;gap:5px}
-.patient-psy-copy strong{color:#26184a;font-size:1.36rem;line-height:1.1}
-.patient-psy-role{color:#4f24c7;font-size:.82rem;font-weight:900;letter-spacing:.01em}
-.patient-psy-summary{margin:0;color:#4f4969;line-height:1.72;font-size:.92rem;max-width:720px;overflow-wrap:anywhere;word-break:break-word}
-.patient-psy-tags{display:flex;flex-wrap:wrap;gap:8px}
-.patient-psy-tag{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#f4efff;color:#4f24c7;border:1px solid #ddd0ff;font-size:.76rem;font-weight:800}
-.patient-psy-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:auto}
-.patient-psy-detail{display:flex;align-items:center;gap:9px;color:#67627f;font-size:.84rem;font-weight:700;padding:11px 12px;border-radius:16px;background:#fbfaff;border:1px solid rgba(87,70,135,.12)}
-.patient-psy-detail span:last-child{min-width:0;overflow-wrap:anywhere;word-break:break-word}
-.patient-psy-dot{width:8px;height:8px;border-radius:999px;background:#9d7aff;flex:0 0 auto}
-.patient-psy-actions{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:150px}
-.patient-psy-actions .patient-link{width:100%}
-@media(max-width:1080px){.patient-psy-card{grid-template-columns:190px minmax(0,1fr)}.patient-psy-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-start}}
-@media(max-width:760px){.patient-empty-main{padding:14px 12px 24px}.patient-empty-page{gap:18px}.patient-empty-shell{gap:18px;padding:18px;border-radius:24px}.patient-empty-shell h1{font-size:clamp(1.7rem,9vw,2.25rem);line-height:1.05}.patient-empty-shell p{font-size:.92rem;line-height:1.65}.patient-psy-card{grid-template-columns:1fr;gap:16px;padding:14px;border-radius:22px}.patient-psy-media{gap:10px}.patient-psy-photo-wrap{border-radius:20px}.patient-psy-photo{min-height:210px;max-height:240px}.patient-psy-badge{min-height:30px;padding:0 12px;font-size:.72rem}.patient-psy-copy{gap:12px;padding-top:0}.patient-psy-copy strong{font-size:1.08rem}.patient-psy-role{font-size:.76rem;line-height:1.35}.patient-psy-summary{font-size:.88rem;line-height:1.58}.patient-psy-tags{gap:7px}.patient-psy-tag{min-height:30px;padding:0 11px;font-size:.72rem}.patient-psy-details{grid-template-columns:1fr;gap:9px}.patient-psy-detail{padding:10px 11px;font-size:.8rem;border-radius:14px}.patient-psy-actions{flex-direction:column;min-width:0}.patient-psy-actions .patient-link{min-height:44px}.patient-empty-card{padding:18px;border-radius:22px}}
-{% endblock %}
+{% extends "usuario/base_simple.html" %}
+{% block title %}Mis psicólogos{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% include "paciente/_estilos.html" %}{% endblock %}
 
 {% block content %}
-<div class="patient-empty-page">
-  <section class="patient-empty-shell">
-    <div class="patient-empty-copy">
-      <span class="patient-empty-kicker">Mis psicologos</span>
-      <h1>Tu equipo terapeutico activo, en un solo lugar.</h1>
-      <p>Desde acá podés ver el perfil de cada profesional, escribirle o reservar un turno.</p>
+<div class="ag-page">
+  <div class="ag-head">
+    <div>
+      <h1>Mis psicólogos</h1>
+      <p>Reservá un turno, escribiles o mirá su perfil.</p>
     </div>
-  </section>
+    <div class="ag-actions"><a class="ag-btn light" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Encontrar psicólogo</a></div>
+  </div>
+
+  {% if solicitudes_pendientes %}
+    <div class="ag-card">
+      <h2>Solicitudes enviadas</h2>
+      <div class="ag-list">
+        {% for solicitud in solicitudes_pendientes %}
+          <div class="ag-item">
+            <span class="ag-who"><strong>{{ solicitud.id_psicologo.nombres }}</strong><small>Enviada el {{ solicitud.fecha_hora|date:"d/m/Y" }}. Te avisamos cuando responda.</small></span>
+            <span class="ag-badge warn">Pendiente</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
 
   {% if relaciones_activas %}
-    <section class="patient-psy-grid">
+    <section class="pc-grid" aria-label="Psicólogos vinculados">
       {% for relacion in relaciones_activas %}
-        <article class="patient-psy-card">
-          <div class="patient-psy-media">
-            <div class="patient-psy-photo-wrap">
-              <img class="patient-psy-photo" src="{{ relacion.id_psicologo.foto_url }}" alt="Foto de {{ relacion.id_psicologo.nombres }}">
-            </div>
-            <span class="patient-psy-badge">Vinculo activo</span>
-          </div>
-
-          <div class="patient-psy-copy">
-            <div class="patient-psy-head">
-              <strong>{{ relacion.id_psicologo.nombres }}</strong>
-              <span class="patient-psy-role">Psicologo/a vinculado/a a tu espacio</span>
-            </div>
-
-            <p class="patient-psy-summary">
-              {% if relacion.id_psicologo.sobre_mi %}
-                {{ relacion.id_psicologo.sobre_mi|truncatechars:180 }}
-              {% else %}
-                Profesional habilitado dentro de tu espacio de acompanamiento. Desde aqui puedes revisar su perfil y mantener tu seguimiento activo.
-              {% endif %}
-            </p>
-
-            <div class="patient-psy-tags">
-              {% for rama in relacion.id_psicologo.ramas_activas %}
-                <span class="patient-psy-tag">{{ rama.id_rama.dsc_rama }}</span>
-              {% empty %}
-                <span class="patient-psy-tag">Sin ramas cargadas</span>
-              {% endfor %}
-            </div>
-
-            <div class="patient-psy-details">
-              <div class="patient-psy-detail">
-                <span class="patient-psy-dot"></span>
-                <span>Vinculado desde el {{ relacion.fecha_inicio|date:"d/m/Y H:i" }}</span>
-              </div>
-              <div class="patient-psy-detail">
-                <span class="patient-psy-dot"></span>
-                <span>
-                  {% if relacion.id_psicologo.datos_personales_rel and relacion.id_psicologo.datos_personales_rel.id_provincia %}
-                    {{ relacion.id_psicologo.datos_personales_rel.id_provincia }}{% if relacion.id_psicologo.datos_personales_rel.id_localidad %}, {{ relacion.id_psicologo.datos_personales_rel.id_localidad }}{% endif %}
-                  {% else %}
-                    Ubicacion profesional disponible en el perfil
-                  {% endif %}
-                </span>
-              </div>
+        {% with psicologo=relacion.id_psicologo %}
+        <article class="pc-card">
+          <div class="pc-top">
+            <img class="pc-foto" src="{{ psicologo.foto_url }}" alt="Foto de {{ psicologo.nombres }}">
+            <div>
+              <h2>Lic. {{ psicologo.nombres }}</h2>
+              <p class="pc-ramas">{% for rama in psicologo.ramas_activas %}{{ rama.id_rama.dsc_rama|capfirst }}{% if not forloop.last %}, {% endif %}{% empty %}Psicología{% endfor %}</p>
+              <span class="ag-badge ok">Vínculo activo desde el {{ relacion.fecha_inicio|date:"d/m/Y" }}</span>
             </div>
           </div>
-
-          <div class="patient-psy-actions">
-            <a class="patient-link secondary" href="{% url 'usuario:psicologo_detail' relacion.id_psicologo.pk %}">Ver perfil</a>
-            <a class="patient-link secondary" href="{% url 'chat:conversation_list' %}">Ir al chat</a>
-            <a class="patient-link primary" href="{% url 'agenda:reservar' relacion.id_psicologo.pk %}">Reservar turno</a>
+          {% if psicologo.sobre_mi %}<p class="pc-texto">{{ psicologo.sobre_mi|truncatechars:180 }}</p>{% endif %}
+          <div class="pc-acciones">
+            <a class="ag-btn" href="{% url 'agenda:reservar' psicologo.pk %}">Reservar turno</a>
+            <a class="ag-btn light" href="{% url 'chat:conversation_list' %}">Ir al chat</a>
+            <a class="ag-btn light" href="{% url 'usuario:psicologo_detail' psicologo.pk %}">Ver perfil</a>
           </div>
         </article>
+        {% endwith %}
       {% endfor %}
     </section>
   {% else %}
-    <section class="patient-empty-card">
-      <h2>Aun no tienes psicologos vinculados.</h2>
-      <p>Mientras tanto, puedes entrar a la seccion de busqueda para conocer los psicologos activos disponibles en la plataforma.</p>
-      <div class="patient-actions">
-        <a class="patient-link primary" href="{% url 'usuario:paciente_encontrar_psicologo' %}">Encontrar a mi psicologo</a>
-        <a class="patient-link secondary" href="{% url 'panel_paciente' %}">Volver al panel</a>
-      </div>
-    </section>
+    <div class="ag-card"><div class="ag-empty">Todavía no tenés psicólogos vinculados. <a href="{% url 'usuario:paciente_encontrar_psicologo' %}">Buscá uno</a> y mandale tu solicitud.</div></div>
   {% endif %}
 </div>
 {% endblock %}

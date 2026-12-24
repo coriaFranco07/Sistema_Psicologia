@@ -172,11 +172,12 @@ class PanelPacienteView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
                 id_estado__flg_activo=True,
             )
 
-        context["total_profesionales"] = Psicologo.objects.filter(
-            id_estado__dsc_estado__iexact="ACTIVO",
-            id_estado__flg_activo=True,
-        ).count()
-        context["total_psicologos_vinculados"] = psicologos_vinculados.count()
+        proximos = list(proximos_turnos[:4])
+        context["vinculos"] = list(psicologos_vinculados.select_related("id_psicologo"))
+        context["total_psicologos_vinculados"] = len(context["vinculos"])
         context["total_proximos_turnos"] = proximos_turnos.count()
-        context["proximos_turnos"] = list(proximos_turnos[:4])
+        context["proximos_turnos"] = proximos
+        context["proximo_turno"] = proximos[0] if proximos else None
+        context["turnos_sin_pagar"] = [turno for turno in proximos if turno.pago_pendiente_vigente]
+        context["falta_contacto"] = paciente is not None and not paciente.emergencia_telefono
         return context

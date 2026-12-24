@@ -568,7 +568,7 @@ class PacienteCreateViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "paciente/paciente_detail.html")
-        self.assertContains(response, "Paciente Pedro Paciente")
+        self.assertContains(response, "Pedro Paciente")
         self.assertContains(response, "Foto de perfil de Pedro Paciente")
         self.assertContains(response, "pedro@example.com")
         self.assertContains(response, "3515551234")
@@ -755,8 +755,8 @@ class PacientePsychologistSectionsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "paciente/mis_psicologos.html")
-        self.assertContains(response, "Tu equipo terapeutico activo, en un solo lugar.")
-        self.assertContains(response, "Aun no tienes psicologos vinculados.")
+        self.assertContains(response, "Reservá un turno, escribiles o mirá su perfil.")
+        self.assertContains(response, "Todavía no tenés psicólogos vinculados.")
         self.assertContains(response, reverse("usuario:paciente_encontrar_psicologo"))
 
     def test_encontrar_psicologo_lists_only_active_psychologists(self):
@@ -764,7 +764,7 @@ class PacientePsychologistSectionsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "paciente/encontrar_psicologo.html")
-        self.assertContains(response, "Encuentra un profesional activo que encaje contigo.")
+        self.assertContains(response, "Mirá los perfiles y mandale una solicitud")
         self.assertContains(response, self.psicologo_activo.nombres)
         self.assertContains(response, self.psicologo_virtual.nombres)
         self.assertContains(response, self.psicologo_activo.id_rama.dsc_rama)
@@ -882,10 +882,10 @@ class PacientePsychologistSectionsTests(TestCase):
         self.assertContains(response_list, "Ya es mi psicólogo")
         self.assertContains(response_detail, "Ya es mi psicólogo")
         self.assertContains(response_mis_psicologos, self.psicologo_activo.nombres)
-        self.assertContains(response_mis_psicologos, "Vinculo activo")
+        self.assertContains(response_mis_psicologos, "Vínculo activo")
         self.assertContains(response_mis_psicologos, "Ir al chat")
         self.assertContains(response_mis_psicologos, "Foto de Laura Psicologa")
-        self.assertNotContains(response_mis_psicologos, "Aun no tienes psicologos vinculados.")
+        self.assertNotContains(response_mis_psicologos, "Todavía no tenés psicólogos vinculados.")
 
     def test_active_relation_prevents_new_request_and_keeps_approved_copy(self):
         PsicologoPaciente.objects.create(
@@ -933,7 +933,7 @@ class PacientePsychologistSectionsTests(TestCase):
             reverse("usuario:psicologo_detail", args=[self.psicologo_activo.pk])
         )
 
-        self.assertContains(response_list, 'class="fp-card-cta request-button"', html=False)
+        self.assertContains(response_list, 'class="ag-btn request-button"', html=False)
         self.assertNotContains(response_list, "Ya es mi psicÃ³logo")
         self.assertContains(response_detail, 'class="psy-cta"', html=False)
         self.assertNotContains(response_detail, "Ya es mi psicÃ³logo")
@@ -2206,7 +2206,7 @@ class PsicologoPacienteListViewTests(TestCase):
         response = self.client.get(reverse("usuario:paciente_detail", args=[self.paciente.pk]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Paciente Marina Paciente")
+        self.assertContains(response, "Marina Paciente")
         self.assertNotContains(response, "Editar ficha")
         self.assertNotContains(response, "Editar Sobre")
 

@@ -765,6 +765,17 @@ class PacienteMisPsicologosView(PacienteRequiredMixin, TemplateView):
                 relacion.id_psicologo.ramas_activas = relacion.id_psicologo.get_ramas_activas()
 
         context["relaciones_activas"] = relaciones
+        context["solicitudes_pendientes"] = (
+            PsicologoPacientePendiente.objects.select_related("id_psicologo")
+            .filter(
+                id_paciente=paciente,
+                id_estado__dsc_estado__iexact=PsicologoPacientePendiente.ESTADO_PENDIENTE,
+                id_estado__flg_activo=True,
+            )
+            .order_by("-fecha_hora")
+            if paciente is not None
+            else []
+        )
         return context
 
 
@@ -813,9 +824,6 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
                 "datos_personales__id_zona",
             )
             .prefetch_related(*prefetches, "obras_sociales")
-            .annotate(
-                dni_text=Cast("dni", output_field=CharField()),
-            )
             .filter(
                 id_estado__dsc_estado__iexact="ACTIVO",
                 id_estado__flg_activo=True,
@@ -866,8 +874,6 @@ class PacienteEncontrarPsicologoListView(PacienteRequiredMixin, ListView):
 
         return queryset.filter(
             Q(nombres__icontains=query)
-            | Q(email__icontains=query)
-            | Q(dni_text__icontains=query)
             | Q(ramas__id_rama__dsc_rama__icontains=query)
             | Q(datos_personales__id_localidad__dsc_localidad__icontains=query)
             | Q(datos_personales__id_provincia__dsc_provincia__icontains=query)
