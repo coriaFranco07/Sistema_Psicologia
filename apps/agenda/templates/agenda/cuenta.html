@@ -42,6 +42,9 @@
           <span class="ag-tags">{% include "agenda/_pago.html" %}</span>
           <span class="ag-actions">
             {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.factura.estado == "APROBADA" %}<a class="ag-btn small light" href="{% url 'agenda:factura_pdf' turno.factura.pk %}">Factura</a>
+            {% elif turno.factura %}<a class="ag-btn small light" href="{% url 'agenda:facturas' %}">Factura sin terminar</a>
+            {% elif puede_facturar and turno.monto_sesion %}{% if turno.tiene_pagos or turno.estado == "REALIZADO" %}<a class="ag-btn small light" href="{% url 'agenda:facturar' turno.pk %}">Hacer factura</a>{% endif %}{% endif %}
             {% include "agenda/_registrar_pago.html" with volver="cuenta" %}
             {% if turno.estado != "PENDIENTE_PAGO" %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}">Cambiar precio</a>{% endif %}
           </span>

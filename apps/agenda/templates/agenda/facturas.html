@@ -1,0 +1,39 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Facturas{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'agenda:cuentas' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Facturas</h1>
+    <p>Facturas C de tus sesiones, autorizadas por ARCA. Se hacen desde los pagos de cada paciente.</p>
+  </div>
+  <div class="ag-actions"><a class="ag-btn light" href="{% url 'agenda:facturacion_datos' %}">Mis datos de facturación</a></div></div>
+
+  {% if not configurado %}<div class="ag-alert info">La facturación todavía no está habilitada en el sistema. Podés ir cargando tus datos.</div>
+  {% elif not datos or not datos.listo %}<div class="ag-alert info">Para empezar, <a href="{% url 'agenda:facturacion_datos' %}">completá tus datos y autorizá a MenteClara en ARCA</a>. Se hace una sola vez.</div>
+  {% elif prueba %}<div class="ag-alert">Estás en el ambiente de pruebas de ARCA: estas facturas no tienen validez.</div>{% endif %}
+
+  <section class="ag-card">
+    <div class="ag-list">
+      {% for factura in facturas %}
+        <div class="ag-item">
+          <span class="ag-time">{{ factura.fecha|date:"d/m/y" }}</span>
+          <span class="ag-who"><strong>{{ factura.get_tipo_display }} {{ factura.numero_completo }}</strong>
+            <small>{{ factura.receptor_nombre }} · ${{ factura.importe|floatformat:"-2g" }} · sesión del {{ factura.servicio_fecha|date:"d/m/Y" }}{% if factura.error %}<br>{{ factura.error }}{% endif %}</small></span>
+          <span class="ag-tags">{% if factura.anulada %}<span class="ag-badge muted">Anulada</span>{% else %}<span class="ag-badge {% if factura.estado == 'APROBADA' %}ok{% elif factura.estado == 'PENDIENTE' %}warn{% else %}bad{% endif %}">{{ factura.get_estado_display }}</span>{% endif %}</span>
+          <span class="ag-actions">
+            {% if factura.estado == "APROBADA" %}<a class="ag-btn small light" href="{% url 'agenda:factura_pdf' factura.pk %}">PDF</a>
+              {% if factura.tipo == 11 and not factura.anulada %}<form class="ag-inline" method="post" action="{% url 'agenda:factura_anular' factura.pk %}" onsubmit="return confirm('¿Anular esta factura? Se hace una nota de crédito por el total y no se puede deshacer.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Anular</button></form>{% endif %}
+            {% elif factura.estado == "PENDIENTE" %}<form class="ag-inline" method="post" action="{% url 'agenda:factura_reintentar' factura.pk %}">{% csrf_token %}<button class="ag-btn small" type="submit">Reintentar</button></form>{% endif %}
+          </span>
+        </div>
+      {% empty %}<p class="ag-empty">Todavía no hiciste facturas.</p>{% endfor %}
+    </div>
+    {% if facturas.paginator.num_pages > 1 %}<div class="ag-actions" style="margin-top:14px">
+      {% if facturas.has_previous %}<a class="ag-btn small light" href="?pagina={{ facturas.previous_page_number }}">Más nuevas</a>{% endif %}
+      {% if facturas.has_next %}<a class="ag-btn small light" href="?pagina={{ facturas.next_page_number }}">Más viejas</a>{% endif %}</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

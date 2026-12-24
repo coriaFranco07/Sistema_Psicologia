@@ -1,0 +1,33 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Datos de facturación{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:720px}.fa-pasos{margin:0;padding-left:20px;display:grid;gap:8px;color:#475569}{% endblock %}
+{% block back_url %}{% url 'agenda:facturas' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Datos de facturación</h1>
+    <p>Para hacer Factura C, si sos monotributista o exento. {% if datos.listo %}<span class="ag-badge ok">ARCA autorizado</span>{% endif %}</p>
+  </div></div>
+
+  {% if configurado %}
+  <section class="ag-card">
+    <h2>Antes, en la página de ARCA</h2>
+    <ol class="fa-pasos">
+      <li>Entrá con tu clave fiscal al <strong>Administrador de Relaciones</strong> y elegí <strong>Nueva Relación</strong>.</li>
+      <li>Buscá ARCA, después <strong>WebServices</strong> y <strong>Facturación Electrónica</strong>.</li>
+      <li>Como representante poné el CUIT de MenteClara: <strong>{{ cuit_menteclara }}</strong>. Confirmá.</li>
+      <li>En <strong>Administración de puntos de venta</strong>, creá uno nuevo para <strong>web services</strong> y anotá el número.</li>
+    </ol>
+    <p class="ag-lead" style="margin-top:12px">Esto solo nos permite hacer facturas por vos. No nos des tu clave fiscal.</p>
+  </section>
+  {% else %}<div class="ag-alert info">La facturación todavía no está habilitada en el sistema. Podés dejar tus datos cargados.</div>{% endif %}
+
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>Tus datos</h2>
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
+    <button class="ag-btn" type="submit">{% if configurado %}Guardar y probar con ARCA{% else %}Guardar{% endif %}</button>
+  </form>
+</div>
+{% endblock %}

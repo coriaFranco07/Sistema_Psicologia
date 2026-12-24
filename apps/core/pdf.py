@@ -17,6 +17,8 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.text import slugify
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
@@ -248,6 +250,19 @@ class Documento:
             )
         )
         self.partes += [Spacer(1, 4), caja, Spacer(1, 6)]
+        return self
+
+    def qr(self, contenido, *lineas):
+        """Un codigo QR con texto al costado."""
+        lado = 30 * mm
+        codigo = QrCodeWidget(contenido, barLevel="M")
+        x1, y1, x2, y2 = codigo.getBounds()
+        dibujo = Drawing(lado, lado, transform=[lado / (x2 - x1), 0, 0, lado / (y2 - y1), 0, 0])
+        dibujo.add(codigo)
+        textos = [Paragraph(_texto(linea), self.estilos["valor"]) for linea in lineas]
+        tabla = Table([[dibujo, textos]], colWidths=[lado + 6 * mm, self.ancho - lado - 6 * mm])
+        tabla.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (0, 0), 0)]))
+        self.partes += [Spacer(1, 6), KeepTogether([tabla])]
         return self
 
     def firma(self, *lineas):

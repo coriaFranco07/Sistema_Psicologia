@@ -118,7 +118,27 @@ Sin estos datos no se manda nada y la pantalla de Reglas avisa que no está habi
 7. En **WhatsApp > Configuración > Webhook**, poner `https://TU-DOMINIO/agenda/whatsapp/webhook/`, la misma palabra de `WHATSAPP_VERIFY_TOKEN` y suscribirse a `messages`.
 8. Cada psicólogo lo activa en Agenda > Reglas de la agenda. El límite por mes es `WHATSAPP_CUPO_MENSUAL` (100).
 
-## 10. Actualizar a una versión nueva
+## 10. Factura electrónica de ARCA (opcional)
+
+Sin certificado, los psicólogos ven que la facturación no está habilitada. Hay un solo certificado, el de MenteClara: cada psicólogo autoriza a ese CUIT y no nos da su clave.
+
+1. Generar la clave y el pedido de certificado en el servidor. La clave no sale de ahí ni se sube al repositorio:
+
+   ```bash
+   sudo mkdir -p /srv/menteclara/arca && cd /srv/menteclara/arca
+   sudo openssl genrsa -out clave.pem 2048
+   sudo openssl req -new -key clave.pem -subj "/C=AR/O=MenteClara/CN=menteclara/serialNumber=CUIT 20XXXXXXXXX" -out pedido.csr
+   ```
+
+2. **Para probar:** entrar con clave fiscal a **WSASS**, crear un certificado con `pedido.csr` y autorizarlo al servicio `wsfe`.
+   **Para facturar de verdad:** en **Administración de Certificados Digitales**, crear un alias con `pedido.csr` y bajar el certificado. Después, en **Administrador de Relaciones**, asociar ese alias al servicio **Facturación Electrónica**.
+3. Guardar el certificado como `/srv/menteclara/arca/certificado.pem` y dejar los dos archivos legibles solo para el usuario `menteclara` (`chmod 600`).
+4. Completar en `.env`: `ARCA_CUIT`, `ARCA_CERT`, `ARCA_KEY` y `ARCA_PRODUCCION` (`false` para probar, `true` para facturar de verdad).
+5. Cada psicólogo entra a **Quién me debe > Facturas > Mis datos de facturación**, donde están los pasos para autorizar a MenteClara y crear su punto de venta.
+
+Antes de pasar a producción, probar una factura y su anulación en el ambiente de pruebas. El certificado vence: anotar la fecha para renovarlo.
+
+## 11. Actualizar a una versión nueva
 
 ```bash
 cd /srv/menteclara/app && sudo -u menteclara git pull
@@ -128,7 +148,7 @@ sudo -u menteclara /srv/menteclara/venv/bin/python manage.py collectstatic --noi
 sudo systemctl restart menteclara
 ```
 
-## 11. Si algo falla
+## 12. Si algo falla
 
 - Logs de la aplicación: `journalctl -u menteclara -f`
 - Logs de nginx: `/var/log/nginx/error.log`

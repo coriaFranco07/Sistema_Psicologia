@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BajaWhatsApp, Cobro, ConfiguracionAgenda, FranjaHoraria, MensajeWhatsApp, Turno
+from .models import BajaWhatsApp, Cobro, ConfiguracionAgenda, Factura, FranjaHoraria, MensajeWhatsApp, Turno
 
 
 @admin.register(Turno)
@@ -25,6 +25,23 @@ class MensajeWhatsAppAdmin(admin.ModelAdmin):
     list_display = ("creado_en", "psicologo", "turno", "estado")
     list_filter = ("estado",)
     raw_id_fields = ("psicologo", "turno")
+
+
+@admin.register(Factura)
+class FacturaAdmin(admin.ModelAdmin):
+    """Solo para mirar: una factura no se cambia ni se borra."""
+
+    list_display = ("fecha", "__str__", "psicologo", "importe", "estado", "prueba")
+    list_filter = ("estado", "tipo", "prueba")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(BajaWhatsApp)

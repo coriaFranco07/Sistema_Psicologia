@@ -229,6 +229,11 @@ WHATSAPP_API_VERSION = env("WHATSAPP_API_VERSION", "v27.0")
 WHATSAPP_PLANTILLA = env("WHATSAPP_PLANTILLA", "recordatorio_turno")
 WHATSAPP_IDIOMA = env("WHATSAPP_IDIOMA", "es_AR")
 WHATSAPP_CUPO_MENSUAL = int(env("WHATSAPP_CUPO_MENSUAL", "100"))  # por psicologo
+# Factura electronica de ARCA (ver apps/agenda/arca.py). Sin certificado no se ofrece.
+ARCA_CUIT = env("ARCA_CUIT", "")
+ARCA_CERT = env("ARCA_CERT", "")
+ARCA_KEY = env("ARCA_KEY", "")
+ARCA_PRODUCCION = env_bool("ARCA_PRODUCCION", False)
 # Clave Fernet para cifrar los tokens de Mercado Pago (si falta, se deriva de SECRET_KEY).
 AGENDA_ENCRYPTION_KEY = env("AGENDA_ENCRYPTION_KEY", "")
 # Clave Fernet de las historias clinicas. Si se pierde, NO se pueden recuperar.

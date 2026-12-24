@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_cuentas
+from . import views, views_cuentas, views_facturas
 
 app_name = "agenda"
 
@@ -26,6 +26,12 @@ urlpatterns = [
     path("turnos/<int:pk>/monto/", views_cuentas.TurnoMontoView.as_view(), name="turno_monto"),
     path("cuentas/", views_cuentas.CuentasView.as_view(), name="cuentas"),
     path("cuentas/<int:paciente_pk>/", views_cuentas.CuentaPacienteView.as_view(), name="cuenta"),
+    path("facturas/", views_facturas.FacturasView.as_view(), name="facturas"),
+    path("facturas/datos/", views_facturas.DatosFacturacionView.as_view(), name="facturacion_datos"),
+    path("facturas/<int:pk>/pdf/", views_facturas.FacturaPdfView.as_view(), name="factura_pdf"),
+    path("facturas/<int:pk>/anular/", views_facturas.FacturaAnularView.as_view(), name="factura_anular"),
+    path("facturas/<int:pk>/reintentar/", views_facturas.FacturaReintentarView.as_view(), name="factura_reintentar"),
+    path("turnos/<int:pk>/facturar/", views_facturas.FacturarView.as_view(), name="facturar"),
     path("cobros/<int:pk>/borrar/", views_cuentas.CobroBorrarView.as_view(), name="cobro_borrar"),
     path("obras-sociales/", views.ResumenObrasSocialesView.as_view(), name="resumen_obras_sociales"),
     path("constancia/<int:vinculo_pk>/", views.ConstanciaSesionesView.as_view(), name="constancia"),

@@ -135,6 +135,8 @@ def cambiar_monto(turno, monto):
     turno = Turno.objects.select_for_update().get(pk=turno.pk)
     if turno.estado in (Turno.ESTADO_CANCELADO, Turno.ESTADO_PENDIENTE_PAGO):
         raise ValidationError("No se puede cambiar el monto de un turno cancelado o que está esperando el pago.")
+    if turno.facturado:
+        raise ValidationError("Esta sesión ya tiene factura. Para cambiar el precio, primero anulala en Facturas.")
     if monto < turno.monto_pagado:
         raise ValidationError("El monto no puede ser menor a lo que ya pagó.")
     turno.monto_sesion = monto

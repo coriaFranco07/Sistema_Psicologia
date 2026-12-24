@@ -18,7 +18,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views import View
 
-from apps.agenda.models import Cobro, Turno
+from apps.agenda.models import Cobro, Factura, Turno
+from apps.agenda.pdfs import factura_pdf
 from apps.chat.models import ChatConversation
 from apps.core import planillas
 from apps.usuario.models import Paciente, PsicologoPaciente
@@ -33,6 +34,7 @@ datos.xlsx: pacientes, turnos, cobros y notas de sesión, para abrir con Excel.
 historias: la historia clínica de cada paciente en PDF.
 consentimientos: los que aceptaron tus pacientes.
 evaluaciones: los cuestionarios respondidos.
+facturas: las facturas C y notas de crédito.
 chats: las conversaciones y los archivos que se mandaron.
 
 Este archivo tiene información de salud. Guardalo en un lugar seguro y no lo mandes por mail
@@ -177,6 +179,9 @@ def armar_zip(psicologo, usuario):
             for e in (e for lista in evaluaciones.values() for e in lista):
                 detalle = f"{_local(e.completada_en):%Y-%m-%d}-{slugify(e.cuestionario.nombre)}-{e.pk}"
                 z.writestr(_nombre("evaluaciones", e.paciente, detalle), pdfs.evaluacion_pdf(e).bytes())
+            facturas = Factura.objects.filter(psicologo=psicologo, estado=Factura.APROBADA, prueba=False)
+            for factura in facturas.select_related("asociada"):
+                z.writestr(f"facturas/{slugify(factura.get_tipo_display())}-{factura.numero_completo}.pdf", factura_pdf(factura).bytes())
             _chats(z, psicologo)
     except Exception:
         salida.close()

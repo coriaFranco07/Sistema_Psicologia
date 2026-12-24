@@ -28,7 +28,7 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import google_meet
 from . import mercadopago as mp
 from . import services
-from . import calendario, cobranza, pdfs, precios, whatsapp
+from . import calendario, cobranza, facturas, pdfs, precios, whatsapp
 from .forms import (
     AumentoForm,
     BloqueoForm,
@@ -840,6 +840,8 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
             if paciente
             else []
         )
+        facturas.agregar_facturas(proximos)
+        pasados = facturas.agregar_facturas(pasados)
         context.update({"proximos": proximos, "pasados": pasados, "vinculos": vinculos, "paciente": paciente})
         return context
 

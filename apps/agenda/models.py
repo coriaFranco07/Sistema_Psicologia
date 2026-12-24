@@ -14,6 +14,7 @@ import secrets
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -391,6 +392,10 @@ class Turno(models.Model):
         return self.saldo > 0 or (self.monto_sesion is None and not self.tiene_pagos)
 
     @property
+    def facturado(self):
+        return self.facturas.filter(tipo=11, prueba=not settings.ARCA_PRODUCCION).vigentes().exists()
+
+    @property
     def es_futuro(self):
         return self.inicio > timezone.now()
 
@@ -499,3 +504,125 @@ class BajaWhatsApp(models.Model):
 
     def __str__(self):
         return self.telefono
+
+
+class DatosFacturacion(models.Model):
+    """Lo que ARCA pide que figure en la factura del psicologo (ver facturas.py)."""
+
+    MONOTRIBUTO, EXENTO = "MONOTRIBUTO", "EXENTO"
+    IVA_CHOICES = ((MONOTRIBUTO, "Responsable Monotributo"), (EXENTO, "IVA Exento"))
+
+    psicologo = models.OneToOneField(Psicologo, on_delete=models.CASCADE, related_name="datos_facturacion")
+    cuit = models.PositiveBigIntegerField(verbose_name="CUIT")
+    razon_social = models.CharField(max_length=150, verbose_name="Nombre y apellido o razón social")
+    domicilio = models.CharField(max_length=200, verbose_name="Domicilio comercial")
+    condicion_iva = models.CharField(
+        max_length=12, choices=IVA_CHOICES, default=MONOTRIBUTO, verbose_name="Condición frente al IVA"
+    )
+    ingresos_brutos = models.CharField(
+        max_length=40, verbose_name="Ingresos Brutos", help_text='El número de inscripción, o "Exento".'
+    )
+    inicio_actividades = models.DateField(verbose_name="Inicio de actividades")
+    punto_venta = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(99998)],
+        verbose_name="Punto de venta",
+        help_text="El que creaste en ARCA para web services. No sirve el de Comprobantes en línea.",
+    )
+    # Se completa cuando ARCA confirma que el psicologo nos autorizo.
+    verificado_en = models.DateTimeField(null=True, blank=True, editable=False)
+    verificado_produccion = models.BooleanField(default=False, editable=False)
+
+    class Meta:
+        verbose_name = "datos de facturación"
+        verbose_name_plural = "datos de facturación"
+
+    def __str__(self):
+        return f"{self.razon_social} ({self.cuit})"
+
+    @property
+    def listo(self):
+        return self.verificado_en is not None and self.verificado_produccion == settings.ARCA_PRODUCCION
+
+
+class FacturaQuerySet(models.QuerySet):
+    def vigentes(self):
+        """Aprobadas o en curso, sin las anuladas con nota de credito."""
+        anuladas = Factura.objects.filter(estado=Factura.APROBADA, asociada__isnull=False).values("asociada")
+        return self.exclude(estado=Factura.RECHAZADA).exclude(pk__in=anuladas)
+
+
+class Factura(models.Model):
+    """Factura C o nota de credito C. Guarda una copia de los datos con los que salio."""
+
+    PENDIENTE, APROBADA, RECHAZADA = "PENDIENTE", "APROBADA", "RECHAZADA"
+    ESTADO_CHOICES = ((PENDIENTE, "Sin terminar"), (APROBADA, "Aprobada"), (RECHAZADA, "Rechazada"))
+    TIPO_CHOICES = ((11, "Factura C"), (13, "Nota de crédito C"))
+    CONDICION_CHOICES = (
+        (5, "Consumidor final"),
+        (6, "Responsable monotributo"),
+        (1, "IVA responsable inscripto"),
+        (4, "IVA sujeto exento"),
+    )
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.PROTECT, related_name="facturas")
+    turno = models.ForeignKey(Turno, on_delete=models.PROTECT, related_name="facturas")
+    asociada = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="notas")
+    prueba = models.BooleanField(default=False)
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default=PENDIENTE)
+    error = models.CharField(max_length=1000, blank=True, default="")
+
+    tipo = models.PositiveSmallIntegerField(choices=TIPO_CHOICES)
+    cuit = models.PositiveBigIntegerField()
+    punto_venta = models.PositiveIntegerField()
+    numero = models.PositiveBigIntegerField(null=True, blank=True)
+    fecha = models.DateField()
+    servicio_fecha = models.DateField()
+    importe = models.DecimalField(max_digits=10, decimal_places=2)
+    cae = models.CharField(max_length=20, blank=True, default="")
+    cae_vence = models.DateField(null=True, blank=True)
+
+    emisor_nombre = models.CharField(max_length=150)
+    emisor_domicilio = models.CharField(max_length=200)
+    emisor_condicion_iva = models.CharField(max_length=40)
+    emisor_ingresos_brutos = models.CharField(max_length=40)
+    emisor_inicio_actividades = models.DateField()
+
+    receptor_nombre = models.CharField(max_length=150)
+    receptor_doc_tipo = models.PositiveSmallIntegerField()
+    receptor_doc_nro = models.PositiveBigIntegerField(default=0)
+    receptor_condicion_iva = models.PositiveSmallIntegerField(choices=CONDICION_CHOICES, default=5)
+
+    intentada_en = models.DateTimeField()
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    objects = FacturaQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("-creada_en", "-pk")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("prueba", "cuit", "punto_venta", "tipo", "numero"),
+                condition=Q(estado="APROBADA"),
+                name="uniq_factura_numero",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} {self.numero_completo}"
+
+    @property
+    def numero_completo(self):
+        return f"{self.punto_venta:05d}-{self.numero:08d}" if self.numero else "sin número"
+
+    @property
+    def anulada(self):
+        return any(nota.estado == self.APROBADA for nota in self.notas.all())
+
+
+class TicketArca(models.Model):
+    """El acceso de MenteClara a los servicios de ARCA. Dura 12 horas."""
+
+    produccion = models.BooleanField(unique=True)
+    token_cifrado = models.TextField()
+    firma_cifrada = models.TextField()
+    vence_en = models.DateTimeField()

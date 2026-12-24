@@ -9,3 +9,9 @@ media/
 # Documentación y contexto local de Claude
 CLAUDE/
 CLAUDE.md
+
+# Certificados y claves (ARCA)
+*.pem
+*.key
+*.crt
+*.csr

@@ -117,3 +117,60 @@ def resumen_obras_sociales_pdf(psicologo, mes, grupos):
     if not grupos:
         doc.parrafo("No hay sesiones de obra social realizadas en este mes.", estilo="nota")
     return _firma(doc, psicologo)
+
+
+def factura_pdf(factura):
+    """Factura C o nota de credito C, con los datos de la RG 1415 y el QR obligatorio."""
+    from . import facturas
+
+    doc = Documento(
+        factura.get_tipo_display(),
+        subtitulo=f"N.º {factura.numero_completo}",
+        etiqueta="PRUEBA, SIN VALIDEZ" if factura.prueba else "ORIGINAL",
+        pie=f"Código {factura.tipo:03d}. Emitido desde MenteClara.",
+    )
+    doc.seccion("Emisor")
+    doc.datos(
+        [
+            ("Nombre o razón social", factura.emisor_nombre),
+            ("CUIT", factura.cuit),
+            ("Condición frente al IVA", factura.emisor_condicion_iva),
+            ("Domicilio comercial", factura.emisor_domicilio),
+            ("Ingresos Brutos", factura.emisor_ingresos_brutos),
+            ("Inicio de actividades", f"{factura.emisor_inicio_actividades:%d/%m/%Y}"),
+        ]
+    )
+    doc.seccion("Comprobante")
+    documento = "Sin identificar"
+    if factura.receptor_doc_nro:
+        etiqueta = "CUIT" if factura.receptor_doc_tipo == 80 else "DNI"
+        documento = f"{etiqueta} {factura.receptor_doc_nro}"
+    doc.datos(
+        [
+            ("Punto de venta", f"{factura.punto_venta:05d}"),
+            ("Número", f"{factura.numero:08d}"),
+            ("Fecha de emisión", f"{factura.fecha:%d/%m/%Y}"),
+            ("Período facturado", f"{factura.servicio_fecha:%d/%m/%Y} al {factura.servicio_fecha:%d/%m/%Y}"),
+            ("Vencimiento del pago", f"{factura.fecha:%d/%m/%Y}"),
+            ("Anula a", f"Factura C {factura.asociada.numero_completo}" if factura.asociada else ""),
+            ("Cliente", factura.receptor_nombre),
+            ("Documento", documento),
+            ("Condición frente al IVA", factura.get_receptor_condicion_iva_display()),
+        ]
+    )
+    importe = f"$ {factura.importe:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    doc.tabla(
+        ["Cantidad", "Descripción", "Precio unitario", "Subtotal"],
+        [
+            ["1", f"Honorarios profesionales, sesión del {factura.servicio_fecha:%d/%m/%Y}", importe, importe],
+            ["", "Total", "", importe],
+        ],
+        anchos=[12, 52, 18, 18],
+    )
+    doc.qr(
+        facturas.url_qr(factura),
+        f"CAE N.º {factura.cae}",
+        f"Vencimiento del CAE: {factura.cae_vence:%d/%m/%Y}",
+        "Comprobante autorizado por ARCA" if not factura.prueba else "Ambiente de pruebas: no es válido como factura.",
+    )
+    return doc

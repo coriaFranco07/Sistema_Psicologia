@@ -16,7 +16,7 @@ from django.views import View
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Paciente
 
-from . import cobranza, precios
+from . import cobranza, facturas, precios
 from .forms import MontoTurnoForm, PagoExternoForm
 from .models import Cobro, Turno
 from .views import _parse_mes, _rango_mes, _TurnoPsicologoAccionView
@@ -67,7 +67,7 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
     def _render(self, request, paciente, form=None):
         psicologo = self.get_psicologo()
         deuda = cobranza.deuda_de(psicologo, paciente)
-        turnos = list(
+        turnos = facturas.agregar_facturas(
             Turno.objects.filter(psicologo=psicologo, paciente=paciente)
             .exclude(estado=Turno.ESTADO_CANCELADO)
             .prefetch_related("cobros")
@@ -87,6 +87,7 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
                 "form": form,
                 "se_puede_pagar": deuda > 0 or any(t.puede_registrar_pago and t.monto_sesion for t in turnos),
                 "medios_pago": Turno.MEDIO_CHOICES,
+                "puede_facturar": facturas.puede_facturar(psicologo),
             },
         )
 

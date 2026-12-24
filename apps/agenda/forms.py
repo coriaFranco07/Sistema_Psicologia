@@ -7,7 +7,17 @@ from django.utils import timezone
 
 from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
 
-from .models import MODALIDAD_CHOICES, MODALIDAD_PRESENCIAL, BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
+from .facturas import cuit_valido
+from .models import (
+    MODALIDAD_CHOICES,
+    MODALIDAD_PRESENCIAL,
+    BloqueoAgenda,
+    ConfiguracionAgenda,
+    DatosFacturacion,
+    Factura,
+    FranjaHoraria,
+    Turno,
+)
 
 
 class ValorSesionForm(forms.ModelForm):
@@ -59,6 +69,62 @@ class MontoTurnoForm(forms.Form):
         label="Precio de esta sesión ($)", min_value=0, max_digits=10, decimal_places=2,
         help_text="Cambia solo este turno. Poné 0 si no se cobra.",
     )
+
+
+class DatosFacturacionForm(forms.ModelForm):
+    class Meta:
+        model = DatosFacturacion
+        fields = [
+            "cuit", "razon_social", "condicion_iva", "domicilio", "ingresos_brutos", "inicio_actividades", "punto_venta",
+        ]
+        widgets = {"inicio_actividades": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    cuit = forms.CharField(label="CUIT", max_length=20)
+
+    def clean_cuit(self):
+        return _limpiar_cuit(self.cleaned_data["cuit"])
+
+    def clean_inicio_actividades(self):
+        fecha = self.cleaned_data["inicio_actividades"]
+        if fecha > timezone.localdate():
+            raise forms.ValidationError("La fecha no puede ser futura.")
+        return fecha
+
+
+def _limpiar_cuit(texto):
+    numero = "".join(c for c in str(texto) if c.isdigit())
+    if not cuit_valido(numero):
+        raise forms.ValidationError("Ese CUIT no es válido: revisá los 11 números.")
+    return int(numero)
+
+
+class FacturaForm(forms.Form):
+    """A nombre de quien sale. Por defecto, el paciente como consumidor final."""
+
+    nombre = forms.CharField(label="A nombre de", max_length=150)
+    documento = forms.CharField(
+        label="DNI o CUIT", required=False, max_length=20,
+        help_text="Para un reintegro, suele hacer falta el DNI del paciente.",
+    )
+    condicion_iva = forms.TypedChoiceField(
+        label="Condición frente al IVA", coerce=int, choices=Factura.CONDICION_CHOICES, initial=5
+    )
+
+    def clean_documento(self):
+        numero = "".join(c for c in self.cleaned_data["documento"] if c.isdigit())
+        if not numero:
+            return 0
+        if len(numero) > 8:
+            return _limpiar_cuit(numero)
+        if len(numero) < 6:
+            raise forms.ValidationError("Revisá el documento: faltan números.")
+        return int(numero)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("condicion_iva") not in (None, 5) and "documento" in cleaned and cleaned["documento"] < 10**10:
+            self.add_error("documento", "Para esa condición frente al IVA hace falta el CUIT.")
+        return cleaned
 
 
 class ReglasAgendaForm(forms.ModelForm):
