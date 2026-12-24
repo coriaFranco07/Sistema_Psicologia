@@ -20,7 +20,7 @@ from .invitaciones import PsicologoActivoRequiredMixin, invitar
 from .models import InvitacionPaciente, Paciente, PsicologoPaciente, sync_psicologo_paciente_activo
 
 CAMPOS_COBERTURA = (
-    "modalidad_pago", "obra_social", "nro_afiliado", "plan_cobertura", "coseguro",
+    "modalidad_pago", "obra_social", "nro_afiliado", "plan_cobertura", "coseguro", "precio_sesion",
     "sesiones_autorizadas", "sesiones_desde",
 )
 CAMPOS_CONTACTO = (

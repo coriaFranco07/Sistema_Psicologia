@@ -1,0 +1,17 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Cambiar precio{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}{% endblock %}
+{% block back_url %}{{ volver_url }}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Cambiar precio</h1>
+    <p>{{ turno.paciente.nombres }}, {{ turno.inicio|date:"l d/m/Y H:i" }} h.{% if turno.tiene_pagos %} Ya pagó ${{ turno.monto_pagado|floatformat:"-2g" }}.{% endif %}</p>
+  </div></div>
+  <form method="post" class="ag-card">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
+    {% include "agenda/_campo.html" with field=form.monto %}
+    <button class="ag-btn" type="submit">Guardar</button>
+  </form>
+</div>
+{% endblock %}

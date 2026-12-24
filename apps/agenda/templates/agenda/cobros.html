@@ -15,7 +15,7 @@
     {% csrf_token %}
     <input type="hidden" name="accion" value="valor">
     <h2>Valor de tu sesión</h2>
-    <p class="ag-lead">Es lo que se muestra en tu perfil y lo que se cobra a los pacientes particulares. Si un paciente va por obra social, se usa el coseguro que cargues en su cobertura.</p>
+    <p class="ag-lead">Es lo que se muestra en tu perfil y lo que se cobra a los pacientes particulares. Si un paciente va por obra social, se usa el coseguro que cargues en su cobertura. Un cambio acá vale para los turnos que se agenden de ahora en más.</p>
     <div class="ag-field" style="max-width:320px">
       <label for="{{ valor_form.valor_sesion_base.id_for_label }}">{{ valor_form.valor_sesion_base.label }} ($)</label>
       {{ valor_form.valor_sesion_base }}
@@ -23,6 +23,35 @@
     </div>
     <button class="ag-btn" type="submit">Guardar valor</button>
   </form>
+
+  {% if psicologo.valor_sesion_base %}
+  <section class="ag-card" id="aumento">
+    <h2>Aumentar el precio desde una fecha</h2>
+    {% for error in aumento_form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% if aumento %}
+      <p class="ag-lead">Tu sesión pasa a valer <strong>${{ aumento.valor|floatformat:"-2g" }}</strong> desde el {{ aumento.desde|date:"d/m/Y" }}{% if aumento.incluye_propios %}, con el mismo aumento para los pacientes con precio propio{% endif %}. Los turnos agendados desde ese día ya tienen el precio nuevo.</p>
+      <form method="post" onsubmit="return confirm('¿Cancelar el cambio de precio?');">{% csrf_token %}<input type="hidden" name="accion" value="cancelar_aumento"><button class="ag-btn light" type="submit">Cancelar el cambio</button></form>
+    {% else %}
+      <p class="ag-lead">Cambia también los turnos ya agendados desde ese día, salvo los que tengan un pago o un precio puesto a mano. No les avisamos a tus pacientes: contales vos.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="aumento">
+        <div class="ag-grid">{% for field in aumento_form %}{% if field.name != "incluye_propios" %}<div class="ag-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}</div>{% endif %}{% endfor %}</div>
+        <p><label style="display:flex;gap:8px;align-items:flex-start">{{ aumento_form.incluye_propios }} <span>{{ aumento_form.incluye_propios.label }}</span></label></p>
+        <button class="ag-btn" type="submit">Programar aumento</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="ag-card">
+    <h2>Pacientes con precio propio</h2>
+    {% if precios_propios %}<div class="ag-list">{% for vinculo in precios_propios %}
+      <div class="ag-item"><span class="ag-who"><strong>{{ vinculo.id_paciente.nombres }}</strong></span><strong>${{ vinculo.precio_sesion|floatformat:"-2g" }}</strong><a class="ag-btn small light" href="{% url 'usuario:vinculo_cobertura_update' vinculo.pk %}">Cambiar</a></div>
+    {% endfor %}</div>
+    {% else %}<p class="ag-lead">Todos pagan tu valor general. Para cobrarle distinto a alguien, entrá a Mis pacientes y tocá "Precio y cobertura".</p>{% endif %}
+  </section>
 
   <div class="ag-card">
     <h2>Obras sociales y formas de pago</h2>

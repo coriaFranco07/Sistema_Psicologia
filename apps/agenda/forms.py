@@ -30,6 +30,37 @@ class ValorSesionForm(forms.ModelForm):
             self.initial["valor_sesion_base"] = int(valor)
 
 
+class AumentoForm(forms.Form):
+    """Nuevo valor general desde un dia: en pesos o en porcentaje."""
+
+    valor = forms.DecimalField(
+        label="Precio nuevo ($)", required=False, min_value=Decimal("1"), max_digits=10, decimal_places=2,
+        widget=forms.NumberInput(attrs={"placeholder": "Ej: 35000"}),
+    )
+    porcentaje = forms.DecimalField(
+        label="O un porcentaje (%)", required=False, min_value=Decimal("0.1"), max_value=Decimal("1000"),
+        max_digits=6, decimal_places=2, widget=forms.NumberInput(attrs={"placeholder": "Ej: 15"}),
+        help_text="Redondeamos el resultado a $100.",
+    )
+    desde = forms.DateField(label="Desde el día", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    incluye_propios = forms.BooleanField(
+        label="Aumentar en la misma proporción a los pacientes con precio propio", required=False, initial=True
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if not self.errors and bool(cleaned.get("valor")) == bool(cleaned.get("porcentaje")):
+            raise ValidationError("Cargá el precio nuevo o el porcentaje, uno de los dos.")
+        return cleaned
+
+
+class MontoTurnoForm(forms.Form):
+    monto = forms.DecimalField(
+        label="Precio de esta sesión ($)", min_value=0, max_digits=10, decimal_places=2,
+        help_text="Cambia solo este turno. Poné 0 si no se cobra.",
+    )
+
+
 class ReglasAgendaForm(forms.ModelForm):
     """Duracion de la sesion, anticipacion, cancelacion y recordatorios."""
 

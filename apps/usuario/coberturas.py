@@ -64,5 +64,12 @@ class VinculoCoberturaUpdateView(PsicologoOwnerOrStaffMixin, UpdateView):
         return reverse("usuario:psicologo_paciente_list")
 
     def form_valid(self, form):
-        messages.success(self.request, "Cobertura del paciente actualizada.")
-        return super().form_valid(form)
+        from apps.agenda.precios import ajustando_agendados
+
+        with ajustando_agendados(self.object.id_psicologo_id) as ajuste:
+            respuesta = super().form_valid(form)
+        aviso = "Precio y cobertura del paciente actualizados."
+        if ajuste.cantidad:
+            aviso += f" También cambiamos el precio de sus turnos ya agendados ({ajuste.cantidad})."
+        messages.success(self.request, aviso)
+        return respuesta

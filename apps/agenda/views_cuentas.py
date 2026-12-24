@@ -9,14 +9,15 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Paciente
 
-from . import cobranza
-from .forms import PagoExternoForm
+from . import cobranza, precios
+from .forms import MontoTurnoForm, PagoExternoForm
 from .models import Cobro, Turno
 from .views import _parse_mes, _rango_mes, _TurnoPsicologoAccionView
 
@@ -119,6 +120,42 @@ class CobroBorrarView(PsicologoActivoRequiredMixin, View):
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("agenda:cuenta", paciente_pk=cobro.turno.paciente_id)
+
+
+class TurnoMontoView(_TurnoPsicologoAccionView):
+    """Cambia el precio de un turno puntual."""
+
+    VOLVER = {"agenda": "agenda:agenda", "historial": "agenda:historial"}
+
+    def _volver(self, request, turno):
+        destino = self.VOLVER.get(request.POST.get("volver") or request.GET.get("volver"))
+        return reverse(destino) if destino else reverse("agenda:cuenta", args=[turno.paciente_id])
+
+    def _render(self, request, turno, form):
+        volver = request.POST.get("volver") or request.GET.get("volver") or ""
+        return render(
+            request, "agenda/turno_monto.html",
+            {"turno": turno, "form": form, "volver": volver, "volver_url": self._volver(request, turno)},
+        )
+
+    def get(self, request, pk):
+        turno = self.get_turno(pk)
+        monto = turno.monto_sesion
+        inicial = None if monto is None else f"{monto:.2f}".removesuffix(".00")
+        return self._render(request, turno, MontoTurnoForm(initial={"monto": inicial}))
+
+    def post(self, request, pk):
+        turno = self.get_turno(pk)
+        form = MontoTurnoForm(request.POST)
+        if form.is_valid():
+            try:
+                precios.cambiar_monto(turno, form.cleaned_data["monto"])
+            except ValidationError as exc:
+                form.add_error("monto", exc)
+            else:
+                messages.success(request, "Precio del turno actualizado.")
+                return redirect(self._volver(request, turno))
+        return self._render(request, turno, form)
 
 
 class TurnoDevueltoView(_TurnoPsicologoAccionView):

@@ -197,7 +197,7 @@
                   <a class="patient-link-action primary" href="{% url 'usuario:paciente_detail' relacion.id_paciente.pk %}">Ver perfil</a>
                   {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' and not mostrar_columna_psicologo %}
                     <a class="patient-link-action" href="{% url 'agenda:turno_nuevo' %}?vinculo={{ relacion.pk }}">Agendar sesion</a>
-                    <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</a>
+                    <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">Precio y cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</a>
                   {% endif %}
                   {% if relacion.id_estado.dsc_estado|upper == 'ACTIVO' %}
                     <form class="patient-link-inline-form" method="post" action="{% url 'usuario:psicologo_paciente_deactivate' relacion.pk %}" onsubmit="return confirm('¿Cancelar el vínculo? También se cancelan sus turnos futuros{% if relacion.id_paciente.email_contacto %} y se le avisa por mail{% endif %}.');">
@@ -368,7 +368,7 @@
                   </a>
                   <a class="patient-link-action" href="{% url 'usuario:vinculo_cobertura_update' relacion.pk %}">
                     <i class="fa-solid fa-id-card" aria-hidden="true"></i>
-                    <span>Cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</span>
+                    <span>Precio y cobertura{% if relacion.es_obra_social and relacion.obra_social %}: {{ relacion.obra_social }}{% endif %}</span>
                   </a>
                   {% if relacion.id_paciente.sin_cuenta %}
                   <a class="patient-link-action" href="{% url 'usuario:ficha_editar' relacion.id_paciente.pk %}">

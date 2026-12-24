@@ -17,6 +17,7 @@ from apps.usuario.models import PsicologoOficina, PsicologoPaciente
 from . import google_meet
 from . import mercadopago as mp
 from .cobranza import registrar_pago_externo, registrar_pago_online  # noqa: F401
+from .precios import precio_para
 from .models import (
     MODALIDAD_PRESENCIAL,
     BloqueoAgenda,
@@ -74,13 +75,6 @@ def sesiones_restantes(vinculo):
     if not vinculo.es_obra_social or not vinculo.sesiones_autorizadas:
         return None
     return max(vinculo.sesiones_autorizadas - sesiones_usadas(vinculo), 0)
-
-
-def precio_para(psicologo, vinculo):
-    """Precio de la sesion para ese paciente: coseguro si es de obra social."""
-    if vinculo is not None and vinculo.es_obra_social:
-        return vinculo.coseguro
-    return psicologo.valor_sesion_base
 
 
 # --- Disponibilidad --------------------------------------------------------
@@ -252,7 +246,7 @@ def reservar_turno(
         _validar_horario_del_psicologo(psicologo, inicio, fin, ahora)
         modalidad = modalidad or Turno._meta.get_field("modalidad").default
 
-    precio = precio_para(psicologo, vinculo)
+    precio = precio_para(psicologo, vinculo, timezone.localtime(inicio).date())
     monto_online = config.monto_a_cobrar(precio) if reservado_por == Turno.POR_PACIENTE else None
 
     turno = Turno(

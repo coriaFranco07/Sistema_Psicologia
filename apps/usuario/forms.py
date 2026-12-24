@@ -1051,6 +1051,7 @@ class VinculoCoberturaForm(forms.ModelForm):
             "nro_afiliado",
             "plan_cobertura",
             "coseguro",
+            "precio_sesion",
             "sesiones_autorizadas",
             "sesiones_desde",
         ]
@@ -1060,6 +1061,7 @@ class VinculoCoberturaForm(forms.ModelForm):
             "nro_afiliado": forms.TextInput(attrs={"class": "app-input"}),
             "plan_cobertura": forms.TextInput(attrs={"class": "app-input", "placeholder": "Ej: 310"}),
             "coseguro": forms.NumberInput(attrs={"class": "app-input", "min": "0", "step": "100"}),
+            "precio_sesion": forms.NumberInput(attrs={"class": "app-input", "min": "0", "step": "any"}),
             "sesiones_autorizadas": forms.NumberInput(attrs={"class": "app-input", "min": "0"}),
             "sesiones_desde": forms.DateInput(attrs={"class": "app-input", "type": "date"}, format="%Y-%m-%d"),
         }
@@ -1077,12 +1079,16 @@ class VinculoCoberturaForm(forms.ModelForm):
             .order_by("dsc_obra_social")
         )
         self.fields["obra_social"].empty_label = "Elegí una obra social"
+        valor = self.instance.id_psicologo.valor_sesion_base
+        if valor:
+            self.fields["precio_sesion"].widget.attrs["placeholder"] = f"{valor:.0f}"
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("modalidad_pago") == PsicologoPaciente.MODALIDAD_OBRA_SOCIAL:
             if not cleaned.get("obra_social"):
                 self.add_error("obra_social", "Indicá la obra social del paciente.")
+            cleaned["precio_sesion"] = None
         else:
             # Los datos de cobertura solo aplican a pacientes de obra social.
             for campo in ("obra_social", "coseguro", "sesiones_autorizadas", "sesiones_desde"):

@@ -972,6 +972,15 @@ class PsicologoPaciente(models.Model):
         verbose_name="Coseguro por sesion",
         help_text="Lo que paga el paciente en cada sesion, si corresponde.",
     )
+    precio_sesion = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="Precio de la sesión para este paciente",
+        help_text="Dejalo vacío para cobrarle tu valor general.",
+    )
     sesiones_autorizadas = models.PositiveIntegerField(
         null=True,
         blank=True,

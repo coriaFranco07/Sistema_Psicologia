@@ -1,5 +1,5 @@
 {% extends "usuario/base_simple.html" %}
-{% block title %}Cobertura de {{ relacion.id_paciente.nombres }}{% endblock %}
+{% block title %}Precio y cobertura de {{ relacion.id_paciente.nombres }}{% endblock %}
 
 {% block extra_styles %}
 :root{--page-w:680px}
@@ -24,7 +24,7 @@
 <div class="at-page">
   <form method="post" class="at-card" id="cobertura-form">
     {% csrf_token %}
-    <h1>Cobertura de {{ relacion.id_paciente.nombres }}</h1>
+    <h1>Precio y cobertura de {{ relacion.id_paciente.nombres }}</h1>
     <p>Cómo paga este paciente sus sesiones. Si es de obra social, el sistema te avisa cuando se le están por terminar las sesiones autorizadas.</p>
 
     {% if relacion.es_obra_social and relacion.sesiones_autorizadas %}
@@ -38,6 +38,13 @@
     <div class="at-field">
       <label for="{{ form.modalidad_pago.id_for_label }}">{{ form.modalidad_pago.label }}</label>
       {{ form.modalidad_pago }}
+    </div>
+
+    <div class="at-field" data-solo-particular>
+      <label for="{{ form.precio_sesion.id_for_label }}">{{ form.precio_sesion.label }} ($)</label>
+      {{ form.precio_sesion }}
+      <small>{{ form.precio_sesion.help_text }}{% if relacion.id_psicologo.valor_sesion_base %} Hoy es ${{ relacion.id_psicologo.valor_sesion_base|floatformat:"-2g" }}.{% endif %} Si lo cambiás, también cambian sus turnos ya agendados que no tengan pagos.</small>
+      {% for error in form.precio_sesion.errors %}<p class="at-error">{{ error }}</p>{% endfor %}
     </div>
 
     <div data-solo-obra-social>
@@ -82,7 +89,12 @@
     var form = document.getElementById("cobertura-form");
     var select = form.querySelector("[name=modalidad_pago]");
     var bloque = form.querySelector("[data-solo-obra-social]");
-    function sync() { bloque.style.display = select.value === "OBRA_SOCIAL" ? "" : "none"; }
+    var particular = form.querySelector("[data-solo-particular]");
+    function sync() {
+      var obra = select.value === "OBRA_SOCIAL";
+      bloque.style.display = obra ? "" : "none";
+      particular.style.display = obra ? "none" : "";
+    }
     select.addEventListener("change", sync);
     sync();
   })();

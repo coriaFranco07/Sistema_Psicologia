@@ -429,3 +429,28 @@ class Cobro(models.Model):
 
     def __str__(self):
         return f"{self.get_medio_display()} {self.monto} ({self.fecha:%d/%m/%Y})"
+
+
+class AumentoPrecio(models.Model):
+    """Cambio del valor general de la sesion a partir de un dia (ver precios.py)."""
+
+    psicologo = models.ForeignKey(Psicologo, on_delete=models.CASCADE, related_name="aumentos")
+    desde = models.DateField()
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+    porcentaje = models.DecimalField(max_digits=9, decimal_places=2)
+    incluye_propios = models.BooleanField(default=True)
+    aplicado_en = models.DateTimeField(null=True, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-desde", "-pk")
+        verbose_name = "aumento de precio"
+        verbose_name_plural = "aumentos de precio"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("psicologo",), condition=models.Q(aplicado_en__isnull=True), name="un_aumento_pendiente"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.psicologo}: {self.valor} desde el {self.desde:%d/%m/%Y}"

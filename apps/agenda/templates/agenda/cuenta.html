@@ -43,6 +43,7 @@
           <span class="ag-actions">
             {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
             {% include "agenda/_registrar_pago.html" with volver="cuenta" %}
+            {% if turno.estado != "PENDIENTE_PAGO" %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}">Cambiar precio</a>{% endif %}
           </span>
         </div>
       {% empty %}<p class="ag-empty">Todavía no tiene turnos.</p>{% endfor %}

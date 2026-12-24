@@ -27,8 +27,9 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import google_meet
 from . import mercadopago as mp
 from . import services
-from . import calendario, cobranza, pdfs, whatsapp
+from . import calendario, cobranza, pdfs, precios, whatsapp
 from .forms import (
+    AumentoForm,
     BloqueoForm,
     CobroForm,
     FranjaHorariaForm,
@@ -240,8 +241,9 @@ class BloqueoEliminarView(PsicologoActivoRequiredMixin, View):
 class CobrosView(PsicologoActivoRequiredMixin, View):
     template_name = "agenda/cobros.html"
 
-    def _render(self, request, valor_form=None, cobro_form=None):
+    def _render(self, request, valor_form=None, cobro_form=None, aumento_form=None):
         psicologo = self.get_psicologo()
+        precios.aplicar_aumentos(psicologo)
         config = ConfiguracionAgenda.para(psicologo)
         return render(
             request,
@@ -252,6 +254,11 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
                 "mp_configurado": mp.esta_configurado(),
                 "valor_form": valor_form or ValorSesionForm(instance=psicologo),
                 "cobro_form": cobro_form or CobroForm(instance=config),
+                "aumento": precios.aumento_pendiente(psicologo),
+                "aumento_form": aumento_form or AumentoForm(),
+                "precios_propios": PsicologoPaciente.objects.select_related("id_paciente").filter(
+                    id_psicologo=psicologo, id_estado__dsc_estado__iexact="ACTIVO", precio_sesion__isnull=False
+                ).order_by("id_paciente__nombres"),
             },
         )
 
@@ -260,7 +267,15 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
 
     def post(self, request):
         psicologo = self.get_psicologo()
-        if request.POST.get("accion") == "valor":
+        accion = request.POST.get("accion")
+        if accion == "aumento":
+            return self._aumento(request, psicologo)
+        if accion == "cancelar_aumento":
+            cambiados = precios.cancelar_aumento(psicologo)
+            aviso = f" {cambiados} turnos agendados volvieron al precio anterior." if cambiados else ""
+            messages.success(request, f"Cancelaste el cambio de precio.{aviso}")
+            return redirect("agenda:cobros")
+        if accion == "valor":
             valor_form = ValorSesionForm(request.POST, instance=psicologo)
             if valor_form.is_valid():
                 valor_form.save()
@@ -273,6 +288,22 @@ class CobrosView(PsicologoActivoRequiredMixin, View):
             messages.success(request, "Forma de cobro guardada.")
             return redirect("agenda:cobros")
         return self._render(request, cobro_form=cobro_form)
+
+    def _aumento(self, request, psicologo):
+        form = AumentoForm(request.POST)
+        if form.is_valid():
+            try:
+                aumento, cambiados = precios.programar_aumento(psicologo, **form.cleaned_data)
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                aviso = f" Ya lo pasamos a {cambiados} turnos agendados." if cambiados else ""
+                messages.success(
+                    request,
+                    f"Tu sesión pasa a valer {cobranza.pesos(aumento.valor)} desde el {aumento.desde:%d/%m/%Y}.{aviso}",
+                )
+                return redirect("agenda:cobros")
+        return self._render(request, aumento_form=form)
 
 
 class ReglasAgendaView(PsicologoActivoRequiredMixin, View):
@@ -798,6 +829,10 @@ class ReservarTurnoView(PacienteRequiredMixin, View):
                 "semana": semana,
                 "hay_mas": (semana + 1) * self.DIAS_POR_PAGINA <= config.dias_a_futuro,
                 "precio": precio,
+                "aumento": (
+                    aumento if (aumento := precios.aumento_pendiente(psicologo)) and not vinculo.es_obra_social else None
+                ),
+                "precio_nuevo": precios.precio_para(psicologo, vinculo, aumento.desde) if aumento else None,
                 "monto_online": config.monto_a_cobrar(precio),
                 "sesiones_restantes": services.sesiones_restantes(vinculo),
             },

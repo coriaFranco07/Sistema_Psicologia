@@ -36,7 +36,8 @@
           <span class="ag-actions">
             {% if turno.estado == "REALIZADO" and not turno.nota_clinica %}<a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}&volver=historial">Escribir nota</a>{% endif %}
             {% if turno.tiene_pagos and turno.estado != "CANCELADO" %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
-            {% if turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% include "agenda/_registrar_pago.html" with volver="historial" %}{% endif %}
+            {% if turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% include "agenda/_registrar_pago.html" with volver="historial" %}
+              <a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}?volver=historial">Cambiar precio</a>{% endif %}
           </span>
         </div>
       {% empty %}
