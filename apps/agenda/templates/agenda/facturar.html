@@ -8,7 +8,7 @@
   <form method="post" class="ag-card" id="facturar">{% csrf_token %}
     <h2>Factura C</h2>
     <p class="fa-total">${{ turno.monto_sesion|floatformat:"-2g" }}</p>
-    <p class="ag-lead">Sesión del {{ turno.inicio|date:"d/m/Y" }}. En la factura dice "Honorarios profesionales" y la fecha.</p>
+    <p class="ag-lead">{% if turno.es_parte %}Su parte de la sesión{% else %}Sesión{% endif %} del {{ turno.inicio|date:"d/m/Y" }}. En la factura dice "Honorarios profesionales" y la fecha.</p>
     {% if prueba %}<div class="ag-alert">Ambiente de pruebas: esta factura no tiene validez.</div>{% endif %}
     {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
     {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}

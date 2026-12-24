@@ -1,0 +1,35 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Parejas y familias{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'usuario:psicologo_paciente_list' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>Parejas y familias</h1>
+    <p>Los pacientes que atendés juntos. Cada uno conserva su historia y sus pagos.</p>
+  </div>
+  <div class="ag-actions"><a class="ag-btn" href="{% url 'agenda:grupo_nuevo' %}">+ Nueva pareja o familia</a></div></div>
+
+  <section class="ag-card">
+    <div class="ag-list">
+      {% for grupo in activos %}
+        <div class="ag-item">
+          <span class="ag-who"><strong>{{ grupo.nombre_visible }}</strong><small>{% if grupo.nombre %}{{ grupo.quienes }}<br>{% endif %}{% if grupo.proxima %}Próxima sesión: {{ grupo.proxima|date:"l d/m, H:i" }} h{% else %}Sin turnos agendados{% endif %}</small></span>
+          <span class="ag-tags"><span class="ag-badge">{{ grupo.get_tipo_display }}</span>{% if grupo.deuda %}<span class="ag-badge bad">Deben ${{ grupo.deuda|floatformat:"-2g" }}</span>{% endif %}</span>
+          <span class="ag-actions"><a class="ag-btn small light" href="{% url 'agenda:turno_nuevo' %}?grupo={{ grupo.pk }}">Agendar</a><a class="ag-btn small" href="{% url 'agenda:grupo' grupo.pk %}">Ver</a></span>
+        </div>
+      {% empty %}<p class="ag-empty">Todavía no armaste ninguna. Primero cargá a cada persona en Mis pacientes y después juntalas acá.</p>{% endfor %}
+    </div>
+  </section>
+
+  {% if cerrados %}<section class="ag-card">
+    <h2>Ya no se atienden juntos</h2>
+    <div class="ag-list">{% for grupo in cerrados %}
+      <div class="ag-item"><span class="ag-who"><strong>{{ grupo.nombre_visible }}</strong><small>Hasta el {{ grupo.cerrado_en|date:"d/m/Y" }}</small></span>
+        {% if grupo.deuda %}<span class="ag-badge bad">Deben ${{ grupo.deuda|floatformat:"-2g" }}</span>{% endif %}
+        <a class="ag-btn small light" href="{% url 'agenda:grupo' grupo.pk %}">Ver</a></div>
+    {% endfor %}</div>
+  </section>{% endif %}
+</div>
+{% endblock %}

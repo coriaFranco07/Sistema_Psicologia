@@ -1,4 +1,5 @@
 {% extends "usuario/base_simple.html" %}
+{% load historias %}
 {% block title %}Historias clínicas{% endblock %}
 {% block extra_styles %}:root{--page-w:1100px}{% include "clinica/_estilos.html" %}{% endblock %}
 {% block back_url %}{% url 'panel_psicologo' %}{% endblock %}
@@ -22,16 +23,16 @@
     <h2>Para resolver</h2>
     <ul class="cl-rows">
       {% for copia in copias %}
-      <li><span><strong>{{ copia.historia.paciente.nombres }}</strong> pidió la copia de su historia clínica. {% if copia.vencida %}<span class="ag-badge bad">Venció el {{ copia.vence_en|date:"d/m H:i" }}</span>{% else %}<span class="ag-badge warn">Entregar antes del {{ copia.vence_en|date:"d/m H:i" }}</span>{% endif %}</span>
-        <a class="ag-btn small" href="{% url 'clinica:historia' copia.historia.paciente_id %}">Revisar y entregar</a></li>
+      <li><span><strong>{{ copia.pedida_por.nombres }}</strong> pidió la copia de {% if copia.historia.grupo_id %}la historia conjunta{% else %}su historia clínica{% endif %}. {% if copia.vencida %}<span class="ag-badge bad">Venció el {{ copia.vence_en|date:"d/m H:i" }}</span>{% else %}<span class="ag-badge warn">Entregar antes del {{ copia.vence_en|date:"d/m H:i" }}</span>{% endif %}</span>
+        <a class="ag-btn small" href="{% historia_url 'historia' copia.historia %}">Revisar y entregar</a></li>
       {% endfor %}
       {% for evaluacion in evaluaciones %}
       <li><span><strong>{{ evaluacion.paciente.nombres }}</strong> respondió el {{ evaluacion.get_tipo_display }}.</span>
         <a class="ag-btn small light" href="{% url 'clinica:evaluacion_detalle' evaluacion.pk %}">Ver resultado</a></li>
       {% endfor %}
       {% for turno in sin_nota %}
-      <li><span>Falta la nota de <strong>{{ turno.paciente.nombres }}</strong>, sesión del {{ turno.inicio|date:"d/m H:i" }}.</span>
-        <a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}">Escribir nota</a></li>
+      <li><span>Falta la nota de <strong>{{ turno.nombre_visible }}</strong>, sesión del {{ turno.inicio|date:"d/m H:i" }}.</span>
+        <a class="ag-btn small light" href="{% nota_url turno %}">Escribir nota</a></li>
       {% endfor %}
     </ul>
   </section>
@@ -59,5 +60,17 @@
       {% endfor %}
     </div>
   </section>
+
+  {% if juntos %}<section class="ag-card">
+    <h2>Parejas y familias</h2>
+    <div class="ag-list">{% for fila in juntos %}
+      <article class="ag-item">
+        <div class="ag-who"><strong>{{ fila.grupo.nombre_visible }}</strong>
+          <small>{% if fila.historia.total_notas %}{{ fila.historia.total_notas }} nota{{ fila.historia.total_notas|pluralize }}, la última del {{ fila.historia.ultima|date:"d/m/Y" }}{% else %}Todavía sin notas{% endif %}</small></div>
+        {% if not fila.grupo.activo %}<span class="ag-badge muted">Ya no se atienden juntos</span>{% endif %}
+        <a class="ag-btn small light" href="{% url 'clinica:historia_conjunta' fila.grupo.pk %}">Abrir historia</a>
+      </article>
+    {% endfor %}</div>
+  </section>{% endif %}
 </div>
 {% endblock %}

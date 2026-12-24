@@ -6,8 +6,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.chat.services import validar_adjunto
-from apps.usuario.models import Psicologo, PsicologoOficina, PsicologoPaciente
+from apps.usuario.models import Grupo, Paciente, Psicologo, PsicologoOficina, PsicologoPaciente
 
+from .cobranza import pesos
 from .facturas import cuit_valido
 from .models import (
     MODALIDAD_CHOICES,
@@ -371,11 +372,9 @@ class _FechaHoraMixin:
 
 
 class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
-    vinculo = forms.ModelChoiceField(
-        queryset=PsicologoPaciente.objects.none(),
-        label="Paciente",
-        widget=forms.Select(attrs={"class": "app-select"}),
-    )
+    # El pk del vinculo o, si es una pareja o familia, "g" y el suyo. Queda como
+    # {"paciente": ...} o {"grupo": ...}, que es lo que reciben los servicios.
+    vinculo = forms.ChoiceField(label="Paciente", widget=forms.Select(attrs={"class": "app-select"}))
     fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"class": "app-input", "type": "date"}))
     hora = forms.TimeField(label="Hora", widget=forms.TimeInput(attrs={"class": "app-input", "type": "time"}))
     modalidad = forms.ChoiceField(
@@ -401,7 +400,7 @@ class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
 
     def __init__(self, *args, psicologo=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["vinculo"].queryset = (
+        vinculos = (
             PsicologoPaciente.objects.select_related("id_paciente")
             .filter(
                 id_psicologo=psicologo,
@@ -410,8 +409,21 @@ class TurnoPsicologoForm(_FechaHoraMixin, forms.Form):
             )
             .order_by("id_paciente__nombres")
         )
-        self.fields["vinculo"].label_from_instance = lambda vinculo: vinculo.id_paciente.nombres
+        grupos = Grupo.objects.filter(psicologo=psicologo, cerrado_en__isnull=True).prefetch_related("miembros__paciente")
+        self.elegibles = {str(v.pk): {"paciente": v.id_paciente} for v in vinculos}
+        self.elegibles |= {f"g{g.pk}": {"grupo": g} for g in grupos}
+        opciones = [("", "Elegí uno")] + [(str(v.pk), v.id_paciente.nombres) for v in vinculos]
+        if grupos:
+            self.fields["vinculo"].label = "¿Con quién?"
+            opciones.append((
+                "Parejas y familias",
+                [(f"g{g.pk}", f"{g.nombre_visible} ({g.duracion_minutos} min, {pesos(g.precio_sesion)})") for g in grupos],
+            ))
+        self.fields["vinculo"].choices = opciones
         self.fields["sede"].queryset = PsicologoOficina.activas_de(psicologo)
+
+    def clean_vinculo(self):
+        return self.elegibles[self.cleaned_data["vinculo"]]
 
     def clean(self):
         return _validar_sede(self, super().clean())
@@ -422,11 +434,11 @@ class SesionPasadaForm(TurnoPsicologoForm):
 
     cantidad = None
     estado = forms.ChoiceField(
-        label="¿Cómo fue?", choices=((Turno.ESTADO_REALIZADO, "Se hizo"), (Turno.ESTADO_AUSENTE, "El paciente faltó"))
+        label="¿Cómo fue?", choices=((Turno.ESTADO_REALIZADO, "Se hizo"), (Turno.ESTADO_AUSENTE, "Faltó"))
     )
     monto = forms.DecimalField(
         label="Precio de cada sesión ($)", required=False, min_value=0, max_digits=10, decimal_places=2,
-        help_text="Si lo dejás vacío usamos el precio actual del paciente.",
+        help_text="Si lo dejás vacío usamos el precio actual.",
     )
     medio = forms.ChoiceField(
         label="¿Ya la pagó?", required=False, choices=(("", "Todavía no"), *((v, f"Sí, {t.lower()}") for v, t in Turno.MEDIO_CHOICES))
@@ -482,3 +494,59 @@ class PagoExternoForm(forms.Form):
     fecha = forms.DateField(
         label="Fecha", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
     )
+
+
+class PartesForm(forms.Form):
+    """Lo que paga cada uno en una sesion de pareja o familia."""
+
+    def __init__(self, *args, partes, **kwargs):
+        super().__init__(*args, **kwargs)
+        for parte in partes:
+            self.fields[str(parte.paciente_id)] = forms.DecimalField(
+                label=f"{parte.paciente.nombres} ($)", min_value=0, max_digits=10, decimal_places=2,
+                initial=f"{parte.monto:.2f}".removesuffix(".00"),
+            )
+
+    @property
+    def montos(self):
+        return {int(paciente): monto for paciente, monto in self.cleaned_data.items()}
+
+
+class GrupoForm(forms.ModelForm):
+    """Alta y edicion de una pareja o familia. Quienes son se elige solo al crearla."""
+
+    integrantes = forms.ModelMultipleChoiceField(
+        queryset=Paciente.objects.none(), label="¿Quiénes son?", widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Marcá quiénes son."},
+    )
+    acordado = forms.BooleanField(
+        label="Todos saben que se van a atender juntos en MenteClara",
+        error_messages={"required": "Antes de seguir, hablalo con todos."},
+    )
+
+    field_order = ["tipo", "integrantes", "nombre", "duracion_minutos", "precio_sesion", "forma_pago", "pagador", "acordado"]
+
+    class Meta:
+        model = Grupo
+        fields = ("tipo", "nombre", "duracion_minutos", "precio_sesion", "forma_pago", "pagador")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        grupo = self.instance
+        if grupo.pk:
+            for campo in ("tipo", "integrantes", "acordado"):
+                del self.fields[campo]
+            pacientes = Paciente.objects.filter(pk__in=[p.pk for p in grupo.personas])
+            self.initial["precio_sesion"] = f"{grupo.precio_sesion:.2f}".removesuffix(".00")
+        else:
+            pacientes = Paciente.objects.filter(
+                psicologo_pacientes__id_psicologo=grupo.psicologo,
+                psicologo_pacientes__id_estado__dsc_estado__iexact="ACTIVO",
+                psicologo_pacientes__id_estado__flg_activo=True,
+            ).distinct()
+            self.fields["integrantes"].queryset = pacientes.order_by("nombres")
+            self.fields["integrantes"].label_from_instance = lambda p: p.nombres
+        self.fields["pagador"].queryset = pacientes.order_by("nombres")
+        self.fields["pagador"].label_from_instance = lambda p: p.nombres
+        self.fields["pagador"].empty_label = "Elegí quién"
+        self.fields["pagador"].label = "¿Quién?"

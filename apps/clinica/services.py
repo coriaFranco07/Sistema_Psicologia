@@ -14,6 +14,7 @@ from apps.core.notifications import send_branded_email
 from . import consentimiento
 from .models import (
     AccesoHistoria,
+    AutorizacionCopia,
     Consentimiento,
     Evaluacion,
     HistoriaClinica,
@@ -28,9 +29,14 @@ DIAS_NOTAS_PENDIENTES = 60
 
 # --- Historia y notas ---------------------------------------------------------
 
-def historia_para(psicologo, paciente):
-    """La historia del psicologo con ese paciente. Se abre sola si hay vinculo activo;
-    si el vinculo termino, solo se encuentra la que ya existia."""
+def historia_para(psicologo, paciente=None, grupo=None):
+    """La historia del psicologo con ese paciente o, aparte, la conjunta de una pareja o familia.
+    Se abre sola si se siguen atendiendo; si no, solo se encuentra la que ya existia."""
+    if grupo is not None:
+        historia = HistoriaClinica.objects.filter(psicologo=psicologo, grupo=grupo).first()
+        if historia is None and grupo.activo and grupo.psicologo_id == psicologo.pk:
+            historia, _ = HistoriaClinica.objects.get_or_create(psicologo=psicologo, grupo=grupo)
+        return historia
     historia = HistoriaClinica.objects.filter(psicologo=psicologo, paciente=paciente).first()
     if historia is None and vinculo_activo(psicologo, paciente) is not None:
         historia, _ = HistoriaClinica.objects.get_or_create(psicologo=psicologo, paciente=paciente)
@@ -78,7 +84,7 @@ def registrar_acceso(historia, usuario, accion):
 
 def con_autor(historia, registros):
     """Agrega a cada registro el nombre de quien lo hizo (el usuario solo guarda el DNI)."""
-    nombres = {str(p.dni): p.nombres for p in (historia.psicologo, historia.paciente)}
+    nombres = {str(p.dni): p.nombres for p in (historia.psicologo, *historia.personas)}
     registros = list(registros)
     for registro in registros:
         usuario = registro.autor
@@ -107,8 +113,10 @@ def guardar_ficha(historia, valores, usuario):
 
 @transaction.atomic
 def crear_nota(historia, *, fecha, modalidad, texto, usuario, turno=None):
-    if turno is not None and (turno.psicologo_id, turno.paciente_id) != (historia.psicologo_id, historia.paciente_id):
-        raise ValidationError("Ese turno no es de este paciente.")
+    if turno is not None and (turno.psicologo_id, turno.paciente_id, turno.grupo_id) != (
+        historia.psicologo_id, historia.paciente_id, historia.grupo_id
+    ):
+        raise ValidationError("Ese turno no es de esta historia.")
     if fecha > timezone.now() + timedelta(hours=1):
         raise ValidationError("La fecha de la sesión no puede ser futura.")
     try:
@@ -136,27 +144,41 @@ def corregir_nota(nota, *, texto, motivo, usuario):
     return version
 
 
-def sesiones_sin_nota(psicologo, paciente=None):
+def sesiones_sin_nota(psicologo, historia=None):
     """Sesiones realizadas en los ultimos dias que todavia no tienen nota."""
-    turnos = Turno.objects.select_related("paciente").filter(
+    turnos = Turno.objects.con_personas().filter(
         psicologo=psicologo,
         estado=Turno.ESTADO_REALIZADO,
         nota_clinica__isnull=True,
         inicio__gte=timezone.now() - timedelta(days=DIAS_NOTAS_PENDIENTES),
     )
-    if paciente is not None:
-        turnos = turnos.filter(paciente=paciente)
+    if historia is not None:
+        turnos = turnos.filter(paciente=historia.paciente_id, grupo=historia.grupo_id)
     return turnos.order_by("-inicio")
 
 
 # --- Copia de la historia para el paciente -----------------------------------------
 
 def pedir_copia(historia, paciente):
+    """Si es la conjunta, antes de entregarla tienen que autorizar todos los que participaron."""
     try:
         with transaction.atomic():
             solicitud = SolicitudCopia.objects.create(historia=historia, pedida_por=paciente)
     except IntegrityError as exc:
         raise ValidationError("Ya pediste la copia. Te avisamos por mail cuando esté lista.") from exc
+    for persona in solicitud.faltan_autorizar:
+        if persona.sin_cuenta:
+            continue  # el psicologo le pide que autorice por escrito
+        send_branded_email(
+            to_email=persona.email,
+            subject="Necesitamos tu autorización",
+            heading="Te piden una autorización",
+            intro=f"Hola {persona.nombres}, hay un pedido que necesita tu autorización.",
+            body_lines=["Entrá a Mi salud para ver de qué se trata y decidir."],
+            footer_note="Si no estás de acuerdo, no hace falta que hagas nada.",
+            cta_label="Ir a Mi salud",
+            cta_url=absolute(reverse("clinica:mi_salud")),
+        )
     send_branded_email(
         to_email=historia.psicologo.email,
         subject="Un paciente pidió la copia de su historia clínica",
@@ -164,7 +186,9 @@ def pedir_copia(historia, paciente):
         intro=f"Hola {historia.psicologo.nombres}, un paciente pidió la copia de su historia clínica.",
         body_lines=[
             f"Tenés que entregarla antes del {timezone.localtime(solicitud.vence_en):%d/%m a las %H:%M} h (48 horas, Ley 26.529).",
-            "Entrá a Historias clínicas, revisala y tocá Entregar copia.",
+            "Es la historia de sesiones conjuntas: antes tienen que autorizar los demás que participaron."
+            if historia.grupo_id
+            else "Entrá a Historias clínicas, revisala y tocá Entregar copia.",
         ],
         footer_note="Por privacidad no ponemos el nombre del paciente en este mail.",
         cta_label="Ver el pedido",
@@ -173,16 +197,36 @@ def pedir_copia(historia, paciente):
     return solicitud
 
 
+def autorizar_copia(solicitud, paciente, por=AutorizacionCopia.PACIENTE):
+    if solicitud.entregada_en or paciente not in solicitud.faltan_autorizar:
+        raise ValidationError("Ese pedido ya no necesita esta autorización.")
+    AutorizacionCopia.objects.get_or_create(solicitud=solicitud, paciente=paciente, defaults={"por": por})
+    if por == AutorizacionCopia.PACIENTE and not SolicitudCopia.objects.get(pk=solicitud.pk).faltan_autorizar:
+        send_branded_email(
+            to_email=solicitud.historia.psicologo.email,
+            subject="Ya podés entregar una copia",
+            heading="Autorizaron todos",
+            intro=f"Hola {solicitud.historia.psicologo.nombres}, ya están las autorizaciones que faltaban.",
+            body_lines=["Entrá a Historias clínicas, revisala y tocá Entregar copia."],
+            footer_note="Por privacidad no ponemos nombres en este mail.",
+            cta_label="Ver el pedido",
+            cta_url=absolute(reverse("clinica:inicio")),
+        )
+
+
 def entregar_copia(solicitud, usuario):
+    faltan = solicitud.faltan_autorizar
+    if faltan:
+        raise ValidationError(f"Falta que autorice: {', '.join(p.nombres for p in faltan)}.")
     if solicitud.entregada_en is None:
         solicitud.entregada_en = timezone.now()
         solicitud.save(update_fields=["entregada_en"])
         registrar_acceso(solicitud.historia, usuario, AccesoHistoria.ENTREGAR)
         send_branded_email(
-            to_email=solicitud.historia.paciente.email,
+            to_email=solicitud.pedida_por.email,
             subject="Ya podés descargar tu copia",
             heading="Tu copia está lista",
-            intro=f"Hola {solicitud.historia.paciente.nombres}, la copia que pediste ya se puede descargar.",
+            intro=f"Hola {solicitud.pedida_por.nombres}, la copia que pediste ya se puede descargar.",
             body_lines=["La encontrás en Mi salud, dentro de MenteClara."],
             footer_note="Es un documento confidencial: guardalo en un lugar seguro.",
             cta_label="Ir a Mi salud",
@@ -193,7 +237,7 @@ def entregar_copia(solicitud, usuario):
 
 # --- Consentimiento -----------------------------------------------------------------
 
-def aceptar_consentimiento(psicologo, paciente, *, nombre, dni, relacion=""):
+def aceptar_consentimiento(psicologo, paciente, *, nombre, dni, relacion="", grupo=None):
     if vinculo_activo(psicologo, paciente) is None:
         raise ValidationError("No tenés un vínculo activo con este psicólogo.")
     try:
@@ -201,8 +245,9 @@ def aceptar_consentimiento(psicologo, paciente, *, nombre, dni, relacion=""):
             return Consentimiento.objects.create(
                 psicologo=psicologo,
                 paciente=paciente,
-                version=consentimiento.VERSION,
-                texto=consentimiento.texto_para(psicologo),
+                grupo=grupo,
+                version=consentimiento.VERSION_CONJUNTO if grupo else consentimiento.VERSION,
+                texto=consentimiento.texto_para(psicologo, grupo),
                 firmante_nombre=nombre,
                 firmante_dni=dni,
                 responsable_relacion=relacion,
@@ -218,8 +263,9 @@ def revocar_consentimiento(registro):
         to_email=registro.psicologo.email,
         subject="Un paciente revocó su consentimiento",
         heading="Consentimiento revocado",
-        intro=f"Hola {registro.psicologo.nombres}, un paciente revocó el consentimiento informado.",
-        body_lines=["Ponete en contacto para conversar cómo seguir."],
+        intro=f"Hola {registro.psicologo.nombres}, un paciente revocó el consentimiento informado"
+        f"{' de las sesiones conjuntas' if registro.grupo_id else ''}.",
+        body_lines=["Ponete en contacto para conversar cómo seguir. No cancelamos ningún turno."],
         footer_note="Lo ves en la historia clínica del paciente.",
         cta_label="Ver historias clínicas",
         cta_url=absolute(reverse("clinica:inicio")),
@@ -289,7 +335,7 @@ def pendientes_del_psicologo(psicologo):
     )
     return {
         "copias": list(
-            SolicitudCopia.objects.select_related("historia__paciente")
+            SolicitudCopia.objects.select_related("historia__paciente", "historia__grupo", "pedida_por")
             .filter(historia__psicologo=psicologo, entregada_en__isnull=True)
             .order_by("pedida_en")
         ),

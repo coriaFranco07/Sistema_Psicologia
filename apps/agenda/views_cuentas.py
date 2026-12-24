@@ -17,9 +17,9 @@ from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from apps.usuario.models import Paciente
 
 from . import ausencias, cobranza, facturas, precios, transferencias
-from .forms import MontoTurnoForm, PagoExternoForm
+from .forms import MontoTurnoForm, PagoExternoForm, PartesForm
 from .models import Cobro, ConfiguracionAgenda, Turno
-from .views import _parse_mes, _rango_mes, _TurnoPsicologoAccionView
+from .views import _CuentaPsicologoView, _parse_mes, _rango_mes, _TurnoPsicologoAccionView
 
 
 class CuentasView(PsicologoActivoRequiredMixin, View):
@@ -68,12 +68,11 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
     def _render(self, request, paciente, form=None):
         psicologo = self.get_psicologo()
         deuda = cobranza.deuda_de(psicologo, paciente)
-        turnos = facturas.agregar_facturas(
-            Turno.objects.filter(psicologo=psicologo, paciente=paciente)
-            .exclude(Q(estado=Turno.ESTADO_CANCELADO) & ~Q(cargo_ausencia__gt=0))
-            .prefetch_related("cobros")
-            .order_by("-inicio")[: self.TURNOS]
-        )
+        estados = [e for e, _ in Turno.ESTADO_CHOICES if e != Turno.ESTADO_CANCELADO]
+        turnos = cobranza.cuentas(psicologo, paciente, estados=estados, ausencias=[Turno.ESTADO_CANCELADO])
+        # Las partes en las que paga otro no son de esta cuenta.
+        turnos = [t for t in reversed(turnos) if not t.es_parte or t.monto or t.pagos][: self.TURNOS]
+        turnos = facturas.agregar_facturas(turnos)
         config = ConfiguracionAgenda.para(psicologo)
         if form is None:
             form = PagoExternoForm(
@@ -118,13 +117,13 @@ class CuentaPacienteView(PsicologoActivoRequiredMixin, View):
 
 class CobroBorrarView(PsicologoActivoRequiredMixin, View):
     def post(self, request, pk):
-        cobro = get_object_or_404(Cobro.objects.select_related("turno"), pk=pk, turno__psicologo=self.get_psicologo())
+        cobro = get_object_or_404(Cobro.objects.select_related("turno", "participacion"), pk=pk, turno__psicologo=self.get_psicologo())
         try:
             cobranza.borrar_cobro(cobro)
             messages.success(request, "Pago borrado.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
-        return redirect("agenda:cuenta", paciente_pk=cobro.turno.paciente_id)
+        return redirect("agenda:cuenta", paciente_pk=cobro.paciente.pk)
 
 
 class TurnoMontoView(_TurnoPsicologoAccionView):
@@ -134,7 +133,11 @@ class TurnoMontoView(_TurnoPsicologoAccionView):
 
     def _volver(self, request, turno):
         destino = self.VOLVER.get(request.POST.get("volver") or request.GET.get("volver"))
-        return reverse(destino) if destino else reverse("agenda:cuenta", args=[turno.paciente_id])
+        if destino:
+            return reverse(destino)
+        if turno.grupo_id:
+            return reverse("agenda:grupo", args=[turno.grupo_id])
+        return reverse("agenda:cuenta", args=[turno.paciente_id])
 
     def _render(self, request, turno, form):
         volver = request.POST.get("volver") or request.GET.get("volver") or ""
@@ -145,28 +148,33 @@ class TurnoMontoView(_TurnoPsicologoAccionView):
 
     def get(self, request, pk):
         turno = self.get_turno(pk)
+        if turno.grupo_id:
+            return self._render(request, turno, PartesForm(partes=turno.partes))
         monto = turno.monto_sesion
         inicial = None if monto is None else f"{monto:.2f}".removesuffix(".00")
         return self._render(request, turno, MontoTurnoForm(initial={"monto": inicial}))
 
     def post(self, request, pk):
         turno = self.get_turno(pk)
-        form = MontoTurnoForm(request.POST)
+        form = PartesForm(request.POST, partes=turno.partes) if turno.grupo_id else MontoTurnoForm(request.POST)
         if form.is_valid():
             try:
-                precios.cambiar_monto(turno, form.cleaned_data["monto"])
+                if turno.grupo_id:
+                    precios.cambiar_partes(turno, form.montos)
+                else:
+                    precios.cambiar_monto(turno, form.cleaned_data["monto"])
             except ValidationError as exc:
-                form.add_error("monto", exc)
+                form.add_error(None if turno.grupo_id else "monto", exc)
             else:
                 messages.success(request, "Precio del turno actualizado.")
                 return redirect(self._volver(request, turno))
         return self._render(request, turno, form)
 
 
-class TurnoDevueltoView(_TurnoPsicologoAccionView):
+class TurnoDevueltoView(_CuentaPsicologoView):
     def post(self, request, pk):
         try:
-            cobranza.marcar_devuelto(self.get_turno(pk))
+            cobranza.marcar_devuelto(self.get_cuenta(pk))
             messages.success(request, "Listo: ese pago ya no cuenta como cobrado.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))

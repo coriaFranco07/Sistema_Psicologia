@@ -46,16 +46,18 @@ def del_ambiente():
     return Factura.objects.filter(prueba=not settings.ARCA_PRODUCCION)
 
 
-def agregar_facturas(turnos):
-    """Le pone a cada turno `factura`: la ultima C que no esta anulada ni rechazada."""
-    turnos = list(turnos)
+def agregar_facturas(cuentas):
+    """Le pone a cada cuenta (Turno o participante) `factura`: la ultima C que no esta anulada ni
+    rechazada."""
+    cuentas = list(cuentas)
+    turnos = [c.turno_id if c.es_parte else c.pk for c in cuentas]
     vigentes = {
-        f.turno_id: f
+        (f.turno_id, f.participacion_id): f
         for f in del_ambiente().filter(turno__in=turnos, tipo=arca.FACTURA_C).vigentes().order_by("pk")
     }
-    for turno in turnos:
-        turno.factura = vigentes.get(turno.pk)
-    return turnos
+    for cuenta in cuentas:
+        cuenta.factura = vigentes.get((cuenta.turno_id, cuenta.pk) if cuenta.es_parte else (cuenta.pk, None))
+    return cuentas
 
 
 def se_puede_facturar(turno):
@@ -81,7 +83,8 @@ def _reservar(psicologo, turno, **campos):
         raise ValidationError("Tenés una factura sin terminar. Entrá a Facturas y reintentala antes de hacer otra.")
     return Factura.objects.create(
         psicologo=psicologo,
-        turno=turno,
+        turno=turno.turno if turno.es_parte else turno,
+        participacion=turno if turno.es_parte else None,
         prueba=not settings.ARCA_PRODUCCION,
         cuit=datos.cuit,
         punto_venta=datos.punto_venta,
@@ -98,9 +101,11 @@ def _reservar(psicologo, turno, **campos):
 
 
 def emitir(turno, *, nombre, doc_nro=0, condicion_iva=CONSUMIDOR_FINAL):
-    """Factura C por el precio de la sesion."""
+    """Factura C por el precio de la sesion o, en las conjuntas, por la parte de esa persona."""
     with transaction.atomic():
-        turno = Turno.objects.select_for_update().select_related("psicologo", "paciente").get(pk=turno.pk)
+        turno = type(turno).objects.select_for_update().get(pk=turno.pk)
+        if not turno.es_parte and turno.grupo_id:
+            raise ValidationError("En una sesión conjunta se factura a cada persona su parte.")
         if not se_puede_facturar(turno):
             raise ValidationError("Se factura una sesión realizada o con un pago registrado, y con precio.")
         if turno.facturado:
@@ -134,7 +139,7 @@ def anular(factura):
             raise ValidationError("Esta factura ya está anulada.")
         nota = _reservar(
             factura.psicologo,
-            factura.turno,
+            factura.cuenta,
             tipo=arca.NOTA_CREDITO_C,
             asociada=factura,
             importe=factura.importe,

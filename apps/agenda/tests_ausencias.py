@@ -111,12 +111,12 @@ class AusenciasTests(AgendaBaseTestCase):
         turno = Turno.objects.get(pk=turno.pk)
         self.assertEqual((turno.monto_pagado, turno.saldo), (15000, 0))
         self.assertEqual(Cobro.objects.get(devuelto_en__isnull=False).monto, 15000)
-        self.assertFalse(cobranza.pagos_a_devolver(self.psicologo).exists())
+        self.assertFalse(cobranza.pagos_a_devolver(self.psicologo))
         with self.assertRaises(ValidationError):
             precios.cambiar_monto(turno, 100)
         self.assertTrue(facturas.se_puede_facturar(turno))
         ausencias.no_cobrar(turno)
-        self.assertTrue(cobranza.pagos_a_devolver(self.psicologo).exists())
+        self.assertTrue(cobranza.pagos_a_devolver(self.psicologo))
 
     def test_el_paciente_acepta_antes_de_reservar(self):
         self.client.force_login(self.user_paciente)

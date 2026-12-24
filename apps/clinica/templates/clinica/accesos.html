@@ -1,10 +1,11 @@
 {% extends "usuario/base_simple.html" %}
+{% load historias %}
 {% block title %}Accesos a la historia{% endblock %}
 {% block extra_styles %}:root{--page-w:820px}{% include "clinica/_estilos.html" %}{% endblock %}
-{% block back_url %}{% url 'clinica:historia' paciente.pk %}{% endblock %}
+{% block back_url %}{% historia_url 'historia' historia %}{% endblock %}
 {% block content %}
 <div class="ag-page">
-  <div class="ag-head"><div><h1>Quién entró a esta historia</h1><p>{{ paciente.nombres }}. Los últimos 200 movimientos.</p></div></div>
+  <div class="ag-head"><div><h1>Quién entró a esta historia</h1><p>{{ historia.titular }}. Los últimos 200 movimientos.</p></div></div>
   <section class="ag-card"><ul class="cl-rows">
     {% for a in accesos %}<li><span><strong>{{ a.get_accion_display }}</strong><br><span class="cl-small">{{ a.autor_nombre }}</span></span><time class="cl-small" datetime="{{ a.creado_en|date:'c' }}">{{ a.creado_en|date:"d/m/Y H:i" }}</time></li>
     {% empty %}<li>Sin movimientos todavía.</li>{% endfor %}

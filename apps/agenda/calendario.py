@@ -35,7 +35,8 @@ def _utc(fecha):
 def generar(psicologo):
     ahora = timezone.now()
     turnos = (
-        Turno.objects.select_related("paciente", "psicologo__config_agenda", "sede__id_localidad")
+        Turno.objects.select_related("paciente", "grupo", "psicologo__config_agenda", "sede__id_localidad")
+        .prefetch_related("participantes__paciente")
         .filter(psicologo=psicologo, inicio__gte=ahora - timedelta(days=30), inicio__lt=ahora + timedelta(days=365))
         .exclude(estado__in=(Turno.ESTADO_CANCELADO, Turno.ESTADO_PENDIENTE_PAGO))
         .order_by("inicio")
@@ -50,14 +51,13 @@ def generar(psicologo):
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     ]
     for turno in turnos:
-        iniciales = "".join(f"{parte[0].upper()}." for parte in turno.paciente.nombres.split()[:3])
         lineas += [
             "BEGIN:VEVENT",
             f"UID:turno-{turno.pk}@menteclara",
             f"DTSTAMP:{_utc(turno.actualizado_en)}",
             f"DTSTART:{_utc(turno.inicio)}",
             f"DTEND:{_utc(turno.fin)}",
-            f"SUMMARY:{_escapar(f'Turno {iniciales} ({turno.get_modalidad_display().lower()})')}",
+            f"SUMMARY:{_escapar(f'Turno {turno.iniciales} ({turno.get_modalidad_display().lower()})')}",
         ]
         lugar = turno.link_sala or turno.lugar
         if lugar:

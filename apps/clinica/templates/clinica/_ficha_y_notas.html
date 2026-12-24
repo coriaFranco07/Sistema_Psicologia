@@ -1,0 +1,27 @@
+{% load historias %}
+  <section class="ag-card">
+    <div class="cl-title"><h2>Ficha clínica</h2><a class="ag-btn small light" href="{% historia_url 'ficha' historia %}">{% if historia.secciones %}Editar ficha{% else %}Completar ficha{% endif %}</a></div>
+    {% if historia.secciones %}<div class="cl-secs">
+      {% for titulo, texto in historia.secciones %}<div class="cl-sec"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>{% endfor %}
+    </div>
+    {% else %}<p class="ag-empty">Cargá el motivo de consulta, los antecedentes, la impresión diagnóstica y el plan.</p>{% endif %}
+  </section>
+
+  <section class="ag-card">
+    <h2>Evolución</h2>
+    {% if sin_nota %}
+    <ul class="cl-rows" style="margin-bottom:22px">
+      {% for turno in sin_nota %}<li><span>Sesión del {{ turno.inicio|date:"d/m/Y H:i" }} sin nota</span><a class="ag-btn small light" href="{% nota_url turno %}">Escribir nota</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if notas %}
+    <ol class="cl-line">
+      {% for nota in notas %}{% with version=nota.actual %}
+      <li>
+        <header><time datetime="{{ nota.fecha|date:'c' }}">{{ nota.fecha|date:"d/m/Y H:i" }}</time><span class="ag-badge">{{ nota.get_modalidad_display }}</span>{% if version.numero > 1 %}<span class="ag-badge muted">Corregida</span>{% endif %}<a href="{% url 'clinica:nota_corregir' nota.pk %}">Corregir</a></header>
+        <div class="cl-text">{{ version.texto|linebreaks }}</div>
+      </li>
+      {% endwith %}{% endfor %}
+    </ol>
+    {% else %}<p class="ag-empty">Todavía no hay notas. Escribí la primera después de la sesión.</p>{% endif %}
+  </section>

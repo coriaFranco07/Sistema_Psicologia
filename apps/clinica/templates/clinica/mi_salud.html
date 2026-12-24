@@ -27,6 +27,26 @@
     </div>
   </section>{% empty %}<p class="ag-empty">Cuando tengas un psicólogo vinculado, acá vas a encontrar tus documentos.</p>{% endfor %}
 
+  {% for c in conjuntas %}<section class="ag-card">
+    <div class="cl-title"><h2>Sesiones de {{ c.grupo.get_tipo_display|lower }} con {{ c.grupo.psicologo.nombres }}</h2>{% if not c.activo %}<span class="ag-badge muted">Ya no participás</span>{% endif %}</div>
+    <div class="ag-list">
+      {% for copia in c.por_autorizar %}<article class="ag-item"><div class="ag-who"><strong>{{ copia.pedida_por.nombres }} pidió la copia de la historia conjunta</strong>
+        <small>Se la entregan solo si autorizan todos los que participaron. Tu historia individual no va en esa copia. Si no estás de acuerdo, no hagas nada.</small></div>
+        <form class="ag-inline" method="post" action="{% url 'clinica:copia_autorizar' copia.pk %}" onsubmit="return confirm('¿Autorizás que le entreguen la copia?')">{% csrf_token %}<button class="ag-btn small" type="submit">Autorizar</button></form></article>{% endfor %}
+      <article class="ag-item"><div class="ag-who"><strong>Consentimiento de las sesiones conjuntas</strong>
+        <small>{% if c.consentimiento %}Aceptado el {{ c.consentimiento.aceptado_en|date:"d/m/Y" }}{% elif c.activo %}Falta que lo leas y lo aceptes{% else %}Sin consentimiento vigente{% endif %}</small></div>
+        <div class="ag-actions">{% if c.consentimiento %}<a class="ag-btn small light" href="{% url 'clinica:consentimiento_pdf' c.consentimiento.pk %}">Descargar PDF</a>
+          <form class="ag-inline" method="post" action="{% url 'clinica:consentimiento_revocar' c.consentimiento.pk %}" onsubmit="return confirm('¿Querés revocar el consentimiento? Le avisamos a tu psicólogo.')">{% csrf_token %}<button class="ag-btn small danger" type="submit">Revocar</button></form>
+        {% elif c.activo %}<a class="ag-btn small" href="{% url 'clinica:consentimiento_conjunto' c.grupo.pk %}">Leer y aceptar</a>{% endif %}</div>
+      </article>
+      {% if c.historia %}<article class="ag-item"><div class="ag-who"><strong>Copia de la historia conjunta</strong>
+        <small>{% if c.copia.entregada_en %}Entregada el {{ c.copia.entregada_en|date:"d/m/Y" }}{% elif c.copia %}Pedida el {{ c.copia.pedida_en|date:"d/m/Y H:i" }}. Te la entregan cuando autoricen todos{% else %}Para entregarla se pide autorización a todos los que participaron{% endif %}</small></div>
+        <div class="ag-actions">{% if c.copia.entregada_en %}<a class="ag-btn small" href="{% url 'clinica:copia_pdf' c.copia.pk %}">Descargar PDF</a>{% endif %}
+        {% if not c.copia or c.copia.entregada_en %}<form class="ag-inline" method="post" action="{% url 'clinica:copia_pedir_conjunta' c.grupo.pk %}">{% csrf_token %}<button class="ag-btn small light" type="submit">{% if c.copia %}Pedir una nueva{% else %}Pedir copia{% endif %}</button></form>{% endif %}</div>
+      </article>{% endif %}
+    </div>
+  </section>{% endfor %}
+
   <section class="ag-card"><div class="cl-title"><h2>Contactos de emergencia</h2><a class="ag-btn small{% if not paciente.contacto_incompleto %} light{% endif %}" href="{% url 'usuario:paciente_contacto_update' paciente.pk %}">{% if paciente.contacto_incompleto %}Cargar contactos{% else %}Editar contactos{% endif %}</a></div>
     <p class="cl-text">{% if paciente.emergencia_nombre %}{{ paciente.emergencia_nombre }}, {{ paciente.emergencia_telefono }}{% else %}Decinos a quién llamar si hace falta. Lo ven solo tus psicólogos y la administración.{% endif %}</p></section>
 

@@ -25,6 +25,34 @@ Tu decisión
 Este consentimiento es voluntario. Podés interrumpir el tratamiento o revocar este consentimiento en cualquier momento, sin dar explicaciones y sin perder tu derecho a ser atendido o atendida."""
 
 
-def texto_para(psicologo):
+VERSION_CONJUNTO = "conjunto-2026-12"
+
+TEXTO_CONJUNTO = """Quién los atiende
+{profesional}. {matricula}
+
+De qué se trata
+Vas a participar de sesiones junto con otras personas. El profesional trabaja con el vínculo entre ustedes y no toma partido por ninguna.
+
+Lo que se habla en conjunto
+Todos los que participan escuchan lo que se dice. Te pedimos no contarlo afuera ni grabarlo, pero el profesional no puede garantizar lo que hagan los demás.
+
+Lo que contás a solas
+Lo que hables en una sesión individual o por el chat queda en tu historia individual. El profesional no se lo cuenta a los demás sin tu permiso, salvo en los casos que prevé la ley. Puede proponerte hablarlo en conjunto si es importante para el tratamiento.
+
+Historia clínica
+Las sesiones conjuntas tienen una historia separada de la tuya. Para entregar una copia se pide autorización a todos los que participaron.
+
+Pago
+Acordaron esta forma de pago: {forma_pago}. No vas a ver los pagos ni las deudas de los otros.
+
+Si se separan o alguien deja de venir
+Cualquiera puede dejar las sesiones cuando quiera. La historia ya escrita se conserva y las reglas de confidencialidad siguen valiendo."""
+
+
+def texto_para(psicologo, grupo=None):
     matricula = f"{psicologo.matricula_texto}." if psicologo.matricula_nro else "Matrícula: consultala con el profesional."
+    if grupo is not None:
+        return TEXTO_CONJUNTO.format(
+            profesional=psicologo.nombres, matricula=matricula, forma_pago=grupo.get_forma_pago_display().lower()
+        )
     return TEXTO.format(profesional=psicologo.nombres, matricula=matricula)

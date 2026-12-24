@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_ausencias, views_cuentas, views_facturas, views_transferencias
+from . import views, views_ausencias, views_cuentas, views_facturas, views_grupos, views_transferencias
 
 app_name = "agenda"
 
@@ -33,6 +33,19 @@ urlpatterns = [
     path("transferir/<int:psicologo_pk>/", views_transferencias.TransferirView.as_view(), name="transferir"),
     path("transferencias/<int:pk>/confirmar/", views_transferencias.TransferenciaConfirmarView.as_view(), name="transferencia_confirmar"),
     path("transferencias/<int:pk>/descartar/", views_transferencias.TransferenciaDescartarView.as_view(), name="transferencia_descartar"),
+    # Parejas y familias
+    path("parejas/", views_grupos.GruposView.as_view(), name="grupos"),
+    path("parejas/nueva/", views_grupos.GrupoNuevoView.as_view(), name="grupo_nuevo"),
+    path("parejas/<int:pk>/", views_grupos.GrupoView.as_view(), name="grupo"),
+    path("parejas/<int:pk>/editar/", views_grupos.GrupoEditarView.as_view(), name="grupo_editar"),
+    path("parejas/<int:pk>/sacar/<int:paciente_pk>/", views_grupos.GrupoSacarView.as_view(), name="grupo_sacar"),
+    path("parejas/<int:pk>/cerrar/", views_grupos.GrupoCerrarView.as_view(), name="grupo_cerrar"),
+    # Lo de cada persona en una sesion conjunta (ver templatetags/cuentas.py)
+    path("partes/<int:pk>/recibo/", views.ReciboPagoView.as_view(es_parte=True), name="parte_recibo"),
+    path("partes/<int:pk>/pago-externo/", views.TurnoPagoExternoView.as_view(es_parte=True), name="parte_turno_pago_externo"),
+    path("partes/<int:pk>/devuelto/", views_cuentas.TurnoDevueltoView.as_view(es_parte=True), name="parte_turno_devuelto"),
+    path("partes/<int:pk>/facturar/", views_facturas.FacturarView.as_view(es_parte=True), name="parte_facturar"),
+    path("partes/<int:pk>/no-cobrar/", views_ausencias.NoCobrarAusenciaView.as_view(es_parte=True), name="parte_no_cobrar_ausencia"),
     path("facturas/", views_facturas.FacturasView.as_view(), name="facturas"),
     path("facturas/datos/", views_facturas.DatosFacturacionView.as_view(), name="facturacion_datos"),
     path("facturas/<int:pk>/pdf/", views_facturas.FacturaPdfView.as_view(), name="factura_pdf"),
@@ -56,5 +69,7 @@ urlpatterns = [
     path("mis-turnos/<int:pk>/pagar/", views.TurnoPagarView.as_view(), name="turno_pagar"),
     path("mis-turnos/<int:pk>/cancelar/", views.TurnoCancelarPacienteView.as_view(), name="turno_cancelar_paciente"),
     path("mis-turnos/<int:pk>/cambiar/", views.TurnoReprogramarPacienteView.as_view(), name="turno_reprogramar"),
+    path("mis-turnos/<int:pk>/no-puedo/", views.NoVaView.as_view(), name="no_va"),
+    path("mis-turnos/<int:pk>/puedo/", views.NoVaView.as_view(va=True), name="va"),
     path("pago/retorno/", views.PagoRetornoView.as_view(), name="pago_retorno"),
 ]

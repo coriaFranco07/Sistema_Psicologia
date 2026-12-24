@@ -14,7 +14,7 @@ from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
 from . import arca, facturas, pdfs
 from .forms import DatosFacturacionForm, FacturaForm
 from .models import Factura
-from .views import _TurnoPsicologoAccionView
+from .views import _CuentaPsicologoView
 
 
 class FacturasView(PsicologoActivoRequiredMixin, View):
@@ -75,7 +75,7 @@ class DatosFacturacionView(PsicologoActivoRequiredMixin, View):
         return redirect("agenda:facturas")
 
 
-class FacturarView(_TurnoPsicologoAccionView):
+class FacturarView(_CuentaPsicologoView):
     def _render(self, request, turno, form):
         return render(
             request, "agenda/facturar.html", {"turno": turno, "form": form, "prueba": not settings.ARCA_PRODUCCION}
@@ -91,12 +91,12 @@ class FacturarView(_TurnoPsicologoAccionView):
         return None
 
     def get(self, request, pk):
-        turno = self.get_turno(pk)
+        turno = self.get_cuenta(pk)
         inicial = {"nombre": turno.paciente.nombres, "documento": turno.paciente.dni_contacto}
         return self._revisar(request, turno) or self._render(request, turno, FacturaForm(initial=inicial))
 
     def post(self, request, pk):
-        turno = self.get_turno(pk)
+        turno = self.get_cuenta(pk)
         freno = self._revisar(request, turno)
         if freno:
             return freno
@@ -144,9 +144,9 @@ class FacturaPdfView(LoginRequiredMixin, View):
 
     def get(self, request, pk):
         factura = get_object_or_404(
-            Factura.objects.select_related("psicologo", "turno__paciente", "asociada"), pk=pk, estado=Factura.APROBADA
+            Factura.objects.select_related("psicologo", "turno__paciente", "participacion__paciente", "asociada"), pk=pk, estado=Factura.APROBADA
         )
         username = str(request.user.username)
-        if not username.isdigit() or int(username) not in (factura.psicologo.dni, factura.turno.paciente.dni):
+        if not username.isdigit() or int(username) not in (factura.psicologo.dni, factura.cuenta.paciente.dni):
             raise Http404
         return pdfs.factura_pdf(factura).respuesta(f"{factura.get_tipo_display()}-{factura.numero_completo}")

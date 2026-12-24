@@ -9,7 +9,7 @@
     <h2>Cargar sesiones pasadas</h2>
     <p class="ag-lead">Para tener al día la historia y las cuentas. Al paciente no le llega ningún aviso; si tiene cuenta, las ve en su historial.</p>
     {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
-    {% if not form.fields.vinculo.queryset %}<p class="ag-alert">Todavía no tenés pacientes. <a href="{% url 'usuario:ficha_nueva' %}">Agregá el primero</a>.</p>{% endif %}
+    {% if not form.elegibles %}<p class="ag-alert">Todavía no tenés pacientes. <a href="{% url 'usuario:ficha_nueva' %}">Agregá el primero</a>.</p>{% endif %}
     {% for field in form %}
       <div{% if field.name == "hasta" %} data-hasta{% elif field.name == "sede" %} data-sede{% endif %}>{% include "agenda/_campo.html" %}</div>
     {% endfor %}

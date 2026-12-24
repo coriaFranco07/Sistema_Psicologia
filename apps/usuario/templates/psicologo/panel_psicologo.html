@@ -52,9 +52,9 @@
       <div class="patient-list">
         {% for turno in proximos_turnos %}
           <article class="patient-row">
-            <div class="patient-avatar">{{ turno.paciente.nombres|slice:":1"|default:"P" }}</div>
+            <div class="patient-avatar">{{ turno.nombre_visible|slice:":1"|default:"P" }}</div>
             <div class="patient-info">
-              <strong>{{ turno.paciente.nombres }}</strong>
+              <strong>{{ turno.nombre_visible }}</strong>
               <span>{{ turno.inicio|date:"D d/m" }}, {{ turno.inicio|date:"H:i" }} a {{ turno.fin|date:"H:i" }}</span>
             </div>
             <span class="patient-tag">{{ turno.get_modalidad_display }}</span>

@@ -1,4 +1,8 @@
-"""Mails de la agenda (confirmacion, cancelacion y recordatorio)."""
+"""Mails de la agenda (confirmacion, cancelacion y recordatorio).
+
+En las sesiones de pareja o familia cada persona recibe el suyo, con sus datos: nunca dice
+quien cancelo, quien aviso que no va ni cuanto paga otro.
+"""
 
 from django.conf import settings
 from django.urls import reverse
@@ -19,8 +23,10 @@ def _cuando(turno):
     return f"{dias[inicio.weekday()]} {inicio:%d/%m} a las {inicio:%H:%M} h"
 
 
-def _detalle(turno):
+def _detalle(turno, persona=None):
     lineas = [f"Cuándo: {_cuando(turno)}", f"Modalidad: {turno.get_modalidad_display()}"]
+    if turno.grupo_id and persona is not None:
+        lineas.append(f"Con: {', '.join(p.nombres for p in turno.personas if p != persona)}")
     if turno.pago_estado == turno.PAGO_ONLINE and turno.monto_online:
         lineas.append(f"Pagado por Mercado Pago: ${turno.monto_online:,.0f}".replace(",", "."))
     if turno.lugar:
@@ -30,27 +36,31 @@ def _detalle(turno):
     return lineas
 
 
-def _pie_paciente(turno, pie, ruta="agenda:mis_turnos"):
+def _pie_paciente(turno, persona, pie, ruta="agenda:mis_turnos"):
     """Sin cuenta no hay "Mis turnos" ni chat: que le avise directo a su psicologo."""
-    if turno.paciente.sin_cuenta:
+    if persona.sin_cuenta:
         return {"footer_note": f"Si no podés asistir, avisale a {turno.psicologo.nombres} lo antes posible."}
     return {"footer_note": pie, "cta_label": "Ver mis turnos", "cta_url": _absolute(reverse(ruta))}
 
 
 def enviar_turno_confirmado(turno):
-    ok_paciente = send_branded_email(
-        to_email=turno.paciente.email_contacto,
-        subject="Tu turno está confirmado",
-        heading="Turno confirmado",
-        intro=f"Hola {turno.paciente.nombres}, tu turno con {turno.psicologo.nombres} quedó confirmado.",
-        body_lines=_detalle(turno),
-        **_pie_paciente(turno, "Si no podés asistir, cancelalo desde Mis turnos con anticipación."),
-    )
+    que = "tu turno" if turno.grupo_id is None else f"tu {turno.tipo_sesion}"
+    accion = "cancelalo" if turno.grupo_id is None else "avisá"
+    ok_paciente = False
+    for persona in turno.personas:
+        ok_paciente |= bool(send_branded_email(
+            to_email=persona.email_contacto,
+            subject="Tu turno está confirmado",
+            heading="Turno confirmado",
+            intro=f"Hola {persona.nombres}, {que} con {turno.psicologo.nombres} quedó confirmad{'o' if turno.grupo_id is None else 'a'}.",
+            body_lines=_detalle(turno, persona),
+            **_pie_paciente(turno, persona, f"Si no podés asistir, {accion} desde Mis turnos con anticipación."),
+        ))
     send_branded_email(
         to_email=turno.psicologo.email,
-        subject=f"Nuevo turno: {turno.paciente.nombres}",
+        subject=f"Nuevo turno: {turno.nombre_visible}",
         heading="Nuevo turno en tu agenda",
-        intro=f"{turno.paciente.nombres} tiene un turno con vos.",
+        intro=f"{turno.nombre_visible}: nueva {turno.tipo_sesion} con vos." if turno.grupo_id else f"{turno.nombre_visible} tiene un turno con vos.",
         body_lines=_detalle(turno),
         footer_note="Lo ves en tu agenda de MenteClara.",
         cta_label="Ver agenda",
@@ -59,7 +69,55 @@ def enviar_turno_confirmado(turno):
     return ok_paciente
 
 
+def _enviar_conjunta_cancelada(turno):
+    cuando = f"Era el {_cuando(turno)}."
+    cargos = [(p.paciente, p.cargo_ausencia) for p in turno.partes if p.cargo_ausencia]
+    for persona in turno.personas:
+        propio = next((monto for quien, monto in cargos if quien == persona), None)
+        regla = f"Según la regla de ausencias que aceptaste, te corresponde pagar {pesos(propio)}." if propio else ""
+        send_branded_email(
+            to_email=persona.email_contacto,
+            subject="Turno cancelado",
+            heading="Turno cancelado",
+            intro=f"Hola {persona.nombres}, se canceló tu {turno.tipo_sesion} con {turno.psicologo.nombres}.",
+            body_lines=[cuando, regla] if regla else [cuando],
+            footer_note="Tu psicólogo va a coordinar un nuevo horario.",
+        )
+    lineas = [cuando]
+    if turno.cancelado_por == "PACIENTE" and not turno.motivo_cancelacion:
+        lineas.append("Avisaron todos que no pueden ir.")
+    lineas += [f"A {quien.nombres} se le cobran {pesos(monto)} por la ausencia." for quien, monto in cargos]
+    send_branded_email(
+        to_email=turno.psicologo.email,
+        subject="Turno cancelado",
+        heading="Turno cancelado",
+        intro=f"Hola {turno.psicologo.nombres}, se canceló la {turno.tipo_sesion} de {turno.nombre_visible}.",
+        body_lines=lineas,
+        footer_note="Podés agendar otro horario desde tu agenda.",
+        cta_label="Ver agenda",
+        cta_url=_absolute(reverse("agenda:agenda")),
+    )
+
+
+def enviar_cambio_no_va(parte):
+    """Solo al psicologo: los demas no se enteran."""
+    turno, nombre = parte.turno, parte.paciente.nombres
+    va = parte.aviso_no_va_en is None
+    return send_branded_email(
+        to_email=turno.psicologo.email,
+        subject=f"{nombre} al final puede ir" if va else f"{nombre} avisó que no puede ir",
+        heading="Al final puede ir" if va else "Avisó que no puede ir",
+        intro=f"Hola {turno.psicologo.nombres}, es por la {turno.tipo_sesion} de {turno.nombre_visible}.",
+        body_lines=[f"Es el {_cuando(turno)}."] + ([] if va else ["El turno sigue en pie: vos decidís si se hace, se cambia o se cancela."]),
+        footer_note="A los demás no les avisamos.",
+        cta_label="Ver agenda",
+        cta_url=_absolute(reverse("agenda:agenda")),
+    )
+
+
 def enviar_turno_cancelado(turno):
+    if turno.grupo_id:
+        return _enviar_conjunta_cancelada(turno)
     quien = {"PACIENTE": turno.paciente.nombres, "PSICOLOGO": turno.psicologo.nombres}.get(
         turno.cancelado_por, "el sistema"
     )
@@ -81,12 +139,12 @@ def enviar_turno_cancelado(turno):
         )
 
 
-def _a_los_dos(turno, **mail):
-    """El mismo aviso al paciente y al psicologo, cada uno con su link."""
-    paciente, psicologo = turno.paciente, turno.psicologo
+def _a_todos(turno, **mail):
+    """El mismo aviso a cada paciente y al psicologo, cada uno con su link."""
+    psicologo = turno.psicologo
     agenda = {"cta_label": "Ver agenda", "cta_url": _absolute(reverse("agenda:agenda"))}
     destinos = (
-        (paciente.nombres, paciente.email_contacto, _pie_paciente(turno, mail["footer_note"])),
+        *((p.nombres, p.email_contacto, _pie_paciente(turno, p, mail["footer_note"])) for p in turno.personas),
         (psicologo.nombres, psicologo.email, agenda),
     )
     for nombre, email, propio in destinos:
@@ -96,11 +154,15 @@ def _a_los_dos(turno, **mail):
 def enviar_turno_reprogramado(turno, *, anterior, por):
     quien = turno.paciente.nombres if por == "PACIENTE" else turno.psicologo.nombres
     era = timezone.localtime(anterior)
-    _a_los_dos(
+    _a_todos(
         turno,
         subject="Cambió el horario de un turno",
         heading="Turno reprogramado",
-        intro=f"{quien} cambió el turno entre {turno.paciente.nombres} y {turno.psicologo.nombres}.",
+        intro=(
+            f"{quien} cambió la {turno.tipo_sesion} de {turno.quienes}."
+            if turno.grupo_id
+            else f"{quien} cambió el turno entre {turno.paciente.nombres} y {turno.psicologo.nombres}."
+        ),
         body_lines=[f"Antes: {era:%d/%m} a las {era:%H:%M} h", *_detalle(turno)],
         footer_note="Si el nuevo horario no te sirve, avisá por el chat.",
     )
@@ -113,11 +175,11 @@ def enviar_serie_confirmada(turnos):
         lineas.append(f"Y {len(turnos) - 12} fechas más, hasta el {timezone.localtime(turnos[-1].inicio):%d/%m/%Y}.")
     if primero.link_sala:
         lineas.append(f"Videollamada: {primero.link_sala}")
-    _a_los_dos(
+    _a_todos(
         primero,
         subject="Quedaron agendados tus turnos fijos",
         heading="Turnos fijos agendados",
-        intro=f"quedaron agendados {len(turnos)} turnos entre {primero.paciente.nombres} y {primero.psicologo.nombres}.",
+        intro=f"quedaron agendados {len(turnos)} turnos de {primero.quienes} con {primero.psicologo.nombres}.",
         body_lines=lineas,
         footer_note="Vas a recibir un recordatorio antes de cada sesión.",
     )
@@ -125,11 +187,11 @@ def enviar_serie_confirmada(turnos):
 
 def enviar_serie_cancelada(turnos):
     primero, ultimo = turnos[0], turnos[-1]
-    _a_los_dos(
+    _a_todos(
         primero,
         subject="Se cancelaron turnos fijos",
         heading="Turnos cancelados",
-        intro=f"{primero.psicologo.nombres} canceló {len(turnos)} turno{'s' if len(turnos) > 1 else ''} con {primero.paciente.nombres}.",
+        intro=f"{primero.psicologo.nombres} canceló {len(turnos)} turno{'s' if len(turnos) > 1 else ''} con {primero.quienes}.",
         body_lines=[
             f"Del {timezone.localtime(primero.inicio):%d/%m/%Y} al {timezone.localtime(ultimo.inicio):%d/%m/%Y}, a las {timezone.localtime(primero.inicio):%H:%M} h."
         ]
@@ -210,18 +272,18 @@ def enviar_pocas_sesiones(vinculo, restantes):
     )
 
 
-def enviar_recordatorio(turno):
-    lineas = _detalle(turno)
+def enviar_recordatorio(turno, persona):
+    lineas = _detalle(turno, persona)
     if turno.modalidad == "VIRTUAL" and not turno.link_sala:
         lineas.append(
             "Tu psicólogo te va a pasar el link de la videollamada"
-            + ("." if turno.paciente.sin_cuenta else " por el chat.")
+            + ("." if persona.sin_cuenta else " por el chat.")
         )
     return send_branded_email(
-        to_email=turno.paciente.email_contacto,
+        to_email=persona.email_contacto,
         subject=f"Recordatorio: turno con {turno.psicologo.nombres}",
         heading="Te recordamos tu turno",
-        intro=f"Hola {turno.paciente.nombres}, te esperamos el {_cuando(turno)}.",
+        intro=f"Hola {persona.nombres}, te esperamos el {_cuando(turno)}.",
         body_lines=lineas,
-        **_pie_paciente(turno, "Si no podés asistir, avisá lo antes posible desde Mis turnos o por el chat."),
+        **_pie_paciente(turno, persona, "Si no podés asistir, avisá lo antes posible desde Mis turnos o por el chat."),
     )

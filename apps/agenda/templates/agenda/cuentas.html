@@ -57,7 +57,7 @@
       <table class="ag-table">
         <thead><tr><th>Fecha</th><th>Paciente</th><th>Medio</th><th class="cu-num">Monto</th></tr></thead>
         <tbody>{% for cobro in cobros %}
-          <tr><td>{{ cobro.fecha|date:"d/m" }}</td><td><a href="{% url 'agenda:cuenta' cobro.turno.paciente_id %}">{{ cobro.turno.paciente.nombres }}</a></td><td>{{ cobro.get_medio_display }}</td><td class="cu-num">${{ cobro.monto|floatformat:"-2g" }}</td></tr>
+          <tr><td>{{ cobro.fecha|date:"d/m" }}</td><td><a href="{% url 'agenda:cuenta' cobro.paciente.pk %}">{{ cobro.paciente.nombres }}</a></td><td>{{ cobro.get_medio_display }}</td><td class="cu-num">${{ cobro.monto|floatformat:"-2g" }}</td></tr>
         {% endfor %}</tbody>
       </table>
     {% else %}<p class="ag-empty">No registraste pagos en este mes.</p>{% endif %}

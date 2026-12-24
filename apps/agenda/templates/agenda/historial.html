@@ -1,5 +1,5 @@
 {% extends "usuario/base_simple.html" %}
-{% load querystring %}
+{% load querystring historias %}
 {% block title %}Historial de turnos{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}
 .ag-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.ag-paginas{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;color:#64748b;font-size:.88rem}
@@ -26,8 +26,9 @@
       {% for turno in historial %}
         <div class="ag-item">
           <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
-          <span class="ag-who"><strong>{{ turno.paciente.nombres }}</strong><small>{{ turno.inicio|date:"d/m/Y H:i" }} h · {{ turno.get_modalidad_display }}{% if turno.motivo_cancelacion %} · {{ turno.motivo_cancelacion }}{% endif %}</small></span>
+          <span class="ag-who"><strong>{{ turno.nombre_visible }}</strong><small>{{ turno.inicio|date:"d/m/Y H:i" }} h · {{ turno.get_modalidad_display }}{% if turno.motivo_cancelacion %} · {{ turno.motivo_cancelacion }}{% endif %}</small></span>
           <span class="ag-tags">
+            {% if turno.grupo_id %}<span class="ag-badge">{{ turno.grupo.get_tipo_display }}</span>{% endif %}
             {% if turno.estado == "REALIZADO" %}<span class="ag-badge ok">Realizada</span>
             {% elif turno.estado == "AUSENTE" %}<span class="ag-badge bad">Faltó</span>
             {% elif turno.estado == "CANCELADO" %}<span class="ag-badge muted">Cancelada</span>
@@ -35,10 +36,10 @@
             {% include "agenda/_pago.html" %}
           </span>
           <span class="ag-actions">
-            {% if turno.estado == "REALIZADO" and not turno.nota_clinica %}<a class="ag-btn small light" href="{% url 'clinica:nota_nueva' turno.paciente_id %}?turno={{ turno.pk }}&volver=historial">Escribir nota</a>{% endif %}
-            {% if turno.tiene_pagos and turno.estado != "CANCELADO" %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.estado == "REALIZADO" and not turno.nota_clinica %}<a class="ag-btn small light" href="{% nota_url turno 'historial' %}">Escribir nota</a>{% endif %}
+            {% if turno.grupo_id %}<a class="ag-btn small light" href="{% url 'agenda:grupo' turno.grupo_id %}">Pagos de cada uno</a>{% elif turno.tiene_pagos and turno.estado != "CANCELADO" %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
             {% if turno.estado == "REALIZADO" or turno.estado == "AUSENTE" %}{% include "agenda/_registrar_pago.html" with volver="historial" %}
-              {% if turno.cargo_ausencia is None %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}?volver=historial">Cambiar precio</a>{% endif %}{% endif %}
+              {% if turno.cargo_ausencia is None and not turno.con_cargo %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}?volver=historial">Cambiar precio</a>{% endif %}{% endif %}
           </span>
         </div>
       {% empty %}

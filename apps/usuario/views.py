@@ -1983,6 +1983,13 @@ class PsicologoPacienteDeactivateView(PsicologoOwnerOrStaffMixin, View):
             PsicologoPaciente.objects.select_related("id_estado", "id_psicologo", "id_paciente"),
         )
         relacion = get_object_or_404(queryset, pk=pk)
+        from apps.agenda.grupos import validar_fin_del_vinculo
+
+        try:
+            validar_fin_del_vinculo(relacion.id_psicologo, relacion.id_paciente)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("usuario:psicologo_paciente_list")
 
         estado_inactivo = (
             Estado.objects.filter(dsc_estado__iexact="INACTIVO", flg_activo=True)

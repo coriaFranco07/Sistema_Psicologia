@@ -227,6 +227,7 @@
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <a class="patient-link-btn" style="gap:8px;white-space:nowrap" href="{% url 'usuario:ficha_nueva' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar paciente</a>
+      {% if panel_role == "psicologo" %}<a class="patient-link-action" style="white-space:nowrap" href="{% url 'agenda:grupos' %}">Parejas y familias</a>{% endif %}
       <a class="patient-link-action" style="white-space:nowrap" href="{% url 'usuario:importar_pacientes' %}">Importar desde Excel</a>
     </div>
   </header>

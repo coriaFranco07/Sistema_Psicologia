@@ -45,7 +45,7 @@ from .forms import (
     ValorSesionForm,
     WhatsAppForm,
 )
-from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, Turno
+from .models import BloqueoAgenda, ConfiguracionAgenda, FranjaHoraria, ParticipanteTurno, Turno
 from .notificaciones import enviar_cambio_transferencia
 
 logger = logging.getLogger(__name__)
@@ -61,8 +61,20 @@ def _parse_mes(valor):
         return date(hoy.year, hoy.month, 1)
 
 
-def _aviso_mail(paciente):
-    return " Le avisamos al paciente por mail." if paciente.email_contacto else ""
+def _aviso_mail(turno):
+    if not turno.alguno_con_email:
+        return ""
+    return " Les avisamos por mail." if turno.grupo_id else " Le avisamos al paciente por mail."
+
+
+def _elegido(request):
+    """El paciente o la pareja que ya viene elegido desde otra pantalla."""
+    vinculo, grupo = request.GET.get("vinculo", ""), request.GET.get("grupo", "")
+    return {"vinculo": f"g{grupo}" if grupo.isdigit() else vinculo}
+
+
+def _enteros(valores):
+    return [int(v) for v in valores if v.isdigit()]
 
 
 def _parse_inicio(request):
@@ -95,7 +107,7 @@ FILTROS_HISTORIAL = (
 
 def _historial(psicologo, ahora, filtro, pagina):
     """Turnos que ya terminaron o se cancelaron, con el filtro elegido."""
-    cerrados = Turno.objects.select_related("paciente", "nota_clinica").prefetch_related("cobros").filter(
+    cerrados = Turno.objects.con_personas().select_related("nota_clinica").filter(
         Q(fin__lte=ahora)
         | Q(estado__in=(Turno.ESTADO_REALIZADO, Turno.ESTADO_AUSENTE, Turno.ESTADO_CANCELADO)),
         psicologo=psicologo,
@@ -125,8 +137,9 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
         config = ConfiguracionAgenda.para(psicologo)
 
         proximos = (
-            Turno.objects.select_related("paciente__datos_personales", "psicologo__config_agenda", "sede__id_localidad")
-            .prefetch_related("cobros", "mensajes_whatsapp")
+            Turno.objects.con_personas()
+            .select_related("psicologo__config_agenda", "sede__id_localidad")
+            .prefetch_related("mensajes_whatsapp")
             .filter(psicologo=psicologo, estado__in=Turno.ESTADOS_ACTIVOS, fin__gt=ahora)
             .order_by("inicio")[:200]
         )
@@ -134,12 +147,18 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
         for turno in proximos:
             turno.en_sesion = turno.inicio <= ahora and turno.estado == Turno.ESTADO_CONFIRMADO
             turno.whatsapp = next((m for m in turno.mensajes_whatsapp.all() if m.inicio == turno.inicio), None)
-            turno.whatsapp_url = "" if turno.en_sesion else whatsapp.link_recordatorio(turno)
+            turno.recordar = [] if turno.en_sesion else [
+                (parte.paciente, link)
+                for parte in turno.partes
+                if not (parte.es_parte and parte.aviso_no_va_en)
+                and (link := whatsapp.link_recordatorio(turno, parte.paciente))
+            ]
             turno.cargo_tarde = None if turno.en_sesion else ausencias.cargo_por_cancelar(turno, ahora)
+            turno.tarde = ausencias.avisaron_tarde(turno) if turno.grupo_id else []
             por_dia.setdefault(timezone.localtime(turno.inicio).date(), []).append(turno)
 
         sin_marcar = (
-            Turno.objects.select_related("paciente")
+            Turno.objects.con_personas()
             .filter(psicologo=psicologo, estado=Turno.ESTADO_CONFIRMADO, fin__lte=ahora)
             .order_by("-inicio")[:50]
         )
@@ -422,11 +441,7 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
 
     def get(self, request):
         psicologo = self.get_psicologo()
-        initial = {}
-        vinculo = request.GET.get("vinculo", "")
-        if vinculo.isdigit():
-            initial["vinculo"] = int(vinculo)
-        form = TurnoPsicologoForm(psicologo=psicologo, initial=initial)
+        form = TurnoPsicologoForm(psicologo=psicologo, initial=_elegido(request))
         return render(request, self.template_name, {"form": form, "psicologo": psicologo})
 
     def post(self, request):
@@ -436,7 +451,7 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
             datos = form.cleaned_data
             comunes = {
                 "psicologo": psicologo,
-                "paciente": datos["vinculo"].id_paciente,
+                **datos["vinculo"],
                 "inicio": form.get_inicio(),
                 "modalidad": datos["modalidad"],
                 "sede": datos["sede"],
@@ -446,13 +461,13 @@ class TurnoNuevoPsicologoView(PsicologoActivoRequiredMixin, View):
                     turnos, salteadas = services.reservar_serie(
                         cada_semanas=int(datos["repetir"]), cantidad=datos["cantidad"] or 12, **comunes
                     )
-                    messages.success(request, f"Agendamos {len(turnos)} turnos.{_aviso_mail(turnos[0].paciente)}")
+                    messages.success(request, f"Agendamos {len(turnos)} turnos.{_aviso_mail(turnos[0])}")
                     if salteadas:
                         fechas = ", ".join(f"{timezone.localtime(fecha):%d/%m}" for fecha, _ in salteadas)
                         messages.warning(request, f"No pudimos agendar estas fechas porque están ocupadas o bloqueadas: {fechas}.")
                 else:
-                    services.reservar_turno(reservado_por=Turno.POR_PSICOLOGO, **comunes)
-                    messages.success(request, f"Turno agendado.{_aviso_mail(form.cleaned_data['vinculo'].id_paciente)}")
+                    turno = services.reservar_turno(reservado_por=Turno.POR_PSICOLOGO, **comunes)
+                    messages.success(request, f"Turno agendado.{_aviso_mail(turno)}")
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
@@ -466,9 +481,7 @@ class SesionPasadaView(PsicologoActivoRequiredMixin, View):
     template_name = "agenda/sesion_pasada.html"
 
     def get(self, request):
-        vinculo = request.GET.get("vinculo", "")
-        initial = {"vinculo": int(vinculo)} if vinculo.isdigit() else {}
-        return self._render(request, SesionPasadaForm(psicologo=self.get_psicologo(), initial=initial))
+        return self._render(request, SesionPasadaForm(psicologo=self.get_psicologo(), initial=_elegido(request)))
 
     def _render(self, request, form):
         return render(request, self.template_name, {"form": form})
@@ -481,7 +494,7 @@ class SesionPasadaView(PsicologoActivoRequiredMixin, View):
         datos = form.cleaned_data
         try:
             turnos, salteadas = services.registrar_sesiones_pasadas(
-                psicologo=psicologo, paciente=datos["vinculo"].id_paciente, inicio=form.get_inicio(),
+                psicologo=psicologo, inicio=form.get_inicio(), **datos["vinculo"],
                 cada_semanas=int(datos["repetir"] or 0),
                 **{campo: datos[campo] for campo in ("estado", "modalidad", "sede", "monto", "medio", "hasta")},
             )
@@ -489,7 +502,7 @@ class SesionPasadaView(PsicologoActivoRequiredMixin, View):
             form.add_error(None, exc)
             return self._render(request, form)
         cargadas = f"Cargamos {len(turnos)} sesiones." if len(turnos) > 1 else "Sesión cargada."
-        messages.success(request, f"{cargadas} No le avisamos al paciente.")
+        messages.success(request, f"{cargadas} No le avisamos a nadie.")
         if salteadas:
             fechas = ", ".join(f"{timezone.localtime(f):%d/%m}" for f in salteadas)
             messages.warning(request, f"Salteamos estas fechas porque ya tenías un turno: {fechas}.")
@@ -498,7 +511,24 @@ class SesionPasadaView(PsicologoActivoRequiredMixin, View):
 
 class _TurnoPsicologoAccionView(PsicologoActivoRequiredMixin, View):
     def get_turno(self, pk):
-        return get_object_or_404(Turno.objects.select_related("paciente", "psicologo"), pk=pk, psicologo=self.get_psicologo())
+        return get_object_or_404(
+            Turno.objects.select_related("paciente", "psicologo", "grupo"), pk=pk, psicologo=self.get_psicologo()
+        )
+
+
+class _CuentaPsicologoView(_TurnoPsicologoAccionView):
+    """Lo que se hace sobre lo que paga una persona. En las rutas "parte_..." es la parte de un
+    participante de una sesion conjunta."""
+
+    es_parte = False
+
+    def get_cuenta(self, pk):
+        if not self.es_parte:
+            return self.get_turno(pk)
+        return get_object_or_404(
+            ParticipanteTurno.objects.select_related("paciente", "turno__psicologo", "turno__grupo"),
+            pk=pk, turno__psicologo=self.get_psicologo(),
+        )
 
 
 class TurnoCancelarPsicologoView(_TurnoPsicologoAccionView):
@@ -508,10 +538,10 @@ class TurnoCancelarPsicologoView(_TurnoPsicologoAccionView):
         try:
             if request.POST.get("alcance") == "siguientes":
                 cancelados = services.cancelar_serie_desde(turno, motivo=motivo)
-                messages.success(request, f"Cancelamos {len(cancelados)} turnos.{_aviso_mail(turno.paciente)}")
+                messages.success(request, f"Cancelamos {len(cancelados)} turnos.{_aviso_mail(turno)}")
                 return redirect("agenda:agenda")
             services.cancelar_turno(turno, por=Turno.POR_PSICOLOGO, motivo=motivo)
-            messages.success(request, f"Turno cancelado.{_aviso_mail(turno.paciente)}")
+            messages.success(request, f"Turno cancelado.{_aviso_mail(turno)}")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("agenda:agenda")
@@ -567,7 +597,7 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
                     turno.save(update_fields=["link_videollamada", "actualizado_en"])
                     google_meet.sincronizar(turno)
                 messages.success(
-                    request, f"Turno cambiado.{_aviso_mail(turno.paciente)}" if cambia else "Cambios guardados."
+                    request, f"Turno cambiado.{_aviso_mail(turno)}" if cambia else "Cambios guardados."
                 )
                 return redirect("agenda:agenda")
         return render(request, self.template_name, {"turno": self.get_turno(pk), "form": form})
@@ -576,10 +606,12 @@ class TurnoEditarView(_TurnoPsicologoAccionView):
 class TurnoAsistenciaView(_TurnoPsicologoAccionView):
     def post(self, request, pk):
         turno = self.get_turno(pk)
-        estado = request.POST.get("estado", "")
         try:
-            services.marcar_asistencia(turno, estado=estado)
-            cargo = turno.cargo_ausencia
+            if turno.grupo_id:
+                turno = services.marcar_asistencia(turno, vinieron=_enteros(request.POST.getlist("vino")))
+            else:
+                turno = services.marcar_asistencia(turno, estado=request.POST.get("estado", ""))
+            cargo = sum(parte.cargo_ausencia or 0 for parte in turno.partes)
             messages.success(
                 request,
                 f"Asistencia registrada. Sumamos {cobranza.pesos(cargo)} a lo que debe, según tu regla de ausencias."
@@ -591,17 +623,16 @@ class TurnoAsistenciaView(_TurnoPsicologoAccionView):
         else:
             if (
                 request.POST.get("anotar")
-                and estado == Turno.ESTADO_REALIZADO
-                and clinica.historia_para(turno.psicologo, turno.paciente) is not None
+                and turno.estado == Turno.ESTADO_REALIZADO
+                and (historia := clinica.historia_para(turno.psicologo, turno.paciente, turno.grupo)) is not None
             ):
-                nota = reverse("clinica:nota_nueva", args=[turno.paciente_id])
-                return redirect(f"{nota}?turno={turno.pk}&volver=agenda")
+                return redirect(f"{historia.url('nota_nueva')}?turno={turno.pk}&volver=agenda")
         return redirect("agenda:agenda")
 
 
-class TurnoPagoExternoView(_TurnoPsicologoAccionView):
+class TurnoPagoExternoView(_CuentaPsicologoView):
     def post(self, request, pk):
-        turno = self.get_turno(pk)
+        turno = self.get_cuenta(pk)
         form = PagoExternoForm(request.POST)
         try:
             if not form.is_valid():
@@ -713,9 +744,10 @@ class ConstanciaSesionesView(View):
             raise Http404
 
         primero, siguiente = _rango_mes(_parse_mes(request.GET.get("mes")))
+        conjuntas = ParticipanteTurno.objects.filter(paciente=vinculo.id_paciente, asistio=True).values("turno")
         turnos = Turno.objects.filter(
+            Q(paciente=vinculo.id_paciente) | Q(pk__in=conjuntas),
             psicologo=vinculo.id_psicologo,
-            paciente=vinculo.id_paciente,
             estado=Turno.ESTADO_REALIZADO,
             inicio__date__gte=primero,
             inicio__date__lt=siguiente,
@@ -742,12 +774,19 @@ class ConstanciaSesionesView(View):
 
 
 class ReciboPagoView(View):
-    """Comprobante de un pago registrado. Lo bajan el psicologo y el paciente del turno."""
+    """Comprobante de un pago registrado. Lo bajan el psicologo y quien pago."""
+
+    es_parte = False
 
     def get(self, request, pk):
         if not request.user.is_authenticated:
             return redirect(f"{reverse('login')}?next={request.get_full_path()}")
-        turno = get_object_or_404(Turno.objects.select_related("psicologo", "paciente"), pk=pk)
+        cuentas = (
+            ParticipanteTurno.objects.select_related("turno__psicologo", "paciente")
+            if self.es_parte
+            else Turno.objects.select_related("psicologo", "paciente").filter(grupo__isnull=True)
+        )
+        turno = get_object_or_404(cuentas, pk=pk)
         username = str(request.user.username)
         if not username.isdigit() or int(username) not in (turno.psicologo.dni, turno.paciente.dni):
             raise Http404
@@ -878,11 +917,27 @@ class MisTurnosView(PacienteRequiredMixin, TemplateView):
         services.liberar_reservas_vencidas()
         ahora = timezone.now()
         turnos = Turno.objects.select_related("psicologo__config_agenda", "sede__id_localidad").prefetch_related("cobros").filter(paciente=paciente) if paciente else Turno.objects.none()
-        proximos = list(turnos.filter(inicio__gte=ahora).exclude(estado=Turno.ESTADO_CANCELADO).order_by("inicio"))
+        # Las de pareja o familia: solo su parte y con quienes va.
+        partes = ParticipanteTurno.objects.select_related(
+            "turno__psicologo__config_agenda", "turno__sede__id_localidad", "turno__grupo"
+        ).prefetch_related("cobros", "turno__participantes__paciente").filter(paciente=paciente)
+        proximos = [
+            *turnos.filter(inicio__gte=ahora).exclude(estado=Turno.ESTADO_CANCELADO),
+            *partes.filter(turno__inicio__gte=ahora).exclude(turno__estado=Turno.ESTADO_CANCELADO),
+        ]
+        proximos.sort(key=lambda c: c.inicio)
         for turno in proximos:
+            if turno.es_parte:
+                tarde = ausencias.fuera_de_termino(turno.turno, ahora)
+                turno.cargo_tarde = ausencias.cargo_por_faltar(turno) if tarde else None
+                continue
             turno.cancelable = turno.puede_cancelar_paciente(ahora)
             turno.cargo_tarde = ausencias.cargo_por_cancelar(turno, ahora) if turno.cancelable else None
-        pasados = turnos.filter(Q(inicio__lt=ahora) | Q(estado=Turno.ESTADO_CANCELADO)).order_by("-inicio")[:30]
+        pasados = [
+            *turnos.filter(Q(inicio__lt=ahora) | Q(estado=Turno.ESTADO_CANCELADO)).order_by("-inicio")[:30],
+            *partes.filter(Q(turno__inicio__lt=ahora) | Q(turno__estado=Turno.ESTADO_CANCELADO)).order_by("-turno__inicio")[:30],
+        ]
+        pasados = sorted(pasados, key=lambda c: c.inicio, reverse=True)[:30]
         vinculos = (
             PsicologoPaciente.objects.select_related("id_psicologo")
             .filter(id_paciente=paciente, id_estado__dsc_estado__iexact="ACTIVO", id_estado__flg_activo=True)
@@ -1050,6 +1105,25 @@ class TurnoCancelarPacienteView(PacienteRequiredMixin, View):
         try:
             services.cancelar_turno(turno, por=Turno.POR_PACIENTE, motivo=request.POST.get("motivo", ""))
             messages.success(request, "Turno cancelado. Le avisamos a tu psicólogo.")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        return redirect("agenda:mis_turnos")
+
+
+class NoVaView(PacienteRequiredMixin, View):
+    """En una sesion conjunta cada uno avisa si no puede ir. Se entera solo el psicologo."""
+
+    va = False
+
+    def post(self, request, pk):
+        parte = get_object_or_404(ParticipanteTurno, pk=pk, paciente=self.get_logged_paciente())
+        try:
+            if self.va:
+                services.deshacer_no_va(parte)
+                messages.success(request, "Listo, le avisamos a tu psicólogo que vas.")
+            else:
+                services.avisar_no_va(parte)
+                messages.success(request, "Listo, le avisamos a tu psicólogo que no podés ir.")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("agenda:mis_turnos")

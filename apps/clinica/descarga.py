@@ -22,7 +22,7 @@ from apps.agenda.models import AvisoTransferencia, Cobro, Factura, Turno
 from apps.agenda.pdfs import factura_pdf
 from apps.chat.models import ChatConversation
 from apps.core import planillas
-from apps.usuario.models import Paciente, PsicologoPaciente
+from apps.usuario.models import Grupo, Paciente, PsicologoPaciente
 
 from . import pdfs, services
 from .models import AccesoHistoria, Consentimiento, Evaluacion, HistoriaClinica
@@ -30,8 +30,9 @@ from .views import PsicologoClinicaMixin
 
 LEEME = """Tus datos de MenteClara, descargados el {fecha}
 
-datos.xlsx: pacientes, turnos, cobros y notas de sesión, para abrir con Excel.
+datos.xlsx: pacientes, parejas y familias, turnos, cobros y notas de sesión, para abrir con Excel.
 historias: la historia clínica de cada paciente en PDF.
+historias-conjuntas: las de las parejas y familias, que van aparte.
 consentimientos: los que aceptaron tus pacientes.
 evaluaciones: los cuestionarios respondidos.
 facturas: las facturas C y notas de crédito.
@@ -53,6 +54,7 @@ def _pacientes(psicologo):
             Q(psicologo_pacientes__id_psicologo=psicologo)
             | Q(turnos__psicologo=psicologo)
             | Q(historias_clinicas__psicologo=psicologo)
+            | Q(grupos__grupo__psicologo=psicologo)
         )
         .select_related("datos_personales")
         .distinct()
@@ -85,22 +87,35 @@ def _hoja_pacientes(psicologo, pacientes):
     return filas
 
 
+def _hoja_grupos(psicologo):
+    filas = [["Nombre", "Tipo", "Integrante", "Desde", "Hasta", "Minutos", "Precio de la sesión", "Quién paga"]]
+    for g in Grupo.objects.filter(psicologo=psicologo).select_related("pagador").prefetch_related("miembros__paciente"):
+        for m in g.miembros.all():
+            filas.append([
+                g.nombre_visible, g.get_tipo_display(), m.paciente.nombres, _local(m.desde), _local(m.hasta),
+                g.duracion_minutos, g.precio_sesion, g.pagador.nombres if g.pagador else "Entre todos",
+            ])
+    return filas
+
+
 def _hoja_turnos(psicologo):
-    filas = [["Fecha", "Paciente", "Modalidad", "Estado", "Precio", "Cobro por ausencia", "Pagado", "Saldo", "Motivo de cancelación"]]
-    turnos = Turno.objects.filter(psicologo=psicologo).select_related("paciente").prefetch_related("cobros")
-    for t in turnos.order_by("inicio"):
-        filas.append([
-            _local(t.inicio), t.paciente.nombres, t.get_modalidad_display(), t.get_estado_display(), t.monto_sesion,
-            t.cargo_ausencia, t.monto_pagado, t.saldo, t.motivo_cancelacion,
-        ])
+    """En las sesiones conjuntas va una fila por persona, con su parte."""
+    filas = [["Fecha", "Paciente", "Sesión", "Modalidad", "Estado", "Precio", "Cobro por ausencia", "Pagado", "Saldo", "Motivo de cancelación"]]
+    for t in Turno.objects.filter(psicologo=psicologo).con_personas().order_by("inicio"):
+        for c in t.partes:
+            filas.append([
+                _local(t.inicio), c.paciente.nombres, t.grupo.get_tipo_display() if t.grupo else "Individual",
+                t.get_modalidad_display(), t.get_estado_display(), c.monto_sesion,
+                c.cargo_ausencia, c.monto_pagado, c.saldo, t.motivo_cancelacion,
+            ])
     return filas
 
 
 def _hoja_cobros(psicologo):
     filas = [["Fecha del pago", "Paciente", "Sesión", "Monto", "Medio", "Devuelto el"]]
-    for c in Cobro.objects.filter(turno__psicologo=psicologo).select_related("turno__paciente"):
+    for c in Cobro.objects.filter(turno__psicologo=psicologo).select_related("turno__paciente", "participacion__paciente"):
         filas.append([
-            c.fecha, c.turno.paciente.nombres, _local(c.turno.inicio), c.monto, c.get_medio_display(), _local(c.devuelto_en)
+            c.fecha, c.paciente.nombres, _local(c.turno.inicio), c.monto, c.get_medio_display(), _local(c.devuelto_en)
         ])
     return filas
 
@@ -111,7 +126,7 @@ def _hoja_notas(historias):
         for nota in sorted(historia.notas.all(), key=lambda n: n.fecha):
             for version in sorted(nota.versiones.all(), key=lambda v: v.numero):
                 filas.append([
-                    _local(nota.fecha), historia.paciente.nombres, version.numero, _local(version.creado_en),
+                    _local(nota.fecha), historia.titular, version.numero, _local(version.creado_en),
                     version.texto, version.motivo_cambio,
                 ])
     return filas
@@ -160,7 +175,7 @@ def armar_zip(psicologo, usuario):
     pacientes = list(_pacientes(psicologo))
     historias = list(
         HistoriaClinica.objects.filter(psicologo=psicologo)
-        .select_related("psicologo__matricula_provincia", "paciente")
+        .select_related("psicologo__matricula_provincia", "paciente", "grupo")
         .prefetch_related("notas__versiones")
         .order_by("paciente__nombres")
     )
@@ -176,8 +191,13 @@ def armar_zip(psicologo, usuario):
                 "Turnos": _hoja_turnos(psicologo),
                 "Cobros": _hoja_cobros(psicologo),
                 "Notas de sesión": _hoja_notas(historias),
+                "Parejas y familias": _hoja_grupos(psicologo),
             }))
             for historia in historias:
+                if historia.grupo_id:
+                    nombre = f"historias-conjuntas/{slugify(historia.titular)[:80] or 'conjunta'}-{historia.grupo_id}.pdf"
+                    z.writestr(nombre, pdfs.historia_conjunta_pdf(historia).bytes())
+                    continue
                 documento = pdfs.historia_pdf(
                     historia,
                     consentimiento=Consentimiento.vigente(psicologo, historia.paciente),
@@ -193,7 +213,7 @@ def armar_zip(psicologo, usuario):
                 detalle = f"{_local(e.completada_en):%Y-%m-%d}-{slugify(e.cuestionario.nombre)}-{e.pk}"
                 z.writestr(_nombre("evaluaciones", e.paciente, detalle), pdfs.evaluacion_pdf(e).bytes())
             facturas = Factura.objects.filter(psicologo=psicologo, estado=Factura.APROBADA, prueba=False)
-            for factura in facturas.select_related("asociada", "turno"):
+            for factura in facturas.select_related("asociada", "turno", "participacion"):
                 z.writestr(f"facturas/{slugify(factura.get_tipo_display())}-{factura.numero_completo}.pdf", factura_pdf(factura).bytes())
             _comprobantes(z, psicologo)
             _chats(z, psicologo)

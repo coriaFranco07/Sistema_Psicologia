@@ -1,4 +1,5 @@
 {% extends "usuario/base_simple.html" %}
+{% load cuentas %}
 {% block title %}Mis turnos{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
 
@@ -42,11 +43,12 @@
           <span class="ag-time">{{ turno.inicio|date:"d/m" }}</span>
           <span class="ag-who">
             <strong class="ag-cap">{{ turno.inicio|date:"l" }} {{ turno.inicio|date:"H:i" }} h con {{ turno.psicologo.nombres }}</strong>
-            <small>{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · Sesión ${{ turno.monto_sesion|floatformat:0 }}{% endif %}{% if turno.lugar %}<br>{{ turno.lugar }}{% endif %}</small>
+            <small>{% if turno.es_parte %}{{ turno.tipo_sesion|capfirst }}, con {{ turno.otros }}<br>{% endif %}{{ turno.get_modalidad_display }}{% if turno.monto_sesion %} · {% if turno.es_parte %}Tu parte{% else %}Sesión{% endif %} ${{ turno.monto_sesion|floatformat:0 }}{% endif %}{% if turno.lugar %}<br>{{ turno.lugar }}{% endif %}</small>
           </span>
           <span class="ag-tags">
             {% if turno.estado == "PENDIENTE_PAGO" %}<span class="ag-badge warn">Falta pagar ${{ turno.monto_online|floatformat:0 }}</span>
             {% else %}<span class="ag-badge ok">Confirmado</span>{% endif %}
+            {% if turno.aviso_no_va_en %}<span class="ag-badge warn">Avisaste que no vas</span>{% endif %}
             {% if turno.tiene_pagos %}<span class="ag-badge ok">Pagaste ${{ turno.monto_pagado|floatformat:"-2g" }}</span>{% endif %}
           </span>
           <span class="ag-actions">
@@ -54,9 +56,12 @@
               <form class="ag-inline" method="post" action="{% url 'agenda:turno_pagar' turno.pk %}">{% csrf_token %}<button class="ag-btn small" type="submit">Pagar con Mercado Pago</button></form>
             {% endif %}
             {% if turno.estado == "CONFIRMADO" and turno.link_sala %}<a class="ag-btn small" href="{{ turno.link_sala }}" target="_blank" rel="noopener">Entrar a la videollamada</a>{% endif %}
-            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% cuenta_url 'recibo' turno %}">Recibo</a>{% endif %}
             {% if turno.factura.estado == "APROBADA" %}<a class="ag-btn small light" href="{% url 'agenda:factura_pdf' turno.factura.pk %}">Factura</a>{% endif %}
-            {% if turno.cancelable %}
+            {% if turno.es_parte %}{% if turno.aviso_no_va_en %}
+              <form class="ag-inline" method="post" action="{% url 'agenda:va' turno.pk %}">{% csrf_token %}<button class="ag-btn small light" type="submit">Al final puedo ir</button></form>
+              {% else %}<form class="ag-inline" method="post" action="{% url 'agenda:no_va' turno.pk %}" onsubmit="return confirm('¿Avisar que no podés ir? Se entera solo tu psicólogo.{% if turno.cargo_tarde %} Como falta poco, si la sesión no se hace se te pueden cobrar ${{ turno.cargo_tarde|floatformat:'-2g' }}.{% endif %}');">{% csrf_token %}<button class="ag-btn small light" type="submit">No puedo ir</button></form>{% endif %}
+            {% elif turno.cancelable %}
               {% if turno.estado == "CONFIRMADO" %}<a class="ag-btn small light" href="{% url 'agenda:turno_reprogramar' turno.pk %}">Cambiar horario</a>{% endif %}
               <form class="ag-inline" method="post" action="{% url 'agenda:turno_cancelar_paciente' turno.pk %}" onsubmit="return confirm('¿Cancelar este turno?{% if turno.cargo_tarde %} Como falta poco, se cobran ${{ turno.cargo_tarde|floatformat:'-2g' }}.{% endif %}');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Cancelar</button></form>
             {% else %}
@@ -77,7 +82,7 @@
         <thead><tr><th>Fecha</th><th>Psicólogo</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {% for turno in pasados %}
-            <tr><td>{{ turno.inicio|date:"d/m/Y H:i" }}</td><td>{{ turno.psicologo.nombres }}</td><td>{{ turno.get_estado_display }}{% if turno.motivo_cancelacion %} <small style="color:#64748b">({{ turno.motivo_cancelacion }})</small>{% endif %}{% if turno.cargo_ausencia %}<br><small>Se cobran ${{ turno.cargo_ausencia|floatformat:"-2g" }} por la ausencia{% if turno.saldo %} · debés ${{ turno.saldo|floatformat:"-2g" }}{% endif %}</small>{% endif %}</td><td>{% if turno.tiene_pagos %}<a href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}{% if turno.factura.estado == "APROBADA" %} <a href="{% url 'agenda:factura_pdf' turno.factura.pk %}">Factura</a>{% endif %}</td></tr>
+            <tr><td>{{ turno.inicio|date:"d/m/Y H:i" }}</td><td>{{ turno.psicologo.nombres }}{% if turno.es_parte %}<br><small>{{ turno.tipo_sesion|capfirst }}, con {{ turno.otros }}</small>{% endif %}</td><td>{{ turno.get_estado_display }}{% if turno.motivo_cancelacion %} <small style="color:#64748b">({{ turno.motivo_cancelacion }})</small>{% endif %}{% if turno.cargo_ausencia %}<br><small>Se cobran ${{ turno.cargo_ausencia|floatformat:"-2g" }} por la ausencia{% if turno.saldo %} · debés ${{ turno.saldo|floatformat:"-2g" }}{% endif %}</small>{% endif %}</td><td>{% if turno.tiene_pagos %}<a href="{% cuenta_url 'recibo' turno %}">Recibo</a>{% endif %}{% if turno.factura.estado == "APROBADA" %} <a href="{% url 'agenda:factura_pdf' turno.factura.pk %}">Factura</a>{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>

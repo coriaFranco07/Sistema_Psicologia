@@ -1,7 +1,8 @@
 """Historia clinica digital.
 
 - Una historia por par psicologo-paciente, y otra aparte por cada pareja o familia
-  para lo que se trabaja en conjunto. Solo la lee el psicologo que la escribe; el paciente recibe una copia en PDF cuando la pide (Ley 26.529).
+  para lo que se trabaja en conjunto. Solo la lee el psicologo que la escribe; el
+  paciente recibe una copia en PDF cuando la pide (Ley 26.529).
 - Todo el contenido clinico se guarda cifrado (ver crypto.py).
 - Nada se pisa ni se borra: cada cambio agrega una version con autor y fecha.
 - Cada acceso queda en AccesoHistoria.
@@ -12,6 +13,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda.models import MODALIDAD_CHOICES, MODALIDAD_VIRTUAL, Turno
@@ -87,6 +89,19 @@ class HistoriaClinica(FichaClinica):
 
     def __str__(self):
         return f"Historia clínica {self.pk}"
+
+    def url(self, nombre="historia"):
+        if self.grupo_id:
+            return reverse(f"clinica:{nombre}_conjunta", args=[self.grupo_id])
+        return reverse(f"clinica:{nombre}", args=[self.paciente_id])
+
+    @property
+    def personas(self):
+        """De quienes habla: en una conjunta, todos los que participaron, aunque ya no vengan."""
+        if self.grupo_id is None:
+            return [self.paciente]
+        miembros = self.grupo.miembros.select_related("paciente").order_by("pk")
+        return list(dict.fromkeys(m.paciente for m in miembros))
 
     @property
     def titular(self):
@@ -176,6 +191,12 @@ class SolicitudCopia(models.Model):
     @property
     def vence_en(self):
         return self.pedida_en + timedelta(hours=self.HORAS)
+
+    @property
+    def faltan_autorizar(self):
+        """En la historia conjunta tienen que autorizar todos los demas (nadie, si es individual)."""
+        autorizaron = {a.paciente_id for a in self.autorizaciones.all()}
+        return [p for p in self.historia.personas if p.pk != self.pedida_por_id and p.pk not in autorizaron]
 
     @property
     def vencida(self):

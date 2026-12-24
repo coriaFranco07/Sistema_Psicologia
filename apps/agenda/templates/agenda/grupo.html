@@ -1,0 +1,55 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}{{ grupo.nombre_visible }}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'agenda:grupos' %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <div class="ag-head"><div>
+    <h1>{{ grupo.nombre_visible }}</h1>
+    <p>{{ grupo.get_tipo_display }}. {{ grupo.duracion_minutos }} minutos, ${{ grupo.precio_sesion|floatformat:"-2g" }} la sesión. {% if grupo.pagador %}Paga {{ grupo.pagador.nombres }}.{% else %}Pagan en partes iguales.{% endif %}{% if not grupo.activo %} Se atendieron juntos hasta el {{ grupo.cerrado_en|date:"d/m/Y" }}.{% endif %}</p>
+  </div>
+  <div class="ag-actions">
+    {% if grupo.activo %}<a class="ag-btn" href="{% url 'agenda:turno_nuevo' %}?grupo={{ grupo.pk }}">Agendar sesión</a>
+    <a class="ag-btn light" href="{% url 'agenda:grupo_editar' grupo.pk %}">Editar</a>{% endif %}
+    {% if grupo.activo or tiene_historia %}<a class="ag-btn light" href="{% url 'clinica:historia_conjunta' grupo.pk %}">Historia conjunta</a>{% endif %}
+  </div></div>
+
+  <section class="ag-card">
+    <h2>Quiénes son</h2>
+    <div class="ag-list">
+      {% for fila in personas %}
+        <div class="ag-item">
+          <span class="ag-who"><strong>{{ fila.paciente.nombres }}</strong></span>
+          <span class="ag-tags">
+            {% if fila.deuda %}<span class="ag-badge bad">Debe ${{ fila.deuda|floatformat:"-2g" }}</span>{% endif %}
+            {% if fila.consentimiento %}<span class="ag-badge ok">Firmó el consentimiento</span>{% elif grupo.activo and fila.paciente.sin_cuenta %}<span class="ag-badge warn">Firma en papel</span>{% elif grupo.activo %}<span class="ag-badge bad">Falta que firme el consentimiento</span>{% endif %}
+            {% if grupo.activo and cobra_ausencias and not fila.aceptacion %}<span class="ag-badge warn">No aceptó la regla de ausencias</span>{% endif %}
+          </span>
+          <span class="ag-actions">
+            {% if grupo.activo and fila.paciente.sin_cuenta %}<a class="ag-btn small light" href="{% url 'clinica:consentimiento_papel' grupo.pk fila.paciente.pk %}">Consentimiento para firmar</a>{% endif %}
+            <a class="ag-btn small light" href="{% url 'agenda:cuenta' fila.paciente.pk %}">Pagos</a>
+            {% if grupo.activo %}<form class="ag-inline" method="post" action="{% url 'agenda:grupo_sacar' grupo.pk fila.paciente.pk %}" onsubmit="return confirm('{% if personas|length > 2 %}¿Deja de venir? Los turnos siguen con los demás y se reparte de nuevo lo que pagan.{% else %}¿Deja de venir? Se cancelan los turnos que tenían juntos.{% endif %}');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Deja de venir</button></form>{% endif %}
+          </span>
+        </div>
+      {% endfor %}
+      {% for fila in anteriores %}
+        <div class="ag-item"><span class="ag-who"><strong>{{ fila.paciente.nombres }}</strong><small>Ya no participa</small></span>
+          {% if fila.deuda %}<span class="ag-badge bad">Debe ${{ fila.deuda|floatformat:"-2g" }}</span>{% endif %}
+          <a class="ag-btn small light" href="{% url 'agenda:cuenta' fila.paciente.pk %}">Pagos</a></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if grupo.activo %}
+  <section class="ag-card">
+    <h2>Próximos turnos</h2>
+    <div class="ag-list">{% for turno in proximos %}
+      <div class="ag-item"><span class="ag-time">{{ turno.inicio|date:"d/m" }}</span><span class="ag-who"><strong class="ag-cap">{{ turno.inicio|date:"l H:i" }} h</strong><small>{{ turno.get_modalidad_display }} · ${{ turno.monto_sesion|floatformat:"-2g" }}</small></span>
+        <span class="ag-actions"><a class="ag-btn small light" href="{% url 'agenda:turno_editar' turno.pk %}">Cambiar</a><a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}">Cambiar precio</a></span></div>
+    {% empty %}<p class="ag-empty">No tienen turnos agendados.</p>{% endfor %}</div>
+  </section>
+  <form method="post" action="{% url 'agenda:grupo_cerrar' grupo.pk %}" onsubmit="return confirm('¿Dejan de atenderse juntos? Se cancelan los turnos que faltan. La historia y los pagos quedan guardados.');">{% csrf_token %}<button class="ag-btn small danger" type="submit">Dejan de atenderse juntos</button></form>
+  {% endif %}
+</div>
+{% endblock %}

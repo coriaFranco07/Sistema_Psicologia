@@ -40,12 +40,13 @@ def normalizar_telefono(telefono):
     return f"549{numero}" if len(numero) == 10 else ""
 
 
-def link_recordatorio(turno):
-    numero = normalizar_telefono(turno.paciente.telefono_contacto)
+def link_recordatorio(turno, persona=None):
+    persona = persona or turno.paciente
+    numero = normalizar_telefono(persona.telefono_contacto)
     if not numero or not turno.es_activo:
         return ""
     inicio = timezone.localtime(turno.inicio)
-    nombre = (turno.paciente.nombres.split() or [""])[0].title()
+    nombre = (persona.nombres.split() or [""])[0].title()
     texto = f"Hola {nombre}! Te recuerdo nuestro encuentro del {inicio:%d/%m} a las {inicio:%H:%M} h."
     if turno.lugar:
         texto += f" Te espero en {turno.lugar}."
@@ -57,7 +58,7 @@ def link_recordatorio(turno):
 
 # --- Envio automatico (WhatsApp Cloud API de Meta) ----------------------------
 #
-# Un solo mensaje por turno, el dia antes, y solo si el paciente no tiene las
+# Un solo mensaje por turno y telefono, el dia antes, y solo si el paciente no tiene las
 # notificaciones activadas. Meta cobra cada mensaje, por eso hay un cupo por mes y
 # por psicologo. Nunca lleva nada clinico: solo con quien, que dia y a que hora.
 
@@ -101,10 +102,10 @@ def _request(payload, timeout=15):
         raise WhatsAppError("No se pudo contactar a Meta") from exc
 
 
-def _enviar_plantilla(turno, telefono):
+def _enviar_plantilla(turno, telefono, persona):
     inicio = timezone.localtime(turno.inicio)
     datos = {
-        "paciente": (turno.paciente.nombres.split() or [""])[0].title(),
+        "paciente": (persona.nombres.split() or [""])[0].title(),
         "profesional": turno.psicologo.nombres,
         "dia": f"{DIAS[inicio.weekday()]} {inicio:%d/%m}",
         "hora": f"{inicio:%H:%M}",
@@ -155,7 +156,7 @@ def enviar_recordatorios(ahora=None):
     ahora = ahora or timezone.now()
     if not esta_configurado() or not HORA_DESDE <= timezone.localtime(ahora).hour < HORA_HASTA:
         return 0
-    turnos = Turno.objects.select_related("psicologo", "paciente").filter(
+    turnos = Turno.objects.select_related("psicologo", "paciente", "grupo").filter(
         estado=Turno.ESTADO_CONFIRMADO,
         psicologo__config_agenda__whatsapp_automatico=True,
         inicio__gt=ahora + timedelta(hours=1),
@@ -163,25 +164,38 @@ def enviar_recordatorios(ahora=None):
     )
     enviados = 0
     for turno in turnos.order_by("inicio"):
-        telefono = normalizar_telefono(turno.paciente.telefono_contacto)
-        if not telefono or _tiene_notificaciones(turno.paciente) or BajaWhatsApp.objects.filter(telefono=telefono).exists():
-            continue
-        anterior = MensajeWhatsApp.objects.filter(turno=turno, inicio=turno.inicio).first()
-        if anterior and (anterior.estado != MensajeWhatsApp.FALLO or not 0 < anterior.intentos < MAX_INTENTOS):
-            continue
-        if usados_este_mes(turno.psicologo, ahora) >= settings.WHATSAPP_CUPO_MENSUAL:
-            continue
-        enviados += _enviar_uno(turno, telefono, anterior, ahora)
+        vistos = set()  # dos personas con el mismo celular reciben uno solo
+        for parte in turno.partes:
+            telefono = normalizar_telefono(parte.paciente.telefono_contacto)
+            if parte.es_parte and (parte.aviso_no_va_en or telefono in vistos):
+                continue
+            vistos.add(telefono)
+            enviados += _recordar(turno, parte.paciente, telefono, ahora)
     return enviados
 
 
-def _enviar_uno(turno, telefono, mensaje, ahora):
+def _recordar(turno, persona, telefono, ahora):
+    if not telefono or _tiene_notificaciones(persona) or BajaWhatsApp.objects.filter(telefono=telefono).exists():
+        return False
+    anteriores = MensajeWhatsApp.objects.filter(turno=turno, inicio=turno.inicio)
+    if turno.grupo_id:
+        anteriores = anteriores.filter(telefono=telefono)
+    anterior = anteriores.first()
+    if anterior and (anterior.estado != MensajeWhatsApp.FALLO or not 0 < anterior.intentos < MAX_INTENTOS):
+        return False
+    if usados_este_mes(turno.psicologo, ahora) >= settings.WHATSAPP_CUPO_MENSUAL:
+        return False
+    return _enviar_uno(turno, persona, telefono, anterior, ahora)
+
+
+def _enviar_uno(turno, persona, telefono, mensaje, ahora):
     # Se anota antes de mandar: si el proceso se corta, no se manda dos veces.
     if mensaje is None:
         mensaje, nuevo = MensajeWhatsApp.objects.get_or_create(
             turno=turno,
             inicio=turno.inicio,
-            defaults={"psicologo": turno.psicologo, "telefono": telefono, "intentos": 1, "creado_en": ahora},
+            telefono=telefono,
+            defaults={"psicologo": turno.psicologo, "intentos": 1, "creado_en": ahora},
         )
         if not nuevo:
             return False
@@ -191,7 +205,7 @@ def _enviar_uno(turno, telefono, mensaje, ahora):
             return False
         mensaje.refresh_from_db()
     try:
-        mensaje.wamid = _enviar_plantilla(turno, telefono)
+        mensaje.wamid = _enviar_plantilla(turno, telefono, persona)
     except WhatsAppError as exc:
         logger.warning("No salio el WhatsApp del turno %s: %s", turno.pk, exc)
         if exc.rechazado:  # si no hubo respuesta pudo haber salido: no se reintenta

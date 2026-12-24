@@ -1,0 +1,55 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}Historia conjunta de {{ historia.titular }}{% endblock %}
+{% block extra_styles %}:root{--page-w:1180px}{% include "clinica/_estilos.html" %}{% endblock %}
+{% block back_url %}{% url 'clinica:inicio' %}{% endblock %}
+{% block content %}
+<div class="ag-page">
+  <header class="cl-hero">
+    <div class="cl-grow">
+      <h1>{{ historia.titular }}</h1>
+      <p>Historia de las sesiones de {{ grupo.get_tipo_display|lower }}{% if historia.alta_en %}. Alta el {{ historia.alta_en|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    <div class="ag-actions">
+      <a class="ag-btn" href="{% url 'clinica:nota_nueva_conjunta' grupo.pk %}">Escribir nota</a>
+      <a class="ag-btn line" href="{% url 'clinica:historia_pdf_conjunta' grupo.pk %}"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Descargar PDF</a>
+    </div>
+  </header>
+
+  {% for copia in copias %}{% with faltan=copia.faltan_autorizar %}
+  <div class="ag-alert">
+    {{ copia.pedida_por.nombres }} pidió la copia de esta historia el {{ copia.pedida_en|date:"d/m H:i" }}.
+    {% if faltan %}Para entregarla falta que autorice{{ faltan|length|pluralize:"n" }}:
+      <ul class="cl-rows" style="margin-top:10px">{% for persona in faltan %}<li><span>{{ persona.nombres }}</span>
+        {% if persona.sin_cuenta %}<form method="post" action="{% url 'clinica:copia_por_escrito' copia.pk persona.pk %}" onsubmit="return confirm('¿Ya tenés su autorización por escrito?');">{% csrf_token %}<button class="ag-btn small light" type="submit">Me autorizó por escrito</button></form>
+        {% else %}<span class="cl-small">Lo autoriza desde Mi salud</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}Ya autorizaron todos. Descargá el PDF para revisarla antes de entregarla.
+      <form method="post" action="{% url 'clinica:copia_entregar' copia.pk %}" style="margin-top:10px">{% csrf_token %}<button class="ag-btn small" type="submit">Entregar copia</button></form>{% endif %}
+  </div>
+  {% endwith %}{% endfor %}
+  <div class="ag-alert info">Anotá acá solo lo que se habló en conjunto. Lo que te cuenta uno solo va en su historia individual.</div>
+
+  <div class="cl-col">
+    {% include "clinica/_ficha_y_notas.html" %}
+
+    <div class="cl-cards cl-side">
+      <section class="ag-card">
+        <h2>Quiénes participan</h2>
+        <ul class="cl-rows">{% for fila in personas %}
+          <li><span><a href="{% url 'clinica:historia' fila.paciente.pk %}">{{ fila.paciente.nombres }}</a>{% if not fila.participa %} <span class="cl-small">Ya no participa</span>{% endif %}</span>
+            {% if fila.consentimiento %}<a class="cl-small" href="{% url 'clinica:consentimiento_pdf' fila.consentimiento.pk %}">Consentimiento firmado</a>
+            {% elif fila.participa and fila.paciente.sin_cuenta %}<a class="cl-small" href="{% url 'clinica:consentimiento_papel' grupo.pk fila.paciente.pk %}">Consentimiento para firmar en papel</a>
+            {% elif fila.participa %}<span class="ag-badge bad">Falta que firme</span>{% endif %}</li>
+        {% endfor %}</ul>
+        <p class="cl-small" style="margin-top:12px"><a href="{% url 'agenda:grupo' grupo.pk %}">Turnos, precio y pagos</a></p>
+      </section>
+      <section class="ag-card">
+        <h2>Tratamiento</h2>
+        <form method="post" class="stack" action="{% url 'clinica:alta_conjunta' grupo.pk %}">{% csrf_token %}
+          <button class="ag-btn small light" type="submit">{% if historia.alta_en %}Reabrir tratamiento{% else %}Dar el alta{% endif %}</button>
+        </form>
+        <p class="cl-small"><a href="{% url 'clinica:accesos_conjunta' grupo.pk %}">Ver quién entró a esta historia</a></p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

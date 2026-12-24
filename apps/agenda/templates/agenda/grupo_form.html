@@ -1,0 +1,39 @@
+{% extends "usuario/base_simple.html" %}
+{% block title %}{% if grupo.pk %}Editar{% else %}Nueva pareja o familia{% endif %}{% endblock %}
+{% block extra_styles %}{% include "agenda/_estilos.html" %}:root{--page-w:640px}
+.gr-personas>div{display:grid;max-height:260px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:10px;padding:6px 12px}.gr-personas label label,.gr-personas div div label,.gr-acuerdo label{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:600;cursor:pointer}.gr-personas input,.gr-acuerdo input{width:18px;height:18px;flex:none;accent-color:#6d3df0}
+{% endblock %}
+{% block back_url %}{% if grupo.pk %}{% url 'agenda:grupo' grupo.pk %}{% else %}{% url 'agenda:grupos' %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="ag-page">
+  <form method="post" class="ag-card">{% csrf_token %}
+    <h2>{% if grupo.pk %}{{ grupo.nombre_visible }}{% else %}Nueva pareja o familia{% endif %}</h2>
+    {% if grupo.pk %}<p class="ag-lead">El precio y la forma de pago nuevos valen para los turnos agendados que todavía no se pagaron. Las sesiones que ya se hicieron no cambian.</p>
+    {% else %}<p class="ag-lead">Elegilos entre tus pacientes. ¿Falta alguno? <a href="{% url 'usuario:ficha_nueva' %}">Agregalo primero</a>.</p>{% endif %}
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}
+      {% if field.name == "integrantes" %}
+        <div class="ag-field gr-personas" role="group" aria-label="¿Quiénes son?"><strong>{{ field.label }}</strong>{{ field }}{% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}</div>
+      {% elif field.name == "acordado" %}
+        <div class="ag-field gr-acuerdo"><label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>{% for error in field.errors %}<p class="ag-error">{{ error }}</p>{% endfor %}</div>
+      {% else %}<div{% if field.name == "pagador" %} data-pagador{% endif %}>{% include "agenda/_campo.html" %}</div>{% endif %}
+    {% endfor %}
+    <button class="ag-btn" type="submit">Guardar</button>
+  </form>
+</div>
+<script>
+  (function () {
+    var forma = document.querySelector("[name=forma_pago]"), caja = document.querySelector("[data-pagador]"), select = caja.querySelector("select");
+    var personas = document.querySelectorAll("[name=integrantes]");
+    function ver() {
+      caja.style.display = forma.value === "UNO" ? "" : "none";
+      if (!personas.length) return;
+      var elegidas = Array.prototype.filter.call(personas, function (p) { return p.checked; }).map(function (p) { return p.value; });
+      Array.prototype.forEach.call(select.options, function (o) { o.hidden = o.disabled = !!o.value && elegidas.indexOf(o.value) < 0; });
+      if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = "";
+    }
+    forma.addEventListener("change", ver); personas.forEach(function (p) { p.addEventListener("change", ver); }); ver();
+  })();
+</script>
+{% endblock %}

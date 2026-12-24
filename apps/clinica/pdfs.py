@@ -41,6 +41,57 @@ def _firma(doc, psicologo):
     return doc.firma(psicologo.nombres, psicologo.matricula_texto or "Matrícula: ....................")
 
 
+def _evolucion(doc, historia):
+    doc.seccion("Evolución")
+    notas = sorted(historia.notas.all(), key=lambda n: n.fecha)
+    for nota in notas:
+        version = nota.actual
+        aclaracion = ""
+        if version.numero > 1:
+            aclaracion = f"Corregida el {_fecha(version.creado_en)}. Motivo: {version.motivo_cambio}"
+        doc.entrada(
+            f"Sesión del {_fecha(nota.fecha)}",
+            nota.get_modalidad_display(),
+            version.texto,
+            nota=aclaracion,
+        )
+    if not notas:
+        doc.parrafo("Todavía no hay notas de sesión.", estilo="nota")
+
+
+def _ficha(doc, historia):
+    doc.seccion("Ficha clínica")
+    secciones = historia.secciones
+    for titulo, texto in secciones:
+        doc.subtitulo_texto(titulo, texto)
+    if not secciones:
+        doc.parrafo("Sin completar.", estilo="nota")
+
+
+def historia_conjunta_pdf(historia):
+    """La de una pareja o familia. La puede recibir cualquiera de ellos: de los demas dice solo el
+    nombre, y nada de lo que hay en las historias individuales."""
+    psicologo = historia.psicologo
+    doc = Documento(
+        "Historia clínica conjunta",
+        subtitulo=f"Sesiones de {historia.grupo.get_tipo_display().lower()}",
+        etiqueta="Confidencial",
+        pie="Historia clínica confidencial (Ley 26.529).",
+    )
+    doc.datos(
+        [
+            ("Participaron", ", ".join(p.nombres for p in historia.personas)),
+            ("Profesional", psicologo.nombres),
+            ("Matrícula", psicologo.matricula_texto.replace("Matrícula ", "") or "Sin cargar"),
+            ("Historia abierta", _fecha(historia.abierta_en, con_hora=False)),
+            ("Alta", _fecha(historia.alta_en, con_hora=False) if historia.alta_en else ""),
+        ]
+    )
+    _ficha(doc, historia)
+    _evolucion(doc, historia)
+    return _firma(doc, psicologo)
+
+
 def historia_pdf(historia, *, consentimiento=None, evaluaciones=()):
     paciente, psicologo = historia.paciente, historia.psicologo
     doc = Documento(
@@ -62,12 +113,9 @@ def historia_pdf(historia, *, consentimiento=None, evaluaciones=()):
             ),
         ]
     )
-    doc.seccion("Ficha clínica")
-    secciones = historia.secciones
-    for titulo, texto in secciones:
-        doc.subtitulo_texto(titulo, texto)
-    if not secciones:
-        doc.parrafo("Sin completar.", estilo="nota")
+    if paciente.grupos.filter(grupo__psicologo=psicologo).exists():
+        doc.parrafo("También participó de sesiones conjuntas, que tienen una historia aparte.", estilo="nota")
+    _ficha(doc, historia)
 
     completadas = [e for e in evaluaciones if e.completada_en]
     if completadas:
@@ -80,21 +128,7 @@ def historia_pdf(historia, *, consentimiento=None, evaluaciones=()):
             ],
         )
 
-    doc.seccion("Evolución")
-    notas = sorted(historia.notas.all(), key=lambda n: n.fecha)
-    for nota in notas:
-        version = nota.actual
-        aclaracion = ""
-        if version.numero > 1:
-            aclaracion = f"Corregida el {_fecha(version.creado_en)}. Motivo: {version.motivo_cambio}"
-        doc.entrada(
-            f"Sesión del {_fecha(nota.fecha)}",
-            nota.get_modalidad_display(),
-            version.texto,
-            nota=aclaracion,
-        )
-    if not notas:
-        doc.parrafo("Todavía no hay notas de sesión.", estilo="nota")
+    _evolucion(doc, historia)
     return _firma(doc, psicologo)
 
 
@@ -102,7 +136,7 @@ def consentimiento_pdf(registro):
     paciente = registro.paciente
     doc = Documento(
         "Consentimiento informado",
-        subtitulo=_quien(paciente),
+        subtitulo=f"{_quien(paciente)}{'. Sesiones conjuntas' if registro.grupo_id else ''}",
         etiqueta="Revocado" if registro.revocado_en else "Aceptado",
     )
     for bloque in registro.texto.split("\n\n"):
@@ -120,6 +154,17 @@ def consentimiento_pdf(registro):
         ]
     )
     return doc.nota("Aceptado en forma electrónica por la persona indicada, con su cuenta de MenteClara.")
+
+
+def consentimiento_papel_pdf(texto, paciente):
+    """Sin aceptar: para firmar en papel, si la persona no tiene cuenta."""
+    doc = Documento("Consentimiento informado", subtitulo="Sesiones conjuntas")
+    for bloque in texto.split("\n\n"):
+        titulo, _, cuerpo = bloque.partition("\n")
+        doc.subtitulo_texto(titulo, cuerpo)
+    doc.parrafo("Leí este consentimiento, pude hacer preguntas y lo acepto.")
+    doc.parrafo("Si firma un adulto responsable, relación: ........................................    Fecha: ....../....../..........")
+    return doc.firma(paciente.nombres, "Aclaración y DNI: ........................................")
 
 
 def evaluacion_pdf(evaluacion):

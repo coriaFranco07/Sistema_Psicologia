@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 from datetime import timedelta
+from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
 
@@ -12,8 +13,9 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.avisos.models import Suscripcion
+from apps.usuario.models import Grupo, PsicologoPaciente
 
-from . import whatsapp
+from . import grupos, services, whatsapp
 from .models import BajaWhatsApp, ConfiguracionAgenda, MensajeWhatsApp, Turno
 from .tests import AgendaBaseTestCase
 
@@ -54,6 +56,19 @@ class WhatsAppAutomaticoTests(AgendaBaseTestCase):
         self.assertEqual(set(valores), {"paciente", "profesional", "dia", "hora"})
         self.assertEqual((valores["dia"][:5], valores["hora"]), ("lunes", "09:00"))
         self.assertNotIn("psic", json.dumps(payload).lower())
+
+    def test_dos_personas_con_el_mismo_celular_reciben_uno(self):
+        PsicologoPaciente.objects.create(id_psicologo=self.psicologo, id_paciente=self.otro_paciente, id_estado=self.activo)
+        grupo = grupos.crear(Grupo(psicologo=self.psicologo, precio_sesion=Decimal("50000")), [self.paciente, self.otro_paciente])
+        self.turno.delete()
+        turno = services.reservar_turno(
+            psicologo=self.psicologo, grupo=grupo, inicio=self.inicio, reservado_por=Turno.POR_PSICOLOGO
+        )
+        self.assertEqual(whatsapp.enviar_recordatorios(self.ahora), 1)
+        self.assertEqual(whatsapp.enviar_recordatorios(self.ahora + timedelta(minutes=10)), 0)
+        MensajeWhatsApp.objects.all().delete()
+        turno.participantes.update(aviso_no_va_en=self.ahora)
+        self.assertEqual(whatsapp.enviar_recordatorios(self.ahora), 0)
 
     def test_cuando_no_se_manda(self):
         casos = {

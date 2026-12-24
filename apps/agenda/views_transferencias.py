@@ -2,10 +2,8 @@
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views import View
 
 from apps.usuario.invitaciones import PsicologoActivoRequiredMixin
@@ -13,7 +11,7 @@ from apps.usuario.views import PacienteRequiredMixin
 
 from . import cobranza, transferencias
 from .forms import MontoTurnoForm, TransferenciaForm
-from .models import AvisoTransferencia, Turno
+from .models import AvisoTransferencia
 
 
 class TransferirView(PacienteRequiredMixin, View):
@@ -28,13 +26,7 @@ class TransferirView(PacienteRequiredMixin, View):
     def _render(self, request, config, form=None):
         psicologo = config.psicologo
         deuda = cobranza.deuda_de(psicologo, self.paciente)
-        proximo = (
-            cobranza.con_cobrado(
-                Turno.objects.filter(
-                    psicologo=psicologo, paciente=self.paciente, estado=Turno.ESTADO_CONFIRMADO, inicio__gt=timezone.now()
-                )
-            ).filter(total__gt=F("cobrado")).order_by("inicio").first()
-        )
+        proximo = next(iter(cobranza.proximas_sin_pagar(psicologo, self.paciente)), None)
         sugerido = deuda or (proximo.total - proximo.cobrado if proximo else 0)
         avisos = AvisoTransferencia.objects.filter(psicologo=psicologo, paciente=self.paciente)
         return render(

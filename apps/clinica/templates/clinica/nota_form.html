@@ -1,10 +1,14 @@
 {% extends "usuario/base_simple.html" %}
+{% load historias %}
 {% block title %}Nota de sesión{% endblock %}
 {% block extra_styles %}:root{--page-w:900px}{% include "clinica/_estilos.html" %}{% endblock %}
-{% block back_url %}{% if request.GET.volver == 'agenda' %}{% url 'agenda:agenda' %}{% elif request.GET.volver == 'historial' %}{% url 'agenda:historial' %}{% else %}{% url 'clinica:historia' paciente.pk %}{% endif %}{% endblock %}
+{% block back_url %}{% if request.GET.volver == 'agenda' %}{% url 'agenda:agenda' %}{% elif request.GET.volver == 'historial' %}{% url 'agenda:historial' %}{% else %}{% historia_url 'historia' historia %}{% endif %}{% endblock %}
 {% block content %}
 <div class="ag-page">
-  <div class="ag-head"><div><h1>Nota de sesión</h1><p>{{ paciente.nombres }}{% if turno %}, sesión del {{ turno.inicio|date:"d/m/Y H:i" }} ({{ turno.get_modalidad_display|lower }}){% endif %}. La lee solo tu cuenta y va cifrada. El paciente la recibe únicamente si pide la copia de su historia.</p></div></div>
+  <div class="ag-head"><div><h1>Nota de sesión</h1><p>{{ historia.titular }}{% if turno %}, sesión del {{ turno.inicio|date:"d/m/Y H:i" }} ({{ turno.get_modalidad_display|lower }}){% endif %}. La lee solo tu cuenta y va cifrada. {% if historia.grupo_id %}Se entrega una copia únicamente si autorizan todos.{% else %}El paciente la recibe únicamente si pide la copia de su historia.{% endif %}</p></div></div>
+  {% if historia.grupo_id %}<div class="ag-alert info">Estás escribiendo en la historia conjunta de {{ historia.titular }}.
+    {% if turno %}<div class="ag-actions" style="margin-top:10px">¿Es algo que te contó uno solo?{% for persona in turno.personas %} <a class="ag-btn small light" href="{% url 'clinica:nota_nueva' persona.pk %}?conjunta={{ turno.pk }}{% if volver %}&volver={{ volver|urlencode }}{% endif %}">Nota privada de {{ persona.nombres }}</a>{% endfor %}</div>{% endif %}</div>
+  {% elif comparte %}<div class="ag-alert info">Estás escribiendo en la historia individual de {{ historia.titular }}. Es privada: no va en la copia de la pareja o familia.</div>{% endif %}
   <form method="post" class="ag-card">{% csrf_token %}
     {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
     {% if not turno %}<div class="ag-grid two">{% include "agenda/_campo.html" with field=form.fecha %}{% include "agenda/_campo.html" with field=form.modalidad %}</div>{% endif %}

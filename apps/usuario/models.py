@@ -1253,7 +1253,7 @@ class Grupo(models.Model):
     def personas(self):
         """Los que estan hoy o, si ya se cerro, todos los que estuvieron (usa el prefetch)."""
         miembros = sorted(self.miembros.all(), key=lambda m: m.pk)
-        return [m.paciente for m in miembros if m.hasta is None or not self.activo]
+        return list(dict.fromkeys(m.paciente for m in miembros if m.hasta is None or not self.activo))
 
     @property
     def quienes(self):

@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from . import cobranza
-from .models import AvisoTransferencia, ConfiguracionAgenda
+from .models import AvisoTransferencia, ConfiguracionAgenda, Turno
 from .notificaciones import enviar_transferencia_avisada, enviar_transferencia_resuelta
 
 _ALIAS = re.compile(r"[A-Za-z0-9.-]{6,20}")
@@ -47,7 +47,7 @@ def configuraciones_para(paciente):
     """Los psicologos con los que tuvo o tiene turnos y que cobran por transferencia."""
     return (
         ConfiguracionAgenda.objects.select_related("psicologo")
-        .filter(psicologo__turnos__paciente=paciente)
+        .filter(psicologo__turnos__in=Turno.objects.de_paciente(paciente))
         .exclude(transferencia_destino="")
         .distinct()
     )

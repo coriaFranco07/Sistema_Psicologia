@@ -4,7 +4,7 @@
 {% block back_url %}{% url 'clinica:mi_salud' %}{% endblock %}
 {% block content %}
 <div class="ag-page">
-  <div class="ag-head"><div><h1>Consentimiento informado</h1><p>Leelo tranquilo antes de aceptar. Si algo no se entiende, preguntale a {{ psicologo.nombres }}.</p></div></div>
+  <div class="ag-head"><div><h1>Consentimiento informado{% if grupo %} de las sesiones de {{ grupo.get_tipo_display|lower }}{% endif %}</h1><p>Leelo tranquilo antes de aceptar. Si algo no se entiende, preguntale a {{ psicologo.nombres }}.</p></div></div>
   <section class="ag-card">{% for titulo, texto in bloques %}<div class="cl-sec"><h3>{{ titulo }}</h3><div class="cl-text">{{ texto|linebreaks }}</div></div>{% endfor %}</section>
   <form method="post" class="ag-card">{% csrf_token %}
     <h2>Aceptación</h2>

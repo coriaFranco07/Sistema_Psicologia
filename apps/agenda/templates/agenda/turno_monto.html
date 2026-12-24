@@ -7,10 +7,12 @@
 <div class="ag-page">
   <div class="ag-head"><div>
     <h1>Cambiar precio</h1>
-    <p>{{ turno.paciente.nombres }}, {{ turno.inicio|date:"l d/m/Y H:i" }} h.{% if turno.tiene_pagos %} Ya pagó ${{ turno.monto_pagado|floatformat:"-2g" }}.{% endif %}</p>
+    <p>{{ turno.nombre_visible }}, {{ turno.inicio|date:"l d/m/Y H:i" }} h.{% if turno.tiene_pagos %} Ya pagó ${{ turno.monto_pagado|floatformat:"-2g" }}.{% endif %}</p>
   </div></div>
   <form method="post" class="ag-card">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
-    {% include "agenda/_campo.html" with field=form.monto %}
+    {% if turno.grupo_id %}<p class="ag-lead">Cuánto paga cada uno por esta sesión. El precio es la suma.</p>{% endif %}
+    {% for error in form.non_field_errors %}<p class="ag-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "agenda/_campo.html" %}{% endfor %}
     <button class="ag-btn" type="submit">Guardar</button>
   </form>
 </div>

@@ -7,8 +7,8 @@
 <div class="ag-page">
   <form method="post" class="ag-card">
     {% csrf_token %}
-    <h2>Cambiar el turno de {{ turno.paciente.nombres }}</h2>
-    <p class="ag-lead">Está agendado para el {{ turno.inicio|date:"l d/m" }} a las {{ turno.inicio|date:"H:i" }}. Si cambiás el horario o la modalidad, {% if turno.paciente.email_contacto %}le avisamos por mail{% else %}avisale vos, porque no tiene mail cargado{% endif %}.{% if turno.tiene_pagos %} El pago se mantiene.{% endif %}</p>
+    <h2>Cambiar el turno de {{ turno.nombre_visible }}</h2>
+    <p class="ag-lead">Está agendado para el {{ turno.inicio|date:"l d/m" }} a las {{ turno.inicio|date:"H:i" }}. Si cambiás el horario o la modalidad, {% if turno.grupo_id %}les avisamos por mail a los que tienen uno cargado{% elif turno.paciente.email_contacto %}le avisamos por mail{% else %}avisale vos, porque no tiene mail cargado{% endif %}.{% if turno.tiene_pagos %} El pago se mantiene.{% endif %}</p>
     {% for error in form.non_field_errors %}<p class="ag-error" style="margin-bottom:12px">{{ error }}</p>{% endfor %}
     <div class="ag-grid two">{% include "agenda/_campo.html" with field=form.fecha %}{% include "agenda/_campo.html" with field=form.hora %}</div>
     {% include "agenda/_campo.html" with field=form.modalidad %}

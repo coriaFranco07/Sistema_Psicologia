@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 from datetime import date, datetime, timedelta, timezone as tz
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from unittest.mock import patch
@@ -19,7 +20,9 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from . import arca, facturas, precios, services
+from apps.usuario.models import Grupo, PsicologoPaciente
+
+from . import arca, facturas, grupos, precios, services
 from .models import DatosFacturacion, Factura, TicketArca, Turno
 from .tests import AgendaBaseTestCase
 
@@ -167,6 +170,32 @@ class FacturasTests(AgendaBaseTestCase):
         with self.assertRaises(ValidationError):
             self.emitir(self.sesion(3, estado="AUSENTE"))
         self.assertEqual(len(self.arca.hechas), 1)
+
+    def test_en_una_sesion_conjunta_cada_uno_tiene_la_suya(self):
+        PsicologoPaciente.objects.create(id_psicologo=self.psicologo, id_paciente=self.otro_paciente, id_estado=self.activo)
+        grupo = grupos.crear(Grupo(psicologo=self.psicologo, precio_sesion=Decimal("50000")), [self.paciente, self.otro_paciente])
+        turno = services.registrar_sesiones_pasadas(
+            psicologo=self.psicologo, grupo=grupo, inicio=timezone.now() - timedelta(days=3), estado="REALIZADO",
+            modalidad="VIRTUAL",
+        )[0][0]
+        una, otra = turno.partes
+        with self.assertRaises(ValidationError):
+            self.emitir(turno)
+        self.client.post(
+            reverse("agenda:parte_facturar", args=[una.pk]), {"nombre": "Marina", "documento": "30111222", "condicion_iva": 5}
+        )
+        factura = Factura.objects.get(participacion=una)
+        self.assertEqual((factura.importe, factura.estado), (25000, Factura.APROBADA))
+        with self.assertRaises(ValidationError):
+            self.emitir(una)
+        self.emitir(otra)
+        self.assertEqual(Factura.objects.filter(turno=turno).count(), 2)
+        pdf = reverse("agenda:factura_pdf", args=[factura.pk])
+        self.client.force_login(self.user_otro_paciente)
+        self.assertEqual(self.client.get(pdf).status_code, 404)
+        self.client.force_login(self.user_paciente)
+        self.assertEqual(self.client.get(pdf)["Content-Type"], "application/pdf")
+        self.assertContains(self.client.get(reverse("agenda:mis_turnos")), pdf)
 
     def test_si_se_corta_no_se_duplica(self):
         self.arca.cortar = True

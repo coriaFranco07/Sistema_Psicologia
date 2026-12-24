@@ -1,4 +1,5 @@
 {% extends "usuario/base_simple.html" %}
+{% load cuentas %}
 {% block title %}Pagos de {{ paciente.nombres }}{% endblock %}
 {% block extra_styles %}{% include "agenda/_estilos.html" %}
 .cu-total{font-size:1.9rem;font-weight:900;margin:0 0 6px;font-variant-numeric:tabular-nums}
@@ -45,19 +46,19 @@
         <div class="ag-item">
           <span class="ag-time">{{ turno.inicio|date:"d/m/y" }}</span>
           <span class="ag-who"><strong>{% if turno.monto_sesion is not None %}${{ turno.monto_sesion|floatformat:"-2g" }}{% else %}Sin precio{% endif %}</strong>
-            <small>{{ turno.get_estado_display }}{% if turno.cargo_ausencia %}: se cobran ${{ turno.cargo_ausencia|floatformat:"-2g" }} por la ausencia{% endif %}</small>
+            <small>{% if turno.es_parte %}Su parte de la {{ turno.tipo_sesion }}. {% endif %}{{ turno.get_estado_display }}{% if turno.cargo_ausencia %}: se cobran ${{ turno.cargo_ausencia|floatformat:"-2g" }} por la ausencia{% endif %}</small>
             {% if turno.pagos %}<ul class="cu-pagos">{% for pago in turno.pagos %}<li>{{ pago.fecha|date:"d/m/Y" }}: ${{ pago.monto|floatformat:"-2g" }}, {{ pago.get_medio_display }}{% if pago.medio != "MERCADO_PAGO" %}
               <form method="post" action="{% url 'agenda:cobro_borrar' pago.pk %}" onsubmit="return confirm('¿Borrar este pago? La sesión vuelve a quedar sin pagar.');">{% csrf_token %}<button class="cu-link" type="submit">Borrar</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
           </span>
           <span class="ag-tags">{% include "agenda/_pago.html" %}</span>
           <span class="ag-actions">
-            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% url 'agenda:recibo' turno.pk %}">Recibo</a>{% endif %}
+            {% if turno.tiene_pagos %}<a class="ag-btn small light" href="{% cuenta_url 'recibo' turno %}">Recibo</a>{% endif %}
             {% if turno.factura.estado == "APROBADA" %}<a class="ag-btn small light" href="{% url 'agenda:factura_pdf' turno.factura.pk %}">Factura</a>
             {% elif turno.factura %}<a class="ag-btn small light" href="{% url 'agenda:facturas' %}">Factura sin terminar</a>
-            {% elif puede_facturar and turno.monto_sesion %}{% if turno.tiene_pagos or turno.estado == "REALIZADO" or turno.cargo_ausencia %}<a class="ag-btn small light" href="{% url 'agenda:facturar' turno.pk %}">Hacer factura</a>{% endif %}{% endif %}
+            {% elif puede_facturar and turno.monto_sesion %}{% if turno.tiene_pagos or turno.estado == "REALIZADO" or turno.cargo_ausencia %}<a class="ag-btn small light" href="{% cuenta_url 'facturar' turno %}">Hacer factura</a>{% endif %}{% endif %}
             {% include "agenda/_registrar_pago.html" with volver="cuenta" %}
-            {% if turno.cargo_ausencia %}<form class="ag-inline" method="post" action="{% url 'agenda:no_cobrar_ausencia' turno.pk %}" onsubmit="return confirm('¿No cobrar esta ausencia?');">{% csrf_token %}<button class="ag-btn small light" type="submit">No cobrar</button></form>
-            {% elif turno.estado != "PENDIENTE_PAGO" and turno.cargo_ausencia is None %}<a class="ag-btn small light" href="{% url 'agenda:turno_monto' turno.pk %}">Cambiar precio</a>{% endif %}
+            {% if turno.cargo_ausencia %}<form class="ag-inline" method="post" action="{% cuenta_url 'no_cobrar_ausencia' turno %}" onsubmit="return confirm('¿No cobrar esta ausencia?');">{% csrf_token %}<button class="ag-btn small light" type="submit">No cobrar</button></form>
+            {% elif turno.estado != "PENDIENTE_PAGO" and turno.cargo_ausencia is None %}<a class="ag-btn small light" href="{% if turno.es_parte %}{% url 'agenda:turno_monto' turno.turno_id %}{% else %}{% url 'agenda:turno_monto' turno.pk %}{% endif %}">Cambiar precio</a>{% endif %}
           </span>
         </div>
       {% empty %}<p class="ag-empty">Todavía no tiene turnos.</p>{% endfor %}

@@ -13,7 +13,7 @@ from apps.usuario.views import PacienteRequiredMixin
 from . import ausencias, services
 from .cobranza import pesos
 from .models import ConfiguracionAgenda, Turno
-from .views import _TurnoPsicologoAccionView
+from .views import _CuentaPsicologoView, _enteros, _TurnoPsicologoAccionView
 
 
 class AceptarAusenciasView(PacienteRequiredMixin, View):
@@ -69,9 +69,9 @@ class AcordadaEnPersonaView(PsicologoActivoRequiredMixin, View):
         return redirect("agenda:cuenta", paciente_pk=paciente.pk)
 
 
-class NoCobrarAusenciaView(_TurnoPsicologoAccionView):
+class NoCobrarAusenciaView(_CuentaPsicologoView):
     def post(self, request, pk):
-        turno = self.get_turno(pk)
+        turno = self.get_cuenta(pk)
         try:
             ausencias.no_cobrar(turno)
             messages.success(request, "Listo, esa ausencia no se cobra.")
@@ -86,8 +86,14 @@ class CanceloTardeView(_TurnoPsicologoAccionView):
     def post(self, request, pk):
         turno = self.get_turno(pk)
         try:
-            turno = services.cancelar_por_aviso_tarde(turno)
-            messages.success(request, f"Turno cancelado. Sumamos {pesos(turno.cargo_ausencia)} a lo que debe.")
+            turno = services.cancelar_por_aviso_tarde(turno, _enteros(request.POST.getlist("tarde")))
+            cargo = sum(parte.cargo_ausencia or 0 for parte in turno.partes)
+            messages.success(
+                request,
+                f"Turno cancelado. Sumamos {pesos(cargo)} a lo que debe{'n' if turno.grupo_id else ''}."
+                if cargo
+                else "Turno cancelado. No se cobra: quien paga no había aceptado la regla de ausencias.",
+            )
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("agenda:agenda")

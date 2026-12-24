@@ -9,7 +9,7 @@ class TurnoAdmin(admin.ModelAdmin):
     list_filter = ("estado", "pago_estado", "modalidad")
     search_fields = ("psicologo__nombres", "paciente__nombres", "paciente__dni")
     date_hierarchy = "inicio"
-    raw_id_fields = ("psicologo", "paciente")
+    raw_id_fields = ("psicologo", "paciente", "grupo")
     readonly_fields = ("mp_preference_id", "mp_init_point", "mp_payment_id", "creado_en", "actualizado_en")
 
 
@@ -17,7 +17,7 @@ class TurnoAdmin(admin.ModelAdmin):
 class CobroAdmin(admin.ModelAdmin):
     list_display = ("fecha", "turno", "monto", "medio", "devuelto_en")
     list_filter = ("medio",)
-    raw_id_fields = ("turno",)
+    raw_id_fields = ("turno", "participacion")
 
 
 @admin.register(MensajeWhatsApp)

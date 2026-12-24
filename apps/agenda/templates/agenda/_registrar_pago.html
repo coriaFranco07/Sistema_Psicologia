@@ -1,5 +1,5 @@
-{% if turno.puede_registrar_pago %}{% load l10n %}
-<form class="ag-inline" method="post" action="{% url 'agenda:turno_pago_externo' turno.pk %}">{% csrf_token %}{% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
+{% if turno.puede_registrar_pago %}{% load l10n cuentas %}
+<form class="ag-inline" method="post" action="{% cuenta_url 'turno_pago_externo' turno %}">{% csrf_token %}{% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
   <input class="ag-mini" type="number" name="monto" min="0.01" step="0.01" style="width:104px" aria-label="Cuánto pagó, en pesos" placeholder="Monto"{% if turno.saldo %} value="{{ turno.saldo|unlocalize }}" max="{{ turno.saldo|unlocalize }}"{% endif %} required>
   <select class="ag-mini" name="medio" aria-label="Cómo pagó">{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}</select>
   <button class="ag-btn small light" type="submit">Registrar pago</button>

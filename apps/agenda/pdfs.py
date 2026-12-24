@@ -56,10 +56,12 @@ def constancia_pdf(vinculo, mes, turnos):
 
 
 def recibo_pdf(turno):
+    """`turno` es individual o la parte de un participante: nunca nombra a los demas."""
     psicologo, paciente = turno.psicologo, turno.paciente
     inicio = timezone.localtime(turno.inicio)
     pagos, parcial = turno.pagos, turno.saldo > 0
-    doc = Documento("Recibo de pago", subtitulo=f"N.º {turno.pk:06d}", etiqueta="Pago parcial" if parcial else "Pagado")
+    numero = f"{turno.turno_id:06d}-{turno.pk}" if turno.es_parte else f"{turno.pk:06d}"
+    doc = Documento("Recibo de pago", subtitulo=f"N.º {numero}", etiqueta="Pago parcial" if parcial else "Pagado")
     doc.datos(
         [
             ("Recibido de", paciente.nombres),
@@ -82,7 +84,7 @@ def recibo_pdf(turno):
         filas.append(["Total", "", _pesos(turno.monto_pagado)])
     doc.tabla(["Fecha de pago", "Medio de pago", "Importe"], filas, anchos=[34, 40, 26])
     if parcial:
-        concepto = "Cobro por la ausencia" if turno.cargo_ausencia else "Valor de la sesión"
+        concepto = "Cobro por la ausencia" if turno.cargo_ausencia else "Tu parte de la sesión" if turno.es_parte else "Valor de la sesión"
         doc.parrafo(f"{concepto}: {_pesos(turno.a_cobrar)}. Resta abonar {_pesos(turno.saldo)}.")
     doc.aviso("Comprobante interno: no es válido como factura.")
     return _firma(doc, psicologo)
@@ -160,7 +162,7 @@ def factura_pdf(factura):
         ]
     )
     importe = f"$ {factura.importe:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
-    concepto = "ausencia a la sesión del" if factura.turno.cargo_ausencia else "sesión del"
+    concepto = "ausencia a la sesión del" if factura.cuenta.cargo_ausencia else "sesión del"
     doc.tabla(
         ["Cantidad", "Descripción", "Precio unitario", "Subtotal"],
         [

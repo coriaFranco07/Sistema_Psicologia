@@ -145,17 +145,13 @@ def _horario(turno):
     return {"start": {"dateTime": turno.inicio.isoformat()}, "end": {"dateTime": turno.fin.isoformat()}}
 
 
-def _iniciales(turno):
-    return "".join(f"{parte[0].upper()}." for parte in turno.paciente.nombres.split()[:3])
-
-
 def _crear(token, turno):
     evento = _request(
         "POST",
         f"{EVENTS_URL}?conferenceDataVersion=1",
         token=token,
         payload={
-            "summary": f"Sesión {_iniciales(turno)}",
+            "summary": f"Sesión {turno.iniciales}",
             **_horario(turno),
             "conferenceData": {
                 "createRequest": {"requestId": uuid.uuid4().hex, "conferenceSolutionKey": {"type": "hangoutsMeet"}}

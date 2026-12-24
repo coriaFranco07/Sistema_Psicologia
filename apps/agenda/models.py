@@ -339,6 +339,12 @@ class TurnoQuerySet(models.QuerySet):
         conjuntas = ParticipanteTurno.objects.filter(paciente=paciente).values("turno")
         return self.filter(Q(paciente=paciente) | Q(pk__in=conjuntas))
 
+    def con_personas(self):
+        """Todo lo que hace falta para mostrar quienes son y que pagaron."""
+        return self.select_related("paciente__datos_personales", "grupo").prefetch_related(
+            "cobros", "participantes__cobros", "participantes__paciente__datos_personales"
+        )
+
 
 class Turno(Cuenta, models.Model):
     """Una sesion: de un paciente o, si es de pareja o familia, de un `grupo`."""
@@ -460,7 +466,7 @@ class Turno(Cuenta, models.Model):
 
     @property
     def quienes(self):
-        """Los nombres de todos. Es lo que pueden leer los pacientes."""
+        """Los nombres de todos: es lo unico que un participante sabe de los demas."""
         return _y([p.nombres for p in self.personas])
 
     @property
@@ -476,6 +482,11 @@ class Turno(Cuenta, models.Model):
     def iniciales(self):
         """Para lo que sale a Google o al telefono."""
         return _y(["".join(f"{parte[0].upper()}." for parte in p.nombres.split()[:3]) for p in self.personas])
+
+    @property
+    def con_cargo(self):
+        """Hay una ausencia que se cobra."""
+        return any(p.cargo_ausencia for p in self.partes)
 
     @property
     def alguno_con_email(self):

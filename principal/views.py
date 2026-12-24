@@ -31,10 +31,11 @@ def get_logged_psicologo_for_user(user):
     return Psicologo.objects.filter(dni=int(username)).first()
 
 
-def get_proximos_turnos(**filtros):
+def get_proximos_turnos(turnos):
     return (
-        Turno.objects.select_related("psicologo", "paciente")
-        .filter(estado__in=Turno.ESTADOS_ACTIVOS, fin__gte=timezone.now(), **filtros)
+        turnos.con_personas()
+        .select_related("psicologo")
+        .filter(estado__in=Turno.ESTADOS_ACTIVOS, fin__gte=timezone.now())
         .order_by("inicio")
     )
 
@@ -131,7 +132,7 @@ class PanelPsicologoView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
                 )
                 .order_by("-fecha_inicio", "id_paciente__nombres")
             )
-            proximos_turnos = get_proximos_turnos(psicologo=psicologo)
+            proximos_turnos = get_proximos_turnos(Turno.objects.filter(psicologo=psicologo))
             hoy = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
             lunes = hoy - timedelta(days=hoy.weekday())
             turnos_semana = Turno.objects.filter(
@@ -179,7 +180,7 @@ class PanelPacienteView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         psicologos_vinculados = PsicologoPaciente.objects.none()
 
         if paciente is not None:
-            proximos_turnos = get_proximos_turnos(paciente=paciente)
+            proximos_turnos = get_proximos_turnos(Turno.objects.de_paciente(paciente))
             psicologos_vinculados = PsicologoPaciente.objects.filter(
                 id_paciente=paciente,
                 id_estado__dsc_estado__iexact="ACTIVO",
