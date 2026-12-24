@@ -976,17 +976,14 @@ class PacienteSobreMiForm(forms.ModelForm):
 
 
 class PsicologoAtencionForm(forms.ModelForm):
-    """Precio base de la sesion y horario de respuesta del chat."""
+    """Precio base de la sesion."""
 
     class Meta:
         model = Psicologo
-        fields = ["valor_sesion_base", "horario_respuesta"]
+        fields = ["valor_sesion_base"]
         widgets = {
             "valor_sesion_base": forms.NumberInput(
                 attrs={"class": "app-input", "min": "0", "step": "100", "placeholder": "Ej: 30000"}
-            ),
-            "horario_respuesta": forms.TextInput(
-                attrs={"class": "app-input", "placeholder": "Ej: Lunes a viernes de 9 a 18 h"}
             ),
         }
 

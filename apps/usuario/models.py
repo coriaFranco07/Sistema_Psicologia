@@ -260,13 +260,6 @@ class Psicologo(MatriculaMixin, UsuarioBase):
         verbose_name="Valor de la sesion",
         help_text="Precio de tu sesion individual. Si lo dejas vacio no se muestra precio en tu perfil.",
     )
-    horario_respuesta = models.CharField(
-        max_length=120,
-        blank=True,
-        default="",
-        verbose_name="Horario de respuesta del chat",
-        help_text="Ej: Lunes a viernes de 9 a 18 h. Lo ven tus pacientes en el chat.",
-    )
     atiende_particular = models.BooleanField(
         default=True,
         verbose_name="Atiendo de forma particular",

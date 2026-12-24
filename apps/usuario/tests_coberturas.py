@@ -132,7 +132,6 @@ class CoberturasTests(TestCase):
     def test_el_psicologo_ve_precio_y_obras_sociales_en_su_perfil(self):
         self.client.force_login(self.user_laura)
         response = self.client.get(reverse("usuario:psicologo_mi_perfil"), follow=True)
-        self.assertContains(response, reverse("usuario:psicologo_atencion_update", args=[self.laura.pk]))
         self.assertContains(response, reverse("agenda:cobros"))
         self.assertContains(response, "Precio y cobertura")
         self.assertContains(

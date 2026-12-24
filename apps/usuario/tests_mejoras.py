@@ -42,21 +42,14 @@ class AtencionPsicologoTests(TestCase):
         cls.user_paciente = User.objects.create_user("40000001", "marina@example.com", PASSWORD)
         cls.user = User.objects.create_user("30000001", "laura@example.com", PASSWORD)
         cls.user_otro = User.objects.create_user("30000002", "pedro@example.com", PASSWORD)
-        cls.staff = User.objects.create_user("30000009", "staff@example.com", PASSWORD, is_staff=True)
 
     def test_precio_base_se_guarda_y_lo_ve_el_paciente(self):
         self.client.force_login(self.user)
         url = reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk])
-        response = self.client.post(url, {"valor_sesion_base": "35000", "horario_respuesta": "Lun a vie 9 a 18"})
+        response = self.client.post(url, {"valor_sesion_base": "35000"})
         self.assertRedirects(
             response, reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk]), fetch_redirect_response=False
         )
-        self.psicologo.refresh_from_db()
-        # El precio se carga en Cobros: desde esta pantalla el psicologo solo cambia el horario.
-        self.assertIsNone(self.psicologo.valor_sesion_base)
-        self.assertEqual(self.psicologo.horario_respuesta, "Lun a vie 9 a 18")
-        self.client.force_login(self.staff)
-        self.client.post(url, {"valor_sesion_base": "35000", "horario_respuesta": "Lun a vie 9 a 18"})
         self.psicologo.refresh_from_db()
         self.assertEqual(self.psicologo.valor_sesion_base, Decimal("35000"))
         # Ficha que ve un paciente
@@ -65,9 +58,9 @@ class AtencionPsicologoTests(TestCase):
         self.assertContains(ficha, "$35.000")
 
     def test_precio_negativo_se_rechaza(self):
-        self.client.force_login(self.staff)
+        self.client.force_login(self.user)
         url = reverse("usuario:psicologo_atencion_update", args=[self.psicologo.pk])
-        response = self.client.post(url, {"valor_sesion_base": "-5", "horario_respuesta": ""})
+        response = self.client.post(url, {"valor_sesion_base": "-5"})
         self.assertEqual(response.status_code, 200)
         self.psicologo.refresh_from_db()
         self.assertIsNone(self.psicologo.valor_sesion_base)

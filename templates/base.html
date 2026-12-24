@@ -1456,12 +1456,6 @@
                     <span class="admin-nav-copy"><span class="admin-nav-label">Mensajes</span></span>
                     {% if total_chat_no_leidos %}<span class="admin-nav-badge">{{ total_chat_no_leidos }}</span>{% endif %}
                 </a>
-                {% if panel_profile %}
-                <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_atencion_update' panel_profile.pk %}">
-                    <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-comment-dots"></i></span>
-                    <span class="admin-nav-copy"><span class="admin-nav-label">Horario del chat</span></span>
-                </a>
-                {% endif %}
                 <a class="admin-nav-link" data-admin-nav-link href="{% url 'usuario:psicologo_paciente_pendiente_list' %}">
                     <span class="admin-nav-icon" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>
                     <span class="admin-nav-copy"><span class="admin-nav-label">Solicitudes</span></span>

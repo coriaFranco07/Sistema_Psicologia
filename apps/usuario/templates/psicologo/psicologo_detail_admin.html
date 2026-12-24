@@ -74,7 +74,7 @@
       {% if panel_role == "admin" %}
       <a class="profile-edit-btn" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">
         <i class="fa-solid fa-dollar-sign" aria-hidden="true"></i>
-        <span>Precio y horario</span>
+        <span>Precio de la sesión</span>
       </a>
       <a class="profile-edit-btn" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">
         <i class="fa-solid fa-hospital" aria-hidden="true"></i>
@@ -252,14 +252,13 @@
             <span>7. Precio y cobertura</span>
           </h2>
           {% if panel_role == "admin" %}
-          <a class="profile-mini-edit" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}" aria-label="Editar precio y horario">
+          <a class="profile-mini-edit" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}" aria-label="Editar precio">
             <i class="fa-solid fa-pen" aria-hidden="true"></i>
           </a>
           {% endif %}
         </div>
         <div class="profile-fields">
           <div><span class="profile-label">Valor de la sesión</span><span class="profile-value">{% if psicologo.valor_sesion_base %}${{ psicologo.valor_sesion_base|floatformat:"0g" }}{% else %}Sin cargar{% endif %}</span></div>
-          <div><span class="profile-label">Horario de respuesta</span><span class="profile-value">{% if psicologo.horario_respuesta %}{{ psicologo.horario_respuesta }}{% else %}Sin cargar{% endif %}</span></div>
           <div><span class="profile-label">Atención</span><span class="profile-value">{% if psicologo.atiende_particular %}Particular{% endif %}{% if psicologo.atiende_particular and psicologo.acepta_reintegro %}, {% endif %}{% if psicologo.acepta_reintegro %}{% if psicologo.atiende_particular %}factura{% else %}Factura{% endif %} para reintegro{% endif %}{% if not psicologo.atiende_particular and not psicologo.acepta_reintegro %}Sin cargar{% endif %}</span></div>
           <div><span class="profile-label">Obras sociales</span><span class="profile-value">{% for os in psicologo.obras_sociales.all %}{{ os.dsc_obra_social }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguna{% endfor %}</span></div>
         </div>
@@ -283,7 +282,7 @@
         <a class="admin-btn" href="{{ psicologo.titulo.url }}" target="_blank" rel="noopener">Ver título PDF</a>
       {% endif %}
       {% if panel_role == "admin" %}
-      <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio y horario</a>
+      <a class="admin-btn primary" href="{% url 'usuario:psicologo_atencion_update' psicologo.pk %}">Precio de la sesión</a>
       <a class="admin-btn primary" href="{% url 'usuario:psicologo_cobertura_update' psicologo.pk %}">Obras sociales</a>
       {% endif %}
       <a class="admin-btn primary" href="{% url 'usuario:psicologo_update' psicologo.pk %}">Editar ficha</a>

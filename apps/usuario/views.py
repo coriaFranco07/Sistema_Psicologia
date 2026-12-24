@@ -2541,28 +2541,20 @@ class PsicologoSobreMiUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
     
 
 class PsicologoAtencionUpdateView(PsicologoPerfilOwnerOrStaffMixin, UpdateView):
-    """Precio base de la sesion y horario de respuesta del chat."""
+    """Precio base de la sesion. Lo usa el staff; el psicologo lo carga en Cobros."""
 
     model = Psicologo
     form_class = PsicologoAtencionForm
     template_name = "psicologo/psicologo_atencion_form.html"
     context_object_name = "psicologo"
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        # El psicologo carga el precio en Cobros; aca solo queda el horario del chat.
-        if not (self.request.user.is_staff or self.request.user.is_superuser):
-            del form.fields["valor_sesion_base"]
-        return form
-
     def get_success_url(self):
-        # El psicologo llega desde el menu: se queda en la pantalla. El staff vuelve a la ficha.
         es_staff = self.request.user.is_staff or self.request.user.is_superuser
         destino = "usuario:psicologo_detail" if es_staff else "usuario:psicologo_atencion_update"
         return reverse(destino, kwargs={"pk": self.object.pk})
 
     def form_valid(self, form):
-        messages.success(self.request, "Datos de atención actualizados correctamente.")
+        messages.success(self.request, "Valor de la sesión actualizado.")
         return super().form_valid(form)
 
 

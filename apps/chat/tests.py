@@ -488,12 +488,8 @@ class ChatAvisosTests(ChatBaseMixin, TestCase):
         self.assertTrue(notify_recipient_of_new_message(conversation.pk, self.usuario_psicologo.pk))
         self.assertEqual(len(mail.outbox), 3)
 
-    def test_chat_muestra_aviso_de_emergencias_y_horario_de_respuesta(self):
-        Psicologo.objects.filter(pk=self.psicologo.pk).update(
-            horario_respuesta="Lunes a viernes de 9 a 18 h"
-        )
+    def test_chat_muestra_aviso_de_emergencias(self):
         self.client.force_login(self.usuario_paciente)
         response = self.client.get(reverse("chat:conversation_list"))
         self.assertContains(response, "no es un canal de emergencias")
         self.assertContains(response, "0800-999-0091")
-        self.assertContains(response, "Lunes a viernes de 9 a 18 h")
