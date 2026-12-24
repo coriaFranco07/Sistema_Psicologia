@@ -95,7 +95,7 @@ class AgendaView(PsicologoActivoRequiredMixin, TemplateView):
 
         sin_marcar = (
             Turno.objects.select_related("paciente")
-            .filter(psicologo=psicologo, estado=Turno.ESTADO_CONFIRMADO, inicio__lt=ahora)
+            .filter(psicologo=psicologo, estado=Turno.ESTADO_CONFIRMADO, fin__lte=ahora)
             .order_by("-inicio")[:50]
         )
         a_devolver = Turno.objects.select_related("paciente").filter(

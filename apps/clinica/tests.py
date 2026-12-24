@@ -126,6 +126,17 @@ class HistoriaTests(ClinicaBase):
 
 
 class NotaDesdeAgendaTests(ClinicaBase):
+    def test_la_agenda_pregunta_si_vino_recien_cuando_termina_la_sesion(self):
+        inicio = timezone.now() - timedelta(minutes=5)
+        turno = Turno.objects.create(
+            psicologo=self.psicologo, paciente=self.paciente, inicio=inicio, fin=inicio + timedelta(minutes=50),
+        )
+        self.client.force_login(self.user_psicologo)
+        self.assertNotContains(self.client.get(reverse("agenda:agenda")), "Sesiones sin marcar")
+
+        Turno.objects.filter(pk=turno.pk).update(inicio=inicio - timedelta(hours=1), fin=inicio - timedelta(minutes=10))
+        self.assertContains(self.client.get(reverse("agenda:agenda")), "Sesiones sin marcar")
+
     def test_marcar_que_vino_lleva_a_la_nota_y_vuelve_a_la_agenda(self):
         inicio = timezone.now() - timedelta(hours=3)
         turno = Turno.objects.create(
